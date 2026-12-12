@@ -26,11 +26,11 @@ and the Streams tab no longer keeps triib busy redrawing.
   one only when you click Update and Restart. The Windows MSI and zip,
   the macOS package and the Debian and RPM packages update in place,
   then triib starts again; on Linux that also restarts this computer's
-  entities. An Arch package, the tarball or a Homebrew install gets the
-  command that updates it. Each release's files are listed with their
-  SHA-256 in a manifest signed with triib's own key, and triib refuses
-  any it can't verify. Releases up to 1.5.7 don't have it, so they
-  update by hand once.
+  entities. An Arch package or a Homebrew install gets the command
+  that updates it, and the tarball is updated by hand. Each release's
+  files are listed with their SHA-256 in a manifest signed with triib's
+  own key, and triib refuses any it can't verify. Releases up to 1.5.7
+  don't have it, so they update by hand once.
 - On Linux, a video stream's Preview button in the inspector's Streams
   tab shows its pictures at the bottom of the inspector. The Debian and
   RPM packages carry the FFmpeg libraries that decode them, H.264 and
