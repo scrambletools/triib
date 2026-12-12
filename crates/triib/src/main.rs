@@ -51,6 +51,7 @@ mod video;
 mod view;
 mod wireless_view;
 
+use std::io::Write;
 use std::sync::{Mutex, OnceLock};
 
 use iced::futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
@@ -104,7 +105,8 @@ fn main() -> iced::Result {
             "--version" | "-V" => println!("triib {}", env!("CARGO_PKG_VERSION")),
             "--mcp" => {
                 if let Err(error) = mcp::run() {
-                    eprintln!("triib --mcp: {error}");
+                    // eprintln! panics once the agent has closed stderr.
+                    let _ = writeln!(std::io::stderr(), "triib --mcp: {error}");
                     std::process::exit(1);
                 }
             }

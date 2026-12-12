@@ -3,6 +3,14 @@
 All notable changes to triib. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+
+- `triib --mcp` no longer panics and leaves a `crash.log` when an agent
+  closes its pipes before it has initialized the MCP session: it exits
+  with an error, as when it can't reach triib.
+
 ## [1.6.0] - 2026-12-12
 
 triib can update itself: Check for Updates in Settings finds a newer
