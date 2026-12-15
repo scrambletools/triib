@@ -74,6 +74,13 @@ magick "$work/window-firmware-confirm-doubts-tiny-skia.png" -crop 816x756+872+42
   \( -size 816x756 xc:none -fill white -draw "roundrectangle 0,0 815,755 46,46" \) \
   -alpha off -compose CopyOpacity -composite -strip "$out/firmware-confirm.png"
 shot window-settings-general settings
+# A video stream previewed at the bottom of the inspector.
+panel window-inspector-preview-camera preview 1600
+# Settings finding a newer release, the dialog alone, its corners rounded
+# as drawn.
+magick "$work/window-settings-updates-tiny-skia.png" -crop 1040x1280+760+160 +repage \
+  \( -size 1040x1280 xc:none -fill white -draw "roundrectangle 0,0 1039,1279 56,56" \) \
+  -alpha off -compose CopyOpacity -composite -strip "$out/updates.png"
 shot window-presets-desktop presets
 shot window-log-desktop log
 shot window-board-log device-log

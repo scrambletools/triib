@@ -3220,6 +3220,13 @@ pub(crate) mod tests {
                 true,
                 Size::new(1280.0, 900.0),
             ),
+            // The lectern's camera previewed, for the website.
+            (
+                "inspector-preview-camera",
+                View::Entities,
+                true,
+                Size::new(1280.0, 900.0),
+            ),
             ("inspector-controls", View::Entities, true, desktop),
             (
                 "inspector-lite",
@@ -3260,6 +3267,7 @@ pub(crate) mod tests {
                 Size::new(360.0, 2400.0),
             ),
             ("settings-general", View::Matrix, false, desktop),
+            ("settings-updates", View::Matrix, false, desktop),
             ("settings-appearance", View::Matrix, false, desktop),
             ("settings-storage", View::Matrix, false, desktop),
             ("settings-phone", View::Matrix, false, phone),
@@ -3368,7 +3376,10 @@ pub(crate) mod tests {
             if suffix.contains("media-clock") {
                 clocked_bench(&entities, &mut models);
             }
-            if suffix.contains("preview") {
+            if suffix.contains("preview-camera") {
+                let model = crate::preview::tests::lectern_camera(&entities, &models);
+                models.insert(WIRED_ESP, model);
+            } else if suffix.contains("preview") {
                 let model = crate::preview::tests::monitor(&entities, &models);
                 models.insert(WIRED_ESP, model);
             }
@@ -3494,9 +3505,10 @@ pub(crate) mod tests {
                 InspectorTab::Entity
             };
             if suffix.contains("preview") {
-                triib.stream_selected = Some((WIRED_ESP, true, 0));
+                let stream = (WIRED_ESP, !suffix.contains("camera"), 0);
+                triib.stream_selected = Some(stream);
                 triib.preview = Some(crate::preview::Preview {
-                    stream: (WIRED_ESP, true, 0),
+                    stream,
                     picture: Some(crate::preview::tests::bars()),
                     counts: [4512, 3, 4509, 0, 2, 0],
                     failure: None,
@@ -3676,6 +3688,14 @@ pub(crate) mod tests {
                 if suffix.contains("storage") {
                     triib.settings_tab = crate::settings_view::SettingsTab::Storage;
                     let _ = triib.update(Message::SettingsOpened);
+                }
+                if suffix.contains("updates") {
+                    let (release, patch) = env!("CARGO_PKG_VERSION").rsplit_once('.').unwrap();
+                    let next = format!("{release}.{}", patch.parse::<u32>().unwrap() + 1);
+                    let deb = scramble_ui::update::Install::Deb { flavor: None };
+                    triib.updater =
+                        scramble_ui::update::Updater::example(crate::update::APP, &next, deb);
+                    crate::update::note(&mut triib.updater);
                 }
             }
             if suffix.contains("tree") {

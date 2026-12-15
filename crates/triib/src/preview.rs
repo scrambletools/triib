@@ -273,27 +273,56 @@ pub(crate) mod tests {
         entities: &BTreeMap<EntityId, DiscoveredEntity>,
         models: &BTreeMap<EntityId, EntityModel>,
     ) -> EntityModel {
-        let mjpeg = StreamFormat(0x0302_0080_0001_f087).0.to_be_bytes();
         reread(
             entities,
             models,
             WIRED_ESP,
             |descriptors| {
-                let input = descriptors
-                    .get_mut(&(DescriptorType::STREAM_INPUT.0, 0))
-                    .unwrap();
-                input[74..82].copy_from_slice(&mjpeg);
-                let offset = usize::from(u16::from_be_bytes([input[82], input[83]]));
-                let count = usize::from(u16::from_be_bytes([input[84], input[85]]));
-                for place in 0..count {
-                    let at = offset + 8 * place;
-                    input[at..at + 8].copy_from_slice(&mjpeg);
-                }
+                only_mjpeg(
+                    descriptors
+                        .get_mut(&(DescriptorType::STREAM_INPUT.0, 0))
+                        .unwrap(),
+                );
             },
             &[],
             &[(0, WIFI_ESP, 2)],
             true,
         )
+    }
+
+    /// The wired ESP32 as the lectern's camera: its stream output 0, named Camera, sends MJPEG.
+    pub(crate) fn lectern_camera(
+        entities: &BTreeMap<EntityId, DiscoveredEntity>,
+        models: &BTreeMap<EntityId, EntityModel>,
+    ) -> EntityModel {
+        reread(
+            entities,
+            models,
+            WIRED_ESP,
+            |descriptors| {
+                let output = descriptors
+                    .get_mut(&(DescriptorType::STREAM_OUTPUT.0, 0))
+                    .unwrap();
+                output[4..68].fill(0);
+                output[4..10].copy_from_slice(b"Camera");
+                only_mjpeg(output);
+            },
+            &[],
+            &[],
+            true,
+        )
+    }
+
+    /// Sets a stream descriptor's format, and every format it lists, to MJPEG at 1920×1080.
+    fn only_mjpeg(stream: &mut [u8]) {
+        let mjpeg = StreamFormat(0x0302_0080_0001_f087).0.to_be_bytes();
+        stream[74..82].copy_from_slice(&mjpeg);
+        let offset = usize::from(u16::from_be_bytes([stream[82], stream[83]]));
+        let count = usize::from(u16::from_be_bytes([stream[84], stream[85]]));
+        for place in 0..count {
+            let at = offset + 8 * place;
+            stream[at..at + 8].copy_from_slice(&mjpeg);
+        }
     }
 
     /// Color bars, 640×360, for pictures of the pane.
