@@ -7,6 +7,15 @@ All notable changes to triib. Versions follow
 
 ### Fixed
 
+- On Windows, Update and Restart updates an MSI install through Windows
+  Installer. 1.6.0 took it for the zip and replaced its files in place,
+  so Windows went on listing the version installed before.
+- On macOS, Update and Restart opens the update in Apple's Installer,
+  as macOS 26 warned that it couldn't verify the script that asked for
+  the administrator's password. triib reopens once the new version is
+  in /Applications.
+- Both fixes apply to updates from this version on. An update from
+  1.6.0 still installs the way 1.6.0 does.
 - `triib --mcp` no longer panics and leaves a `crash.log` when an agent
   closes its pipes before it has initialized the MCP session: it exits
   with an error, as when it can't reach triib.
