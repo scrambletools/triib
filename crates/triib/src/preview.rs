@@ -1,6 +1,9 @@
 //! A video stream's pictures, shown at the bottom of the inspector while it is previewed.
 
-#[cfg(all(target_os = "linux", feature = "video-preview"))]
+#[cfg(all(
+    any(target_os = "linux", target_os = "macos"),
+    feature = "video-preview"
+))]
 mod session;
 
 use atdecc::EntityId;
@@ -56,7 +59,10 @@ pub enum Ask {
 
 /// Whether this build can preview video.
 pub fn supported() -> bool {
-    cfg!(all(target_os = "linux", feature = "video-preview"))
+    cfg!(all(
+        any(target_os = "linux", target_os = "macos"),
+        feature = "video-preview"
+    ))
 }
 
 pub fn update(triib: &mut Triib, ask: Ask) -> Task<Message> {
@@ -123,7 +129,10 @@ pub fn start_button<'a>(
 }
 
 /// The previewed stream's threads while the inspector is open, started again when its source changes.
-#[cfg(all(target_os = "linux", feature = "video-preview"))]
+#[cfg(all(
+    any(target_os = "linux", target_os = "macos"),
+    feature = "video-preview"
+))]
 pub fn subscription(triib: &Triib) -> Subscription<Message> {
     let source = triib
         .preview
@@ -140,7 +149,10 @@ pub fn subscription(triib: &Triib) -> Subscription<Message> {
     }
 }
 
-#[cfg(not(all(target_os = "linux", feature = "video-preview")))]
+#[cfg(not(all(
+    any(target_os = "linux", target_os = "macos"),
+    feature = "video-preview"
+)))]
 pub fn subscription(_triib: &Triib) -> Subscription<Message> {
     Subscription::none()
 }

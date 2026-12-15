@@ -26,7 +26,9 @@ architecture, and the Linux packages also for RISC-V, cross-compiled by
 package for Apple Silicon (`arm64`) and one for Intel Macs (`x86_64`),
 the Intel one on macOS 15, GitHub's last Intel runner. `bundle.sh
 --arch x86_64` also builds the Intel package on an Apple Silicon Mac,
-whose own test then runs it under Rosetta.
+whose own test then runs it under Rosetta; for the video preview, its
+`FFMPEG_DIR` comes from `scripts/ffmpeg-build.sh` with the target
+`x86_64-apple-darwin`, which needs nasm.
 
 Packages are built with `TRIIB_PRODUCTION=1`, which makes the installed
 copy: settings in `triib.toml` (`~/.config` on Linux, `%APPDATA%\triib`

@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Builds the FFmpeg that triib's Linux packages carry for the video
-# preview: its LGPL libraries alone, shared, with H.264's and MJPEG's
-# decoders and nothing else, from SOURCE, which is cloned from FFmpeg's
-# tag when it is not there:
+# Builds the FFmpeg that triib's Linux packages and its Mac app carry for
+# the video preview: its LGPL libraries alone, shared, with H.264's and
+# MJPEG's decoders and nothing else, from SOURCE, which is cloned from
+# FFmpeg's tag when it is not there:
 #
 #   scripts/ffmpeg-build.sh SOURCE PREFIX [TARGET]
 #
 # TARGET, a GNU triple such as riscv64-linux-gnu, cross-compiles with its
-# GCC. PREFIX is then the FFMPEG_DIR that ffmpeg-sys-next and
-# scripts/dist-install.sh take.
+# GCC; on a Mac, x86_64-apple-darwin or aarch64-apple-darwin builds for
+# that architecture with Xcode's clang. PREFIX is then the FFMPEG_DIR
+# that ffmpeg-sys-next, scripts/dist-install.sh and
+# packaging/macos/bundle.sh take. x86 builds need nasm.
 set -euo pipefail
 
 version=9.1
@@ -40,23 +42,32 @@ options=(
   --disable-autodetect
 )
 cross=()
-if [ -n "$target" ]; then
+if [ "$(uname -s)" = Darwin ]; then
+  # As old a macOS as triib.app runs on.
+  cross=(--extra-cflags=-mmacosx-version-min=11.0 --extra-ldflags=-mmacosx-version-min=11.0)
+  if [ -n "$target" ]; then
+    cross+=(--enable-cross-compile --arch="${target%%-*}" --target-os=darwin --cc="clang -arch ${target%%-*}")
+  fi
+elif [ -n "$target" ]; then
   cross=(--enable-cross-compile --cross-prefix="$target-" --arch="${target%%-*}" --target-os=linux)
 fi
 
 build=$(mktemp -d)
-(cd "$build" && "$source/configure" --prefix="$prefix" "${options[@]}" "${cross[@]}" && make -j"$(nproc)" && make install)
+(cd "$build" && "$source/configure" --prefix="$prefix" "${options[@]}" "${cross[@]}" && make -j"$(getconf _NPROCESSORS_ONLN)" && make install)
 rm -rf "$build"
 
-# Each library finds the others beside it in /usr/lib/triib.
-for library in "$prefix"/lib/lib*.so.*; do
-  # shellcheck disable=SC2016
-  [ -L "$library" ] || patchelf --set-rpath '$ORIGIN' "$library"
-done
+# Each library finds the others beside it in /usr/lib/triib; bundle.sh
+# points the Mac's at the app's Frameworks.
+if [ "$(uname -s)" = Linux ]; then
+  for library in "$prefix"/lib/lib*.so.*; do
+    # shellcheck disable=SC2016
+    [ -L "$library" ] || patchelf --set-rpath '$ORIGIN' "$library"
+  done
+fi
 
 licenses=$prefix/share/licenses/ffmpeg
-install -Dm644 "$source/COPYING.LGPLv2.1" "$licenses/COPYING.LGPLv2.1"
-install -Dm644 "$source/LICENSE.md" "$licenses/LICENSE.md"
+mkdir -p "$licenses"
+cp "$source/COPYING.LGPLv2.1" "$source/LICENSE.md" "$licenses/"
 {
   echo "FFmpeg $(cat "$source/RELEASE"), from https://github.com/FFmpeg/FFmpeg"
   echo "(its source is beside triib's packages in each release), built by"

@@ -297,12 +297,19 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       SIGNING: ${{ vars.MACOS_APP_IDENTITY != '' }}
+      # The FFmpeg triib.app carries in Contents/Frameworks for the video
+      # preview.
+      FFMPEG_DIR: ${{ github.workspace }}/ffmpeg
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           key: macos-${{ matrix.arch }}
+      - name: Build FFmpeg
+        run: |
+          if [ "${{ matrix.arch }}" = x86_64 ]; then brew install nasm; fi
+          scripts/ffmpeg-build.sh ffmpeg-source "$FFMPEG_DIR"
       # A keychain of its own holding the two Developer ID identities, for
       # this run only, and the notary key beside it.
       - if: env.SIGNING == 'true'
@@ -353,13 +360,14 @@ jobs:
           [[ $version == triib\ [0-9]* ]]
           dist/triib.app/Contents/MacOS/triib-cli --version
           pkgutil --payload-files dist/*.pkg | grep -q 'Library/LaunchDaemons/run.triib.bpf.plist'
+          ls dist/triib.app/Contents/Frameworks/libavcodec.*.dylib
       # The signatures, checked against the identities named: a package
       # signed by anyone else, or not notarized, must not go out.
       - if: env.SIGNING == 'true'
         name: Check the signatures
         run: |
           codesign --verify --strict --deep --verbose=2 dist/triib.app
-          for program in dist/triib.app dist/triib.app/Contents/MacOS/triib-cli; do
+          for program in dist/triib.app dist/triib.app/Contents/MacOS/triib-cli dist/triib.app/Contents/Frameworks/*.dylib; do
             codesign -dvv "$program" 2>&1 | grep -Fx "Authority=$TRIIB_SIGN_IDENTITY"
           done
           pkgutil --check-signature dist/*.pkg | tee signature.txt

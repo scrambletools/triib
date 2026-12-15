@@ -22,6 +22,10 @@
 # TRIIB_PRODUCTION=1 makes a release build, as in CI; without it the app
 # is the development build, with its own settings and cache.
 #
+# FFMPEG_DIR, an FFmpeg that scripts/ffmpeg-build.sh built for the same
+# architecture, gives the app the video preview, with FFmpeg's libraries
+# and licenses inside it.
+#
 # TRIIB_SIGN_IDENTITY signs with that identity rather than ad hoc, from
 # the keychain TRIIB_SIGN_KEYCHAIN when given, unlocked with
 # TRIIB_SIGN_KEYCHAIN_PASSWORD. An ad hoc signature changes with every
@@ -63,6 +67,9 @@ fi
 # Built for the other architecture, the programs go under its own target
 # folder, so this Mac's build stays where it was.
 build=(cargo build --release --locked -p triib -p triib-cli --manifest-path "$root/Cargo.toml")
+if [ -n "${FFMPEG_DIR:-}" ]; then
+    build+=(--features triib/video-preview)
+fi
 if [ "$arch" = "$(uname -m)" ]; then
     "${build[@]}"
     built="$root/target/release"
@@ -77,6 +84,31 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/licenses/fonts"
 cp "$built/triib" "$built/triib-cli" "$app/Contents/MacOS/"
 cp "$root/LICENSE-MIT" "$root/LICENSE-APACHE" "$app/Contents/Resources/licenses/"
 cp "$root"/packaging/licenses/* "$app/Contents/Resources/licenses/fonts/"
+
+# FFmpeg's libraries in Frameworks, each named as triib was linked
+# against it and found there through the app's rpath.
+frameworks="$app/Contents/Frameworks"
+if [ -n "${FFMPEG_DIR:-}" ]; then
+    mkdir -p "$frameworks" "$app/Contents/Resources/licenses/ffmpeg"
+    cp "$FFMPEG_DIR"/share/licenses/ffmpeg/* "$app/Contents/Resources/licenses/ffmpeg/"
+    carried=""
+    # Unlike Linux's linker, macOS's keeps libavformat, which ffmpeg-next needs.
+    for library in avcodec avformat avutil swscale; do
+        linked=$(otool -D "$FFMPEG_DIR/lib/lib$library.dylib" | sed -n 2p)
+        cp "$FFMPEG_DIR/lib/${linked##*/}" "$frameworks/"
+        carried="$carried ${linked##*/} "
+    done
+    for file in "$app/Contents/MacOS/triib" "$frameworks"/*.dylib; do
+        chmod u+w "$file"
+        case "$file" in *.dylib) install_name_tool -id "@rpath/${file##*/}" "$file" ;; esac
+        otool -L "$file" | awk 'NR > 1 { print $1 }' | while read -r linked; do
+            case "$carried" in
+                *" ${linked##*/} "*) install_name_tool -change "$linked" "@rpath/${linked##*/}" "$file" ;;
+            esac
+        done
+    done
+    install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/triib"
+fi
 
 # The icon, when there is one: each size an .iconset asks for, from the
 # PNGs the Linux packages use and the 1024 one they are made from.
@@ -136,8 +168,24 @@ fi
 if [ -n "${TRIIB_SIGN_IDENTITY:-}" ] && [ "$TRIIB_SIGN_IDENTITY" != - ]; then
     sign+=(--timestamp)
 fi
+if [ -d "$frameworks" ]; then
+    for library in "$frameworks"/*.dylib; do
+        codesign "${sign[@]}" "$library"
+    done
+fi
 codesign "${sign[@]}" --identifier "$id.cli" "$app/Contents/MacOS/triib-cli"
-codesign "${sign[@]}" --entitlements "$here/triib.entitlements" "$app"
+# Signed without a team, ad hoc or locally, triib would refuse FFmpeg's libraries.
+entitlements="$here/triib.entitlements"
+team=""
+if [ -d "$frameworks" ]; then
+    team=$(codesign -dv "$frameworks"/libavcodec.*.dylib 2>&1 | sed -n 's/^TeamIdentifier=//p')
+fi
+if [ "$team" = "not set" ]; then
+    entitlements=$(mktemp -d)/triib.entitlements
+    cp "$here/triib.entitlements" "$entitlements"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$entitlements"
+fi
+codesign "${sign[@]}" --entitlements "$entitlements" "$app"
 codesign --verify --strict "$app"
 echo "$app"
 

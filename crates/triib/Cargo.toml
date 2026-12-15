@@ -11,7 +11,7 @@ repository.workspace = true
 workspace = true
 
 [features]
-# Watching a video stream in the inspector, decoded by FFmpeg on Linux.
+# Watching a video stream in the inspector, decoded by FFmpeg on Linux and macOS.
 video-preview = ["dep:ffmpeg-next"]
 
 [dependencies]
@@ -43,6 +43,8 @@ schemars = "1"
 ashpd = { version = "0.13", default-features = false, features = ["async-io", "file_chooser"] }
 # The portal's helper drops triib's capabilities.
 libc = "0.2"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-scaling"], optional = true }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]

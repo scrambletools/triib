@@ -378,10 +378,13 @@ and `libclang-dev` on Debian and Ubuntu; `alsa-lib-devel`,
 and `clang` on Arch).
 
 The video preview, which shows a video stream's pictures at the bottom
-of the inspector, is a build feature on Linux:
+of the inspector, is a build feature on Linux and macOS:
 `cargo build -p triib --features video-preview`. It needs FFmpeg's
 headers (`libavcodec-dev` and `libswscale-dev` on Debian and Ubuntu,
-`ffmpeg-free-devel` on Fedora, `ffmpeg` on Arch).
+`ffmpeg-free-devel` on Fedora, `ffmpeg` on Arch). On a Mac, build the
+FFmpeg the app carries with `scripts/ffmpeg-build.sh` and set
+`FFMPEG_DIR` to the folder it installed in, for cargo and for
+`packaging/macos/bundle.sh`.
 
 On macOS it needs access to `/dev/bpf*`, as Wireshark's ChmodBPF or
 triib's package gives (or, until the next restart,
@@ -430,11 +433,12 @@ otherwise, any contribution intentionally submitted for inclusion in triib
 by you, as defined in the Apache-2.0 license, shall be dual licensed as
 above, without any additional terms or conditions.
 
-triib's Debian and RPM packages and Linux archives carry FFmpeg's
-libraries for the video preview, under the GNU LGPL 2.1 or later. They
-are built from FFmpeg's own source, which is beside the packages in each
-release, with only its H.264 and MJPEG decoders. Their licenses and
-build options install in `/usr/share/licenses/triib/ffmpeg`.
+triib's Debian and RPM packages, Linux archives and macOS app carry
+FFmpeg's libraries for the video preview, under the GNU LGPL 2.1 or
+later. They are built from FFmpeg's own source, which is beside the
+packages in each release, with only its H.264 and MJPEG decoders. Their
+licenses and build options install in `/usr/share/licenses/triib/ffmpeg`,
+and on a Mac are in `triib.app/Contents/Resources/licenses/ffmpeg`.
 
 Milan is a trademark of Avnu Alliance. triib is not certified by Avnu
 Alliance.

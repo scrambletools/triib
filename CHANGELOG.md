@@ -5,6 +5,13 @@ All notable changes to triib. Versions follow
 
 ## [Unreleased]
 
+### Added
+
+- On macOS too, a video stream's Preview button in the inspector's
+  Streams tab shows its pictures at the bottom of the inspector.
+  triib.app carries its own FFmpeg libraries, built like the Linux
+  packages' with only the H.264 and MJPEG decoders.
+
 ### Fixed
 
 - On Windows, Update and Restart updates an MSI install through Windows

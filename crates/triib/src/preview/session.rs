@@ -225,11 +225,20 @@ fn full_range(format: Pixel, range: ffmpeg::color::Range) -> Option<Pixel> {
 }
 
 /// Runs the calling thread in the idle class, below every stream's thread.
+#[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 fn idle() {
     let parameters = libc::sched_param { sched_priority: 0 };
     // SAFETY: `parameters` is valid for the call, and 0 names the calling thread.
     let _ = unsafe { libc::sched_setscheduler(0, libc::SCHED_IDLE, &parameters) };
+}
+
+/// Runs the calling thread as utility work, below the user's own and every stream's thread.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn idle() {
+    // SAFETY: takes no pointers and changes only the calling thread.
+    let _ = unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_UTILITY, 0) };
 }
 
 /// Declares this computer a listener of the stream, through the port's participant where a program shares it, else through participants of its own, until `stop`.

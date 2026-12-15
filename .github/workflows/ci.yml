@@ -17,8 +17,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     env:
-      # On Linux, the video preview too, against the FFmpeg the packages carry.
-      FEATURES: ${{ matrix.os == 'ubuntu-latest' && '--features triib/video-preview' || '' }}
+      # On Linux and macOS, the video preview too, against the FFmpeg the
+      # packages carry.
+      FEATURES: ${{ matrix.os != 'windows-latest' && '--features triib/video-preview' || '' }}
       FFMPEG_DIR: ${{ github.workspace }}/ffmpeg
       LD_LIBRARY_PATH: ${{ github.workspace }}/ffmpeg/lib
     steps:
@@ -35,14 +36,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libasound2-dev libpipewire-0.3-dev libclang-dev nasm patchelf
       - name: FFmpeg from an earlier run
-        if: runner.os == 'Linux'
+        if: runner.os != 'Windows'
         id: ffmpeg
         uses: actions/cache@v4
         with:
           path: ffmpeg
-          key: ffmpeg-${{ runner.arch }}-${{ hashFiles('scripts/ffmpeg-build.sh') }}
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ffmpeg-build.sh') }}
       - name: Build FFmpeg
-        if: runner.os == 'Linux' && steps.ffmpeg.outputs.cache-hit != 'true'
+        if: runner.os != 'Windows' && steps.ffmpeg.outputs.cache-hit != 'true'
         run: scripts/ffmpeg-build.sh ffmpeg-source "$FFMPEG_DIR"
       - name: Format
         run: cargo fmt --all --check

@@ -72,18 +72,25 @@ else
     echo "this build is not signed, so skipped"
 fi
 
-# Any library outside macOS, such as one from Homebrew on the build
-# machine, would be missing on another Mac; and the programs must run on
-# the oldest macOS the app claims.
+# Any library outside macOS and the app's Frameworks, such as one from
+# Homebrew on the build machine, would be missing on another Mac; and the
+# programs, FFmpeg's libraries too, must run on the oldest macOS the app
+# claims.
 section "Libraries and the oldest macOS"
 minimum=$(plutil -extract LSMinimumSystemVersion raw "$bundle/Contents/Info.plist")
 problems=()
+[ -n "$(find "$bundle/Contents/Frameworks" -name 'libavcodec.*.dylib' 2>/dev/null)" ] ||
+    problems+=("the app carries no FFmpeg for the video preview")
 while IFS= read -r -d '' binary; do
     file -b "$binary" | grep -q Mach-O || continue
     name=${binary#"$bundle/"}
     while read -r library; do
         case $library in
         /usr/lib/* | /System/Library/*) ;;
+        @rpath/*)
+            [ -f "$bundle/Contents/Frameworks/${library#@rpath/}" ] ||
+                problems+=("$name links $library, which the app does not carry")
+            ;;
         *) problems+=("$name links $library, which macOS does not have") ;;
         esac
     done < <(otool -L "$binary" | tail -n +2 | awk '{print $1}')
@@ -94,7 +101,7 @@ while IFS= read -r -d '' binary; do
     [ -n "$minos" ] || problems+=("$name says no oldest macOS")
     echo "$name: macOS $minos and later"
     at_most "$minos" "$minimum" || problems+=("$name needs macOS $minos, the app claims $minimum")
-done < <(find "$bundle/Contents/MacOS" -type f -print0)
+done < <(find "$bundle/Contents/MacOS" "$bundle/Contents/Frameworks" -type f -print0 2>/dev/null)
 [ ${#problems[@]} -eq 0 ] || fail "$(printf '\n  %s' "${problems[@]}")"
 
 if [ -n "$previous" ]; then
@@ -113,6 +120,10 @@ installed=$(pkgutil --pkg-info "$id" | awk '$1 == "version:" {print $2}')
 section "What it installed"
 [ -d "$app" ] || fail "$app is missing"
 codesign --verify --strict "$app" || fail "the installed app's signature does not hold"
+if [ "${TRIIB_EXPECT_SIGNED:-}" = true ] &&
+    codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q disable-library-validation; then
+    fail "the signed app loads libraries signed by any team"
+fi
 [ "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$want" ] ||
     fail "the installed app is not $want"
 for program in triib triib-cli; do
