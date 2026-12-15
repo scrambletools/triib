@@ -77,7 +77,7 @@
 <tr><th>Entities</th><td>A list with the columns picked, from product, firmware and Milan version to media clock, grandmaster, AVB Lite and logos, each entity's clock source changed in place; filtered to this computer's entities, without controllers, or to this computer's clock domain</td></tr>
 <tr><th>Connections</th><td>A matrix of talker outputs and listener inputs for audio and media clock streams, with each connection's state and whether the formats meet; connections by group or one by one, and a menu of the formats both ends take where the input must change first; talkers and listeners in different clock domains kept from connecting; filters for what cannot connect, entities running AVB Lite and wireless entities</td></tr>
 <tr><th>Network</th><td>A map of bridges and devices in their clock domains, from each entity's gPTP path, those running AVB Lite behind the switch in front of them, with the clock tree or the traffic of audio, video or CRF streams on each link drawn on it</td></tr>
-<tr><th>Video</th><td>Video streams on a map of their own, their formats named, such as MJPEG 1920×1080 progressive; on Linux, a stream's pictures previewed at the bottom of the inspector, triib reserving and receiving the stream itself, decoded by FFmpeg, which the .deb and .rpm carry with only its H.264 and MJPEG decoders and the Arch package takes from the system</td></tr>
+<tr><th>Video</th><td>Video streams on a map of their own, their formats named, such as MJPEG 1920×1080 progressive; on Linux and macOS, a stream's pictures previewed at the bottom of the inspector, triib reserving and receiving the stream itself, decoded by FFmpeg, which the .deb, .rpm and macOS package carry with only its H.264 and MJPEG decoders and the Arch package takes from the system</td></tr>
 <tr><th>Changes</th><td>Names and groups, configurations, stream formats, sampling rates, clock sources, outputs' maximum transit times, channel maps, controls such as gain and mute, and identifying</td></tr>
 <tr><th>Firmware</th><td>Updated over ATDECC on entities that take it, a coprocessor's too, from the inspector, <code>triib-cli firmware</code> or an AI agent; triib checks the file before it goes and shows an entity that goes back to its old firmware</td></tr>
 <tr><th>Device log</th><td>The log a device keeps, such as an ESP32 board's console, followed in a panel, with each boot and restart marked, and its crash dump saved or erased, from the inspector, <code>triib-cli log</code> and <code>triib-cli crash</code> or an AI agent</td></tr>
@@ -144,7 +144,7 @@
 <tr><th>Translations</th><td>Fluent</td></tr>
 <tr><th>AI agents</th><td>An MCP server through rmcp, relaying to the running triib over a private local socket (a named pipe on Windows)</td></tr>
 <tr><th>Updates</th><td>Release manifests signed with Ed25519 and checked through ring; downloads over HTTPS through ureq and rustls, trusting the system's certificates</td></tr>
-<tr><th>Video</th><td>FFmpeg through ffmpeg-next, on Linux</td></tr>
+<tr><th>Video</th><td>FFmpeg through ffmpeg-next, on Linux and macOS</td></tr>
 <tr><th>Libraries</th><td><code>atdecc</code> (IEEE 1722.1 with Milan), <code>avb-mrp</code> (MRP, MSRP and MVRP) and <code>avb-net</code> (raw Ethernet, interfaces and hardware timestamps): no I/O of their own outside <code>avb-net</code>'s platform support, and no std needed, for microcontrollers</td></tr>
 </tbody></table>
 

@@ -94,7 +94,7 @@
 
 <h2 id="video-preview">Video preview</h2>
 <figure class="panel"><img class="shot" src="screenshots/preview.png" alt="The Streams tab for Lectern with its Camera output picked, MJPEG 1920×1080, and under it the camera's pictures, color bars, after 4509 pictures with 3 frames lost and 2 late" width="640" height="1600" loading="lazy"></figure>
-<p>On Linux, triib shows what a video stream carries, such as a camera's output or the stream a display's input receives. Pick the stream in the inspector's Streams tab and click <em>Preview</em>. Its pictures appear at the bottom of the inspector, with how many have come and how many frames were lost or late, until you click <em>Stop</em> or close the inspector.</p>
+<p>On Linux and macOS, triib shows what a video stream carries, such as a camera's output or the stream a display's input receives. Pick the stream in the inspector's Streams tab and click <em>Preview</em>. Its pictures appear at the bottom of the inspector, with how many have come and how many frames were lost or late, until you click <em>Stop</em> or close the inspector.</p>
 <p>triib reserves the stream and receives it itself, without connecting any entity's input to it. It decodes MJPEG and H.264, as IEEE 1722 carries them, on a thread that gives way to every stream's, so the audio this computer sends and receives keeps its time. The packages bring the FFmpeg it decodes with; a build from source needs the <code>video-preview</code> feature, as the <a href="https://github.com/scrambletoolsllc/triib#building">README</a> says.</p>
 
 <h2 id="firmware">Firmware updates</h2>

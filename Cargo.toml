@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "1.6.0"
+version = "1.7.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -20,9 +20,9 @@ avb-stream = "0.7.0"
 gptp = "0.3"
 # This computer's entities run in avb-endpointd, shared with plaa.
 avb-endpointd = "0.7.0"
-triib-store = { path = "crates/triib-store", version = "1.6.0" }
-triib-firmware = { path = "crates/triib-firmware", version = "1.6.0" }
-triib-devicelog = { path = "crates/triib-devicelog", version = "1.6.0" }
+triib-store = { path = "crates/triib-store", version = "1.7.0" }
+triib-firmware = { path = "crates/triib-firmware", version = "1.7.0" }
+triib-devicelog = { path = "crates/triib-devicelog", version = "1.7.0" }
 # Pinned by revision, as prev pins it. A git-ignored .cargo/config.toml can
 # point it at a local checkout while changing both (see the README).
 scramble-ui = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd", version = "0.1.0" }

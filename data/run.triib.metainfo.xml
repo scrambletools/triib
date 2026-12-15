@@ -67,6 +67,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.7.0" date="2026-12-15">
+      <description>
+        <p>On macOS too, a video stream's Preview button shows its pictures in the inspector, with the FFmpeg libraries triib.app carries. Update and Restart installs a Windows MSI through Windows Installer and a macOS package through Apple's Installer. The Linux packages carry avb-endpointd 0.7.0, whose entities tell a controller their streams' VLAN and go on under another stream ID when a reservation changes, so a bridge holding the old one no longer refuses it.</p>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-12-12">
       <description>
         <p>triib checks GitHub for a newer release when you click Check for Updates in Settings, and installs it when you click Update and Restart: the Windows MSI and zip, the macOS package and the Debian and RPM packages update in place, once triib finds the release signed with its own key. On Linux, a video stream's Preview button shows its pictures in the inspector. The Linux packages carry avb-endpointd 0.5.0, whose daemons leave out the entities on this computer's own network cards, and the Streams tab no longer keeps triib busy redrawing its meters and menus.</p>

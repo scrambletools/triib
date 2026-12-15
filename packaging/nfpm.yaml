@@ -5,8 +5,8 @@
 #   scripts/dist-install.sh target/release stage /usr
 #   endpointd/scripts/dist-install.sh endpointd/target/release stage /usr
 #   gptp/scripts/dist-install.sh gptp/target/release stage /usr
-#   VERSION=1.6.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p deb
-#   VERSION=1.6.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p rpm
+#   VERSION=1.7.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p deb
+#   VERSION=1.7.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p rpm
 #
 # avb-endpointd, which runs host entities, and gptpd, which keeps their
 # network's time, go in this package, as no distribution has them, so

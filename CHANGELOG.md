@@ -3,7 +3,12 @@
 All notable changes to triib. Versions follow
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.7.0] - 2026-12-15
+
+On macOS too, a video stream's pictures show in the inspector. Update
+and Restart installs a Windows MSI through Windows Installer and a
+macOS package through Apple's Installer. The Linux packages carry
+avb-endpointd 0.7.0.
 
 ### Added
 

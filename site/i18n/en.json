@@ -75,9 +75,9 @@
   "page": "index.html",
   "text": "Video streams"
  },
- "59ec022b1729": {
+ "3d24fd91b076": {
   "page": "index.html",
-  "text": "Video streams, such as a camera's H.264 and MJPEG, get a map of their own, with their formats named. On Linux, Preview in the inspector shows a stream's pictures, which triib receives itself."
+  "text": "Video streams, such as a camera's H.264 and MJPEG, get a map of their own, with their formats named. On Linux and macOS, Preview in the inspector shows a stream's pictures, which triib receives itself."
  },
  "b45973b30e73": {
   "page": "index.html",
@@ -623,9 +623,9 @@
   "page": "guide.html",
   "text": "Video preview"
  },
- "e391ab63f490": {
+ "cb3940b75f21": {
   "page": "guide.html",
-  "text": "On Linux, triib shows what a video stream carries, such as a camera's output or the stream a display's input receives. Pick the stream in the inspector's Streams tab and click <em>Preview</em>. Its pictures appear at the bottom of the inspector, with how many have come and how many frames were lost or late, until you click <em>Stop</em> or close the inspector."
+  "text": "On Linux and macOS, triib shows what a video stream carries, such as a camera's output or the stream a display's input receives. Pick the stream in the inspector's Streams tab and click <em>Preview</em>. Its pictures appear at the bottom of the inspector, with how many have come and how many frames were lost or late, until you click <em>Stop</em> or close the inspector."
  },
  "ce9d2b804768": {
   "page": "guide.html",
@@ -1177,9 +1177,9 @@
   "page": "specs.html",
   "text": "Video"
  },
- "a6fa0aaf9e99": {
+ "6135ee9562b0": {
   "page": "specs.html",
-  "text": "Video streams on a map of their own, their formats named, such as MJPEG 1920×1080 progressive; on Linux, a stream's pictures previewed at the bottom of the inspector, triib reserving and receiving the stream itself, decoded by FFmpeg, which the .deb and .rpm carry with only its H.264 and MJPEG decoders and the Arch package takes from the system"
+  "text": "Video streams on a map of their own, their formats named, such as MJPEG 1920×1080 progressive; on Linux and macOS, a stream's pictures previewed at the bottom of the inspector, triib reserving and receiving the stream itself, decoded by FFmpeg, which the .deb, .rpm and macOS package carry with only its H.264 and MJPEG decoders and the Arch package takes from the system"
  },
  "8aa57de6dce6": {
   "page": "specs.html",
@@ -1493,9 +1493,9 @@
   "page": "specs.html",
   "text": "Release manifests signed with Ed25519 and checked through ring; downloads over HTTPS through ureq and rustls, trusting the system's certificates"
  },
- "308ae1c4bed4": {
+ "c747f48bb202": {
   "page": "specs.html",
-  "text": "FFmpeg through ffmpeg-next, on Linux"
+  "text": "FFmpeg through ffmpeg-next, on Linux and macOS"
  },
  "27c968e6692b": {
   "page": "specs.html",

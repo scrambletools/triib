@@ -3,8 +3,8 @@
 # QEMU when the package's architecture is not the host's:
 #
 #   packaging/tests/linux/run.sh IMAGE PACKAGE [PREVIOUS [OWN...]]
-#   packaging/tests/linux/run.sh debian:13 dist/triib_1.6.0-1_amd64.deb
-#   packaging/tests/linux/run.sh raspios:trixie dist/triib_1.6.0-1_arm64.deb - \
+#   packaging/tests/linux/run.sh debian:13 dist/triib_1.7.0-1_amd64.deb
+#   packaging/tests/linux/run.sh raspios:trixie dist/triib_1.7.0-1_arm64.deb - \
 #       gptpd_0.2.4-1_arm64.deb avb-endpointd_0.7.0-1_arm64.deb
 #
 # PREVIOUS is - for none. IMAGE raspios:SUITE is Debian's SUITE with the
