@@ -3690,8 +3690,10 @@ pub(crate) mod tests {
                     let _ = triib.update(Message::SettingsOpened);
                 }
                 if suffix.contains("updates") {
-                    let (release, patch) = env!("CARGO_PKG_VERSION").rsplit_once('.').unwrap();
-                    let next = format!("{release}.{}", patch.parse::<u32>().unwrap() + 1);
+                    let mut number = env!("CARGO_PKG_VERSION").split('.');
+                    let major = number.next().unwrap();
+                    let minor = number.next().unwrap().parse::<u32>().unwrap();
+                    let next = format!("{major}.{}.0", minor + 1);
                     let deb = scramble_ui::update::Install::Deb { flavor: None };
                     triib.updater =
                         scramble_ui::update::Updater::example(crate::update::APP, &next, deb);
