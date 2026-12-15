@@ -65,7 +65,7 @@ pub enum External {
     Network(network::Report),
     /// What avb-endpointd says it is doing, or `None` when it is not
     /// running.
-    Endpoints(Option<avb_endpointd::status::DaemonStatus>),
+    Endpoints(Option<Box<avb_endpointd::status::DaemonStatus>>),
     /// The interface another person's or root's avb-endpointd holds, the
     /// one this user's endpoints would run on.
     EndpointsElsewhere(Option<String>),
@@ -314,7 +314,7 @@ fn watch_endpoints() {
                     host::bring_back();
                 }
                 if recalling || Some(&now) != last.as_ref() {
-                    post(External::Endpoints(now.clone()));
+                    post(External::Endpoints(now.clone().map(Box::new)));
                     last = Some(now);
                 }
                 if Some(&elsewhere) != last_elsewhere.as_ref() {

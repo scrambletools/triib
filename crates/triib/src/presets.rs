@@ -880,7 +880,9 @@ mod tests {
         // it is doing.
         triib.pending_recall = Some((preset, 2_000, std::time::Instant::now()));
         let status = triib.endpoints.clone();
-        let _ = triib.update(Message::External(crate::External::Endpoints(status)));
+        let _ = triib.update(Message::External(crate::External::Endpoints(
+            status.map(Box::new),
+        )));
         assert!(triib.pending_recall.is_none());
         assert_eq!(
             triib.preset_report.as_deref(),

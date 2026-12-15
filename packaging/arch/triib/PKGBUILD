@@ -7,7 +7,7 @@ pkgrel=1
 # has them for makepkg to install, and a split package would give them
 # triib's version. Their own packages can replace them.
 _gptpd=0.2.4
-_avb_endpointd=0.5.0
+_avb_endpointd=0.7.0
 pkgdesc='Discover, connect and set up AVB and Milan devices'
 arch=('x86_64' 'aarch64' 'riscv64')
 url='https://github.com/scrambletoolsllc/triib'
@@ -28,7 +28,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         "Linux-AVB-Endpoint-avb-endpointd-v$_avb_endpointd.tar.gz::https://github.com/scrambletools/Linux-AVB-Endpoint/archive/refs/tags/avb-endpointd-v$_avb_endpointd.tar.gz")
 sha256sums=('SKIP'
             '571d219458bbab1a6c64f16bbf89c4cfcc09671ff7a59e5f84fe6b935612d8d1'
-            'e93313df902f7b529187d55a8cfc1021a2bb60ca223c38ce9fdf286e5458233c')
+            '55945c94d543e1686d8413ca112b94f47d19946ac85b7e9cf137f7c8764ba137')
 
 prepare() {
     export RUSTUP_TOOLCHAIN=stable

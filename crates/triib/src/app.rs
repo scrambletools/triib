@@ -1361,7 +1361,7 @@ impl Triib {
                     .spawn();
             }
             Message::External(External::Endpoints(status)) => {
-                self.endpoints = status;
+                self.endpoints = status.map(|status| *status);
                 return self.go_on_recalling();
             }
             Message::External(External::EndpointsElsewhere(interface)) => {

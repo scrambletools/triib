@@ -26,6 +26,20 @@ All notable changes to triib. Versions follow
 - `triib --mcp` no longer panics and leaves a `crash.log` when an agent
   closes its pipes before it has initialized the MCP session: it exits
   with an error, as when it can't reach triib.
+- The log stops reading an MSRP message at an event value no message can
+  hold, as avb-mrp 0.2 does, rather than listing the declarations after
+  it.
+
+### Changed
+
+- The Linux packages carry avb-endpointd 0.7.0. This computer's
+  entities tell a controller probing an output that the stream is on
+  VLAN 2, where they declare it, rather than VLAN 0, and an input
+  listening on another VLAN declares that VLAN, so a bridge passes the
+  stream on. A talker whose reservation changes, as with its format,
+  goes on at once under another of its stream IDs, so a bridge still
+  holding the old one no longer refuses it. Writing a binding, mapping
+  or format no longer undoes what plaa changed in the daemon's file.
 
 ## [1.6.0] - 2026-12-12
 
