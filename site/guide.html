@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A tour of triib</title>
-<meta name="description" content="A tour of triib, the AVB and Milan controller: picking an interface, connecting streams in the matrix, the entity list and inspector, the network map and its clocks, AVB Lite, presets, the log, host entities, the Mac's own entity, and the command line.">
+<meta name="description" content="A tour of triib, the AVB and Milan controller: picking an interface, connecting streams in the matrix, the entity list and inspector, video preview, the network map and its clocks, AVB Lite, presets, the log, host entities, the Mac's own entity, updates, and the command line.">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -30,6 +30,7 @@
 <li><a href="#connections">Connections</a></li>
 <li><a href="#entities">Entities</a></li>
 <li><a href="#inspector">Inspector</a></li>
+<li><a href="#video-preview">Video preview</a></li>
 <li><a href="#firmware">Firmware updates</a></li>
 <li><a href="#device-log">Device log and crash dump</a></li>
 <li><a href="#network">Network</a></li>
@@ -40,6 +41,7 @@
 <li><a href="#own-endpoints">Host entities</a></li>
 <li><a href="#mac">The Mac's own entity</a></li>
 <li><a href="#settings">Settings</a></li>
+<li><a href="#updates">Software updates</a></li>
 <li><a href="#agents">AI agents</a></li>
 <li><a href="#command-line">Command line</a></li>
 </ul>
@@ -83,12 +85,17 @@
 <p>Select an entity, in the matrix, the entity list or the network, and the inspector, titled by its name, shows it in five tabs. A short value sits beside its label, a longer one under it.</p>
 <ul>
 <li><strong>Entity:</strong> its name and group, which you can rename, its product and firmware, its logo and its vendor's where it has them, its configuration, picked by name where it has several, its media clock with the clock source and sampling rate to change, its AVB Lite and AVB Wireless state, its identity and roles. <em>Identify</em> makes the device show itself, as by a blinking light.</li>
-<li><strong>Streams:</strong> its streams, outputs then inputs, each this computer carries with a peak meter, and the picked one's details: its name, its format, which you can change, its state, stream ID, destination and VLAN, an output's maximum transit time, which you can pick, and its listeners where its talker keeps them, each with a button that disconnects it; then how the streams' channels map to the entity's audio. On Linux, a video stream's <em>Preview</em> shows its pictures at the bottom of the inspector, with how many have come and how many frames were lost or late, until <em>Stop</em>: triib reserves the stream and receives it itself.</li>
+<li><strong>Streams:</strong> its streams, outputs then inputs, each this computer carries with a peak meter, and the picked one's details: its name, its format, which you can change, its state, stream ID, destination and VLAN, an output's maximum transit time, which you can pick, and its listeners where its talker keeps them, each with a button that disconnects it; then how the streams' channels map to the entity's audio. A video stream has a <em>Preview</em> button, as <a href="#video-preview">Video preview</a> says.</li>
 <li><strong>Controls:</strong> the entity's controls, such as gain, volume and mute, to set.</li>
 <li><strong>Diagnostics:</strong> its AVB interfaces and what its streams take of each link, how each clock domain and stream has fared since the entity started, from the counters it keeps, with what went wrong marked, and how each bound input's reservation stands.</li>
 <li><strong>Descriptors:</strong> the entity model itself, descriptor by descriptor.</li>
 </ul>
 <figure class="panel"><img class="shot" src="screenshots/controls.png" alt="The Controls tab for Lectern, with sliders for Speaker Volume at 0.0 dB and Mic Gain at 36.0 dB" width="640" height="530" loading="lazy"></figure>
+
+<h2 id="video-preview">Video preview</h2>
+<figure class="panel"><img class="shot" src="screenshots/preview.png" alt="The Streams tab for Lectern with its Camera output picked, MJPEG 1920×1080, and under it the camera's pictures, color bars, after 4509 pictures with 3 frames lost and 2 late" width="640" height="1600" loading="lazy"></figure>
+<p>On Linux, triib shows what a video stream carries, such as a camera's output or the stream a display's input receives. Pick the stream in the inspector's Streams tab and click <em>Preview</em>. Its pictures appear at the bottom of the inspector, with how many have come and how many frames were lost or late, until you click <em>Stop</em> or close the inspector.</p>
+<p>triib reserves the stream and receives it itself, without connecting any entity's input to it. It decodes MJPEG and H.264, as IEEE 1722 carries them, on a thread that gives way to every stream's, so the audio this computer sends and receives keeps its time. The packages bring the FFmpeg it decodes with; a build from source needs the <code>video-preview</code> feature, as the <a href="https://github.com/scrambletoolsllc/triib#building">README</a> says.</p>
 
 <h2 id="firmware">Firmware updates</h2>
 <div class="gallery">
@@ -164,7 +171,12 @@
 <p><em>Listen</em> plays a channel or a pair of what the entity receives, or of what apps send to one of its output streams, on an output you pick, with a gain. macOS asks once for the microphone, to hear what the Mac receives, and for audio recording, to hear what it sends, which takes macOS 14.2 or later. The Streams tab's peak meters of the entity's audio streams are measured from the same audio device.</p>
 
 <h2 id="settings">Settings</h2>
-<p>Settings has the language, any of 38 or the system's, and the appearance: light, dark or the system's, the colors, and whether triib animates. triib takes its colors from the system's accent color, or from the Omarchy theme, unless you pick one. Settings also has outside control: whether AI agents may control triib, and the agents you have allowed, which <em>Forget</em> clears; and storage: the folder presets are kept in. Under <em>Updates</em>, <em>Check for Updates</em> asks GitHub for the latest release, sending nothing about you or your computer, and <em>Update and Restart</em> installs it and starts triib again, once triib has verified the release's signature. An Arch package or a Homebrew install gets the command that updates it instead, with a button that copies it, and the tarball is updated by hand.</p>
+<p>Settings has the language, any of 38 or the system's, and the appearance: light, dark or the system's, the colors, and whether triib animates. triib takes its colors from the system's accent color, or from the Omarchy theme, unless you pick one. Settings also has outside control: whether AI agents may control triib, and the agents you have allowed, which <em>Forget</em> clears; and storage: the folder presets are kept in. Its <em>Updates</em> row is under <a href="#updates">Software updates</a>.</p>
+
+<h2 id="updates">Software updates</h2>
+<figure class="portrait"><img class="shot" src="screenshots/updates.png" alt="Settings, General, where Updates says a newer triib is available, that installing asks for your password and that updating also restarts this computer's AVB entities, with Release Notes and Update and Restart buttons" width="1040" height="1280" loading="lazy"></figure>
+<p>triib from a release has an <em>Updates</em> row in Settings' General tab. <em>Check for Updates</em> asks GitHub for triib's latest release, sending nothing about you or your computer; triib goes online for nothing else. When a newer version is out, <em>Release Notes</em> opens the release's page on GitHub, and <em>Update and Restart</em> downloads it, checks every file against a list the release signs with triib's own key, installs it and starts triib again.</p>
+<p>The Windows installer and .zip, the macOS package and the Linux .deb and .rpm update this way; the .deb, .rpm and macOS package ask for your password as they install. On Linux, updating also restarts this computer's AVB entities, so their streams stop for a moment, and while triib sends a device new firmware, <em>Update and Restart</em> waits until it is done. An Arch package or a Homebrew install gets the command that updates it, with a button that copies it, and the tarball is updated by hand.</p>
 
 <h2 id="agents">AI agents</h2>
 <figure><img class="shot" src="screenshots/settings.png" alt="Settings, General: the language, and Outside control with Allow outside control switched on" width="1360" height="850" loading="lazy"></figure>

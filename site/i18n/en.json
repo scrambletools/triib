@@ -427,6 +427,10 @@
   "page": "guide.html",
   "text": "<a1>Inspector</a1>"
  },
+ "2e8a576be0ae": {
+  "page": "guide.html",
+  "text": "<a1>Video preview</a1>"
+ },
  "645cbfd77918": {
   "page": "guide.html",
   "text": "<a1>Firmware updates</a1>"
@@ -466,6 +470,10 @@
  "0183b04870f6": {
   "page": "guide.html",
   "text": "<a1>Settings</a1>"
+ },
+ "b0cbce98436c": {
+  "page": "guide.html",
+  "text": "<a1>Software updates</a1>"
  },
  "2875ef990c96": {
   "page": "guide.html",
@@ -595,9 +603,9 @@
   "page": "guide.html",
   "text": "<strong>Entity:</strong> its name and group, which you can rename, its product and firmware, its logo and its vendor's where it has them, its configuration, picked by name where it has several, its media clock with the clock source and sampling rate to change, its AVB Lite and AVB Wireless state, its identity and roles. <em>Identify</em> makes the device show itself, as by a blinking light."
  },
- "7072f801383d": {
+ "3751ad20037e": {
   "page": "guide.html",
-  "text": "<strong>Streams:</strong> its streams, outputs then inputs, each this computer carries with a peak meter, and the picked one's details: its name, its format, which you can change, its state, stream ID, destination and VLAN, an output's maximum transit time, which you can pick, and its listeners where its talker keeps them, each with a button that disconnects it; then how the streams' channels map to the entity's audio. On Linux, a video stream's <em>Preview</em> shows its pictures at the bottom of the inspector, with how many have come and how many frames were lost or late, until <em>Stop</em>: triib reserves the stream and receives it itself."
+  "text": "<strong>Streams:</strong> its streams, outputs then inputs, each this computer carries with a peak meter, and the picked one's details: its name, its format, which you can change, its state, stream ID, destination and VLAN, an output's maximum transit time, which you can pick, and its listeners where its talker keeps them, each with a button that disconnects it; then how the streams' channels map to the entity's audio. A video stream has a <em>Preview</em> button, as <a1>Video preview</a1> says."
  },
  "3198f45d9c98": {
   "page": "guide.html",
@@ -610,6 +618,18 @@
  "ad14e487e9fd": {
   "page": "guide.html",
   "text": "<strong>Descriptors:</strong> the entity model itself, descriptor by descriptor."
+ },
+ "86474f530357": {
+  "page": "guide.html",
+  "text": "Video preview"
+ },
+ "e391ab63f490": {
+  "page": "guide.html",
+  "text": "On Linux, triib shows what a video stream carries, such as a camera's output or the stream a display's input receives. Pick the stream in the inspector's Streams tab and click <em>Preview</em>. Its pictures appear at the bottom of the inspector, with how many have come and how many frames were lost or late, until you click <em>Stop</em> or close the inspector."
+ },
+ "ce9d2b804768": {
+  "page": "guide.html",
+  "text": "triib reserves the stream and receives it itself, without connecting any entity's input to it. It decodes MJPEG and H.264, as IEEE 1722 carries them, on a thread that gives way to every stream's, so the audio this computer sends and receives keeps its time. The packages bring the FFmpeg it decodes with; a build from source needs the <code>video-preview</code> feature, as the <a1>README</a1> says."
  },
  "f675801151ba": {
   "page": "guide.html",
@@ -763,9 +783,21 @@
   "page": "guide.html",
   "text": "Settings"
  },
- "fb92a6e61045": {
+ "65e71c332a4e": {
   "page": "guide.html",
-  "text": "Settings has the language, any of 38 or the system's, and the appearance: light, dark or the system's, the colors, and whether triib animates. triib takes its colors from the system's accent color, or from the Omarchy theme, unless you pick one. Settings also has outside control: whether AI agents may control triib, and the agents you have allowed, which <em>Forget</em> clears; and storage: the folder presets are kept in. Under <em>Updates</em>, <em>Check for Updates</em> asks GitHub for the latest release, sending nothing about you or your computer, and <em>Update and Restart</em> installs it and starts triib again, once triib has verified the release's signature. An Arch package or a Homebrew install gets the command that updates it instead, with a button that copies it, and the tarball is updated by hand."
+  "text": "Settings has the language, any of 38 or the system's, and the appearance: light, dark or the system's, the colors, and whether triib animates. triib takes its colors from the system's accent color, or from the Omarchy theme, unless you pick one. Settings also has outside control: whether AI agents may control triib, and the agents you have allowed, which <em>Forget</em> clears; and storage: the folder presets are kept in. Its <em>Updates</em> row is under <a1>Software updates</a1>."
+ },
+ "d41c24b72a78": {
+  "page": "guide.html",
+  "text": "Software updates"
+ },
+ "34c9a5b74b59": {
+  "page": "guide.html",
+  "text": "triib from a release has an <em>Updates</em> row in Settings' General tab. <em>Check for Updates</em> asks GitHub for triib's latest release, sending nothing about you or your computer; triib goes online for nothing else. When a newer version is out, <em>Release Notes</em> opens the release's page on GitHub, and <em>Update and Restart</em> downloads it, checks every file against a list the release signs with triib's own key, installs it and starts triib again."
+ },
+ "7e28ec74df79": {
+  "page": "guide.html",
+  "text": "The Windows installer and .zip, the macOS package and the Linux .deb and .rpm update this way; the .deb, .rpm and macOS package ask for your password as they install. On Linux, updating also restarts this computer's AVB entities, so their streams stop for a moment, and while triib sends a device new firmware, <em>Update and Restart</em> waits until it is done. An Arch package or a Homebrew install gets the command that updates it, with a button that copies it, and the tarball is updated by hand."
  },
  "2b51b10f6585": {
   "page": "guide.html",
@@ -799,9 +831,9 @@
   "page": "guide.html",
   "text": "triib is free software under the <a1>MIT</a1> or <a2>Apache 2.0</a2> license. Made by <a3>Scramble Tools</a3>. <a4>Code signing policy</a4> · <a5>Privacy</a5>"
  },
- "0ed1c8d927bd": {
+ "3a8dd9ed9a01": {
   "page": "guide.html",
-  "text": "A tour of triib, the AVB and Milan controller: picking an interface, connecting streams in the matrix, the entity list and inspector, the network map and its clocks, AVB Lite, presets, the log, host entities, the Mac's own entity, and the command line.",
+  "text": "A tour of triib, the AVB and Milan controller: picking an interface, connecting streams in the matrix, the entity list and inspector, video preview, the network map and its clocks, AVB Lite, presets, the log, host entities, the Mac's own entity, updates, and the command line.",
   "attribute": true
  },
  "f5cbdf6bfb51": {
@@ -842,6 +874,11 @@
  "dab5e87edefa": {
   "page": "guide.html",
   "text": "The Controls tab for Lectern, with sliders for Speaker Volume at 0.0 dB and Mic Gain at 36.0 dB",
+  "attribute": true
+ },
+ "611a45595e9f": {
+  "page": "guide.html",
+  "text": "The Streams tab for Lectern with its Camera output picked, MJPEG 1920×1080, and under it the camera's pictures, color bars, after 4509 pictures with 3 frames lost and 2 late",
   "attribute": true
  },
  "a3bf3f177660": {
@@ -892,6 +929,11 @@
  "8b5b5c48c04c": {
   "page": "guide.html",
   "text": "The inspector for the Mac's own entity: its audio device, Mac mini:Ethernet, a button that opens Audio MIDI Setup, and Listen playing channels 1 and 2 of what it receives through the Mac mini's speakers at 0 dB",
+  "attribute": true
+ },
+ "d9b16a4c3544": {
+  "page": "guide.html",
+  "text": "Settings, General, where Updates says a newer triib is available, that installing asks for your password and that updating also restarts this computer's AVB entities, with Release Notes and Update and Restart buttons",
   "attribute": true
  },
  "4257bda93404": {
