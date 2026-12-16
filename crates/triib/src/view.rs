@@ -3509,6 +3509,7 @@ pub(crate) mod tests {
                 triib.stream_selected = Some(stream);
                 triib.preview = Some(crate::preview::Preview {
                     stream,
+                    names: Default::default(),
                     picture: Some(crate::preview::tests::bars()),
                     counts: [4512, 3, 4509, 0, 2, 0],
                     failure: None,
@@ -3835,6 +3836,22 @@ pub(crate) mod tests {
         triib.inspector_tab = InspectorTab::Streams;
         triib.selected = Some(WIRED_ESP);
         assert_eq!(triib.shown().stream, None);
+        // The stream previewed, on any tab, while the inspector is open.
+        triib.selected = Some(MAC_MINI);
+        triib.inspector_tab = InspectorTab::Entity;
+        triib.preview = Some(crate::preview::Preview {
+            stream: (MAC_MINI, false, 0),
+            names: Default::default(),
+            picture: None,
+            counts: [0; 6],
+            failure: None,
+        });
+        assert_eq!(
+            triib.shown().preview,
+            Some((MAC_MINI, DescriptorType::STREAM_OUTPUT, 0))
+        );
+        triib.settings.inspector = false;
+        assert_eq!(triib.shown().preview, None);
     }
 
     /// What pressing and releasing at each point sends from a desktop

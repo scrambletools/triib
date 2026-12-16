@@ -368,6 +368,10 @@ pub struct Watch {
     pub entities: Vec<EntityId>,
     /// The stream the inspector shows, asked every second how it stands.
     pub stream: Option<(EntityId, DescriptorType, u16)>,
+    /// The stream previewed, asked every second for its ID and address
+    /// even of an entity that notifies, as a camera may not tell the new
+    /// ones it takes on restarting.
+    pub preview: Option<(EntityId, DescriptorType, u16)>,
 }
 
 /// How often the stream the inspector shows is asked how it stands.
@@ -381,6 +385,7 @@ const ENTITY_GAP: Duration = Duration::from_secs(1);
 #[derive(Default)]
 struct Asked {
     stream_at: Option<std::time::Instant>,
+    preview_at: Option<std::time::Instant>,
     /// When the last entity was read again.
     entity_at: Option<std::time::Instant>,
     /// When each entity watched was last read, or first watched.
@@ -435,7 +440,8 @@ fn notifier(frame: &Frame, controller: EntityId) -> Option<EntityId> {
 }
 
 /// Asks again for what `watch` names, as it falls due, of the entities
-/// but those `notifying`, which tell what changes.
+/// but those `notifying`, which tell what changes, and the stream
+/// previewed of any entity.
 fn refresh(driver: &mut Driver, watch: &Watch, notifying: &HashSet<EntityId>, asked: &mut Asked) {
     let due = |at: Option<std::time::Instant>, every| at.is_none_or(|at| at.elapsed() >= every);
     let now = driver.now();
@@ -447,6 +453,16 @@ fn refresh(driver: &mut Driver, watch: &Watch, notifying: &HashSet<EntityId>, as
         asked.stream_at = Some(std::time::Instant::now());
         controller.refresh_stream(now, entity, descriptor_type, index);
         controller.refresh_descriptor(now, entity, descriptor_type, index);
+    }
+    let inspected = watch
+        .stream
+        .filter(|(entity, _, _)| !notifying.contains(entity));
+    if let Some((entity, descriptor_type, index)) = watch.preview
+        && watch.preview != inspected
+        && due(asked.preview_at, STREAM_EVERY)
+    {
+        asked.preview_at = Some(std::time::Instant::now());
+        controller.refresh_stream(now, entity, descriptor_type, index);
     }
     let silent: Vec<EntityId> = watch
         .entities

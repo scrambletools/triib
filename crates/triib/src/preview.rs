@@ -7,8 +7,9 @@
 mod session;
 
 use atdecc::EntityId;
-use atdecc::descriptor::StreamDescriptor;
+use atdecc::descriptor::{DescriptorType, StreamDescriptor};
 use atdecc::model::EntityModel;
+use avb_stream::rvf::RawFormat;
 use iced::widget::{container, image};
 use iced::{Center, Color, Element, Fill, Length, Subscription, Task};
 use scramble_ui::button::{self, Kind, Size};
@@ -28,6 +29,8 @@ pub struct Source {
     pub interface: String,
     pub stream_id: u64,
     pub destination: [u8; 6],
+    /// The raw video it carries, or none for compressed video.
+    pub raw: Option<RawFormat>,
 }
 
 /// The stream previewed and what it has shown so far.
@@ -35,15 +38,32 @@ pub struct Source {
 pub struct Preview {
     /// The entity, whether the stream is an input, and its index.
     pub stream: (EntityId, bool, u16),
+    /// The stream's name and its entity's as the preview began, shown while the entity is away.
+    pub names: (String, String),
     pub picture: Option<image::Handle>,
     /// Frames, lost, pictures, dropped, late and skipped, as `avb_stream::cvf::Counts` reads them.
     pub counts: [u64; 6],
     pub failure: Option<String>,
 }
 
+impl Preview {
+    /// The stream's entity, descriptor type and index.
+    pub fn descriptor(&self) -> (EntityId, DescriptorType, u16) {
+        let (entity, input, index) = self.stream;
+        let descriptor_type = if input {
+            DescriptorType::STREAM_INPUT
+        } else {
+            DescriptorType::STREAM_OUTPUT
+        };
+        (entity, descriptor_type, index)
+    }
+}
+
 /// What the preview's threads report.
 #[derive(Debug, Clone)]
 pub enum Event {
+    /// The threads began on the stream's source, first or after it changed.
+    Started,
     Picture(image::Handle),
     Counts([u64; 6]),
     Failed(String),
@@ -68,8 +88,17 @@ pub fn supported() -> bool {
 pub fn update(triib: &mut Triib, ask: Ask) -> Task<Message> {
     match ask {
         Ask::Start(entity, input, index) => {
+            let names = (
+                triib
+                    .models
+                    .get(&entity)
+                    .and_then(|model| name(triib, entity, model, input, index))
+                    .unwrap_or_else(|| fl!("common-unnamed")),
+                triib.entity_name_of(entity),
+            );
             triib.preview = source_of(triib, entity, input, index).map(|_| Preview {
                 stream: (entity, input, index),
+                names,
                 picture: None,
                 counts: [0; 6],
                 failure: None,
@@ -79,6 +108,11 @@ pub fn update(triib: &mut Triib, ask: Ask) -> Task<Message> {
         Ask::Event(event) => {
             if let Some(preview) = &mut triib.preview {
                 match event {
+                    Event::Started => {
+                        preview.picture = None;
+                        preview.counts = [0; 6];
+                        preview.failure = None;
+                    }
                     Event::Picture(picture) => preview.picture = Some(picture),
                     Event::Counts(counts) => preview.counts = counts,
                     Event::Failed(reason) => preview.failure = Some(reason),
@@ -94,7 +128,14 @@ pub fn source_of(triib: &Triib, entity: EntityId, input: bool, index: u16) -> Op
     let interface = triib.settings.interface.clone()?;
     let model = triib.models.get(&entity)?;
     let stream = model.streams(input).find(|stream| stream.index == index)?;
-    avb_stream::cvf::video_format(stream.current_format)?;
+    let raw = avb_stream::rvf::raw_format(stream.current_format);
+    match raw {
+        Some(format) if format.packing().is_none() || format.interlaced => return None,
+        Some(_) => {}
+        None => {
+            avb_stream::cvf::video_format(stream.current_format)?;
+        }
+    }
     let (stream_id, destination, _) = crate::view::addressing(model, &stream)?;
     let stream_id = stream_id.filter(|id| id.0 != 0)?.0;
     let destination = destination.filter(|mac| mac.0 != [0; 6])?.0;
@@ -102,7 +143,27 @@ pub fn source_of(triib: &Triib, entity: EntityId, input: bool, index: u16) -> Op
         interface,
         stream_id,
         destination,
+        raw,
     })
+}
+
+/// Why a stream previewed has no source now: its entity, `entity_name`, is away, or its input is bound to no talker.
+fn sourceless(
+    triib: &Triib,
+    entity: EntityId,
+    entity_name: &str,
+    input: bool,
+    index: u16,
+) -> Option<String> {
+    if !triib.entities.contains_key(&entity) {
+        return Some(fl!("inspector-offline", entity = entity_name.to_owned()));
+    }
+    let model = triib.models.get(&entity)?;
+    let unbound = input
+        && model
+            .binding(index)
+            .is_none_or(|binding| binding.talker_stream().is_none());
+    unbound.then(|| fl!("stream-not-connected"))
 }
 
 /// The Preview button of a stream the inspector shows, where it can be previewed.
@@ -177,10 +238,14 @@ fn pane(triib: &Triib) -> Option<Element<'_, Message>> {
         .models
         .get(&entity)
         .and_then(|model| name(triib, entity, model, input, index))
-        .unwrap_or_else(|| fl!("common-unnamed"));
+        .unwrap_or_else(|| preview.names.0.clone());
+    let entity_name = match triib.entity_or_heard(entity) {
+        Some(_) => triib.entity_name_of(entity),
+        None => preview.names.1.clone(),
+    };
     let titles = column![
         styled(stream_name, Type::TitleSmall),
-        styled(triib.entity_name_of(entity), Type::BodySmall).style(style::on_surface_variant),
+        styled(entity_name.clone(), Type::BodySmall).style(style::on_surface_variant),
     ]
     .spacing(2)
     .width(Fill);
@@ -190,14 +255,19 @@ fn pane(triib: &Triib) -> Option<Element<'_, Message>> {
     let header = row![icon::icon(Icon::Videocam, 20), titles, stop]
         .spacing(12)
         .align_y(Center);
-    let shown: Element<'_, Message> = match (&preview.failure, &preview.picture) {
-        (Some(reason), _) => note(fl!("preview-failed", reason = reason.clone())),
-        (None, Some(picture)) => image(picture.clone())
+    let away = match source_of(triib, entity, input, index) {
+        Some(_) => None,
+        None => sourceless(triib, entity, &entity_name, input, index),
+    };
+    let shown: Element<'_, Message> = match (away, &preview.failure, &preview.picture) {
+        (Some(reason), _, _) => note(reason),
+        (None, Some(reason), _) => note(fl!("preview-failed", reason = reason.clone())),
+        (None, None, Some(picture)) => image(picture.clone())
             .width(Fill)
             .height(Fill)
             .content_fit(iced::ContentFit::Contain)
             .into(),
-        (None, None) => note(fl!("preview-waiting")),
+        (None, None, None) => note(fl!("preview-waiting")),
     };
     let frame = container(shown)
         .width(Fill)
@@ -273,19 +343,30 @@ pub(crate) mod tests {
         entities: &BTreeMap<EntityId, DiscoveredEntity>,
         models: &BTreeMap<EntityId, EntityModel>,
     ) -> EntityModel {
+        monitor_of(entities, models, MJPEG, &[(0, WIFI_ESP, 2)])
+    }
+
+    /// The wired ESP32 as a monitor whose stream input 0 takes `format`, bound as `bound` says.
+    fn monitor_of(
+        entities: &BTreeMap<EntityId, DiscoveredEntity>,
+        models: &BTreeMap<EntityId, EntityModel>,
+        format: StreamFormat,
+        bound: &[(u16, EntityId, u16)],
+    ) -> EntityModel {
         reread(
             entities,
             models,
             WIRED_ESP,
             |descriptors| {
-                only_mjpeg(
+                only(
                     descriptors
                         .get_mut(&(DescriptorType::STREAM_INPUT.0, 0))
                         .unwrap(),
+                    format,
                 );
             },
             &[],
-            &[(0, WIFI_ESP, 2)],
+            bound,
             true,
         )
     }
@@ -305,7 +386,7 @@ pub(crate) mod tests {
                     .unwrap();
                 output[4..68].fill(0);
                 output[4..10].copy_from_slice(b"Camera");
-                only_mjpeg(output);
+                only(output, MJPEG);
             },
             &[],
             &[],
@@ -313,15 +394,18 @@ pub(crate) mod tests {
         )
     }
 
-    /// Sets a stream descriptor's format, and every format it lists, to MJPEG at 1920×1080.
-    fn only_mjpeg(stream: &mut [u8]) {
-        let mjpeg = StreamFormat(0x0302_0080_0001_f087).0.to_be_bytes();
-        stream[74..82].copy_from_slice(&mjpeg);
+    /// MJPEG at 1920×1080.
+    const MJPEG: StreamFormat = StreamFormat(0x0302_0080_0001_f087);
+
+    /// Sets a stream descriptor's format, and every format it lists, to `format`.
+    fn only(stream: &mut [u8], format: StreamFormat) {
+        let octets = format.0.to_be_bytes();
+        stream[74..82].copy_from_slice(&octets);
         let offset = usize::from(u16::from_be_bytes([stream[82], stream[83]]));
         let count = usize::from(u16::from_be_bytes([stream[84], stream[85]]));
         for place in 0..count {
             let at = offset + 8 * place;
-            stream[at..at + 8].copy_from_slice(&mjpeg);
+            stream[at..at + 8].copy_from_slice(&octets);
         }
     }
 
@@ -379,6 +463,7 @@ pub(crate) mod tests {
                 interface: "enp6s0".to_owned(),
                 stream_id: (WIFI_ESP.0 & !0xffff) | 2,
                 destination: [0x91, 0xe0, 0xf0, 0x00, 0x6a, 0x20],
+                raw: None,
             }
         );
         let model = triib.models.get(&WIRED_ESP).unwrap();
@@ -399,5 +484,63 @@ pub(crate) mod tests {
         models.insert(WIRED_ESP, model);
         let triib = sample(entities, models);
         assert_eq!(source_of(&triib, WIRED_ESP, false, 0), None);
+    }
+
+    /// Raw video is previewed as Basic Video's 4:2:2 and the ESP32-P4's 4:2:0, interlaced or 10-bit not; a new source shows no old picture; an unbound input and an entity away say so.
+    #[test]
+    fn raw_video_is_previewed_and_its_absence_said() {
+        let basic = avb_stream::rvf::basic_format(320, 240, 0x15);
+        let esp = StreamFormat(0x0701_1215_0140_00f0);
+        for format in [basic, esp] {
+            let (entities, mut models) = bench();
+            let model = monitor_of(&entities, &models, format, &[(0, WIFI_ESP, 2)]);
+            models.insert(WIRED_ESP, model);
+            let triib = sample(entities, models);
+            let source = source_of(&triib, WIRED_ESP, true, 0).expect("its source");
+            assert_eq!(source.raw, avb_stream::rvf::raw_format(format));
+        }
+        for unread in [
+            StreamFormat(0x0718_1315_0140_00f0),
+            StreamFormat(0x0708_2315_0140_00f0),
+        ] {
+            let (entities, mut models) = bench();
+            let model = monitor_of(&entities, &models, unread, &[(0, WIFI_ESP, 2)]);
+            models.insert(WIRED_ESP, model);
+            let triib = sample(entities, models);
+            assert_eq!(source_of(&triib, WIRED_ESP, true, 0), None, "{unread}");
+        }
+        let (entities, mut models) = bench();
+        let model = monitor_of(&entities, &models, basic, &[(0, WIFI_ESP, 2)]);
+        models.insert(WIRED_ESP, model);
+        let mut triib = sample(entities, models);
+        let _ = update(&mut triib, Ask::Start(WIRED_ESP, true, 0));
+        let _ = update(&mut triib, Ask::Event(Event::Picture(bars())));
+        let _ = update(&mut triib, Ask::Event(Event::Counts([9, 1, 3, 0, 2, 0])));
+        let _ = update(&mut triib, Ask::Event(Event::Started));
+        let preview = triib.preview.as_ref().unwrap();
+        assert!(preview.picture.is_none() && preview.counts == [0; 6]);
+        assert_eq!(
+            preview.descriptor(),
+            (WIRED_ESP, DescriptorType::STREAM_INPUT, 0)
+        );
+        assert_eq!(sourceless(&triib, WIRED_ESP, "monitor", true, 0), None);
+        let names = triib.preview.as_ref().unwrap().names.clone();
+        assert_eq!(names.1, triib.entity_name_of(WIRED_ESP));
+        triib.entities.remove(&WIRED_ESP);
+        triib.models.remove(&WIRED_ESP);
+        let away = sourceless(&triib, WIRED_ESP, "monitor", true, 0).expect("why");
+        assert!(
+            away.contains("monitor") && away.contains("offline"),
+            "{away}"
+        );
+        let (entities, mut models) = bench();
+        let model = monitor_of(&entities, &models, basic, &[]);
+        models.insert(WIRED_ESP, model);
+        let triib = sample(entities, models);
+        assert_eq!(source_of(&triib, WIRED_ESP, true, 0), None);
+        assert_eq!(
+            sourceless(&triib, WIRED_ESP, "monitor", true, 0),
+            Some(fl!("stream-not-connected"))
+        );
     }
 }

@@ -9,6 +9,22 @@ All notable changes to triib. Versions follow
 
 - The Connections view can show only video streams: Video sits between
   Audio and Media clock among the streams it shows.
+- Preview shows raw video (IEEE 1722 RVF) too: TSLAN Basic Video's
+  8-bit 4:2:2, and the 8-bit 4:2:0 an ESP32-P4 camera sends. A raw
+  video format is written out, such as "Raw video 320×240 progressive,
+  4:2:2 8-bit BT.709, 30 fps", where it showed only its code before.
+
+### Fixed
+
+- A preview follows its stream when the talker restarts or takes a new
+  stream ID or address. triib asks for the address of the stream it
+  previews every second, where it asked only while the Streams tab
+  showed that stream. While the talker is offline the preview says so,
+  and an input bound to no talker says it isn't connected, where both
+  said "Waiting for pictures".
+- A preview of H.264 no longer counts about half its pictures late.
+  Their due time now comes from the AVTP time alone, as `h264_timestamp`
+  is a 90 kHz clock (avb-stream 0.7.1).
 
 ## [1.7.0] - 2026-12-15
 

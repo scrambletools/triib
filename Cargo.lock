@@ -294,9 +294,9 @@ dependencies = [
 
 [[package]]
 name = "atdecc"
-version = "0.5.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1afecea11e319af61501878c0b61f00a76c4f10ec2bd394ab208191d9ff74287"
+checksum = "b8ca98ea3c256678ea1becfc08f4f2ea593552cd66caf107d428a5f28b7f1cf3"
 dependencies = [
  "avb-mrp",
  "avb-net",
@@ -350,9 +350,9 @@ dependencies = [
 
 [[package]]
 name = "avb-stream"
-version = "0.7.0"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7994a7f5b105f9e3d14d0203c5bcdef0ab579974163d75f3db34488ebb54e2b"
+checksum = "78fd0d57eb8ce311e5018f60b9513c1bf39921f5e01ffa9d39a5ee33eddd369b"
 dependencies = [
  "atdecc",
  "avb-mrp",

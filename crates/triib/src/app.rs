@@ -900,8 +900,8 @@ impl Triib {
 
     /// What the window shows that entities elsewhere can change
     /// unannounced: every entity not from this computer's address, whose
-    /// entities send notifications, and the stream the inspector's Streams
-    /// tab shows.
+    /// entities send notifications, the stream the inspector's Streams
+    /// tab shows, and the stream previewed.
     pub(crate) fn shown(&self) -> Watch {
         let here = self.interface().map(|interface| interface.mac);
         let elsewhere = |entity_id: &EntityId| {
@@ -919,9 +919,16 @@ impl Triib {
                 let stream = streams.get(crate::view::picked_stream(self, entity_id, &streams)?)?;
                 Some((entity_id, stream.descriptor_type, stream.index))
             });
+        let preview = self
+            .preview
+            .as_ref()
+            .filter(|_| self.settings.inspector)
+            .map(|preview| preview.descriptor())
+            .filter(|(entity_id, _, _)| elsewhere(entity_id));
         Watch {
             entities: self.entities.keys().copied().filter(elsewhere).collect(),
             stream,
+            preview,
         }
     }
 
