@@ -63,10 +63,12 @@ SKIP = {"script", "style", "pre"}
 ATTRIBUTES = {"alt", "title", "aria-label", "placeholder"}
 # Not \b, which an underscore defeats, as in triib_1.0.0-1_amd64.deb.
 VERSION = re.compile(r"(?<![\d.])\d+\.\d+\.\d+(?![\d.])")
-# Extra text the build adds to translated pages, not in the English.
+# Extra text the build adds to the pages, not in the English source.
 EXTRAS = {
     "extra:policy-note": "This translation is given for convenience; the "
     "English version of this policy is the one that applies.",
+    "extra:shot-note": "This screenshot is in English. triib is also "
+    "available in many other languages.",
 }
 
 
@@ -534,8 +536,14 @@ def build_page(page, language, names, source_texts):
     for start, end, replacement in sorted(replacements, reverse=True):
         out = out[:start] + replacement + out[end:]
 
+    shot_note = html.escape(
+        found_translations.get("extra:shot-note", EXTRAS["extra:shot-note"]), quote=False
+    )
     out = re.sub(
-        r'(<img class="shot[^"]*" src="([^"]+)"[^>]*>)', r'<a class="shot-link" href="\2">\1</a>', out
+        r'(<img class="shot[^"]*" src="([^"]+)"[^>]*>)',
+        lambda match: f'<a class="shot-link" href="{match.group(2)}">{match.group(1)}'
+        f'<span class="shot-note" aria-hidden="true">{shot_note}</span></a>',
+        out,
     )
     out = out.replace("</body>", viewer(names[language]["common-close"]) + "\n</body>", 1)
 

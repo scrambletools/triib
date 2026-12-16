@@ -1577,5 +1577,9 @@
  "extra:policy-note": {
   "page": "index.html",
   "text": "This translation is given for convenience; the English version of this policy is the one that applies."
+ },
+ "extra:shot-note": {
+  "page": "index.html",
+  "text": "This screenshot is in English. triib is also available in many other languages."
  }
 }
