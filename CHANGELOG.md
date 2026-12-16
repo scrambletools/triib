@@ -3,6 +3,13 @@
 All notable changes to triib. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- The Connections view can show only video streams: Video sits between
+  Audio and Media clock among the streams it shows.
+
 ## [1.7.0] - 2026-12-15
 
 On macOS too, a video stream's pictures show in the inspector. Update

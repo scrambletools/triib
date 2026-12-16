@@ -426,6 +426,8 @@ pub enum Streams {
     #[default]
     All,
     Audio,
+    /// Video streams, such as CVF.
+    Video,
     /// Media clock streams, such as CRF.
     Clock,
 }

@@ -340,6 +340,7 @@ fn filters(triib: &Triib, hidden: Option<usize>, width: f32) -> Element<'_, Mess
     let labels = [
         fl!("matrix-all-streams"),
         fl!("netmap-audio"),
+        fl!("netmap-video"),
         fl!("entity-media-clock"),
     ];
     let mut filters: Vec<Element<'_, Message>> = Vec::new();
@@ -349,7 +350,7 @@ fn filters(triib: &Triib, hidden: Option<usize>, width: f32) -> Element<'_, Mess
         .iter()
         .map(|label| font::measure(label, Type::LabelLarge) + 2.0 * 12.0)
         .sum::<f32>()
-        + 2.0 * 2.0
+        + 3.0 * 2.0
         + 12.0
         + 40.0;
     // The view's title first, as the network view's, where the row has
@@ -359,10 +360,11 @@ fn filters(triib: &Triib, hidden: Option<usize>, width: f32) -> Element<'_, Mess
         used += crate::view::title_width(&title);
         filters.push(styled(title, Type::TitleLarge).into());
     }
-    let [all, audio, clock] = labels;
+    let [all, audio, video, clock] = labels;
     filters.push(component::connected(vec![
         choice(all, Streams::All),
         choice(audio, Streams::Audio),
+        choice(video, Streams::Video),
         choice(clock, Streams::Clock),
     ]));
     let filter = |filter: MatrixFilter, label: String| Filter {
@@ -431,6 +433,7 @@ fn groups(triib: &Triib, side: Side) -> Vec<Group<'_>> {
                 .filter(|stream| match streams {
                     Streams::All => true,
                     Streams::Audio => !stream.is_media_clock() && !crate::video::is_video(stream),
+                    Streams::Video => crate::video::is_video(stream),
                     Streams::Clock => stream.is_media_clock(),
                 })
                 .map(|stream| Stream {
@@ -1278,6 +1281,45 @@ mod tests {
         assert!(shows(&triib).is_some());
         triib.settings.matrix_streams = Streams::Audio;
         assert!(shows(&triib).is_none());
+    }
+
+    /// The matrix's video streams show a camera's output and nothing else,
+    /// and its audio streams leave the camera's output out.
+    #[test]
+    fn video_streams_show_only_video() {
+        use crate::settings::Streams;
+
+        let (entities, mut models) = crate::view::tests::bench();
+        let camera = crate::view::tests::camera(&entities, &models);
+        models.insert(crate::view::tests::WIRED_ESP, camera);
+        let interface = avb_net::Interface {
+            name: "enp6s0".to_owned(),
+            mac: avb_net::MacAddress([0x9c, 0x6b, 0x00, 0x30, 0x9a, 0x2b]),
+            up: true,
+            speed: None,
+            physical: true,
+            wireless: false,
+            hardware_clock: None,
+        };
+        let mut triib = Triib::sample(Settings::default(), interface, entities, models);
+        let talkers = |triib: &Triib| -> Vec<(EntityId, u16, bool)> {
+            groups(triib, Side::Talker)
+                .iter()
+                .flat_map(|group| &group.streams)
+                .map(|stream| {
+                    let video = stream.format.is_video();
+                    (stream.entity_id, stream.index, video)
+                })
+                .collect()
+        };
+        let camera_output = (crate::view::tests::WIRED_ESP, 0, true);
+        assert!(talkers(&triib).contains(&camera_output));
+        triib.settings.matrix_streams = Streams::Video;
+        assert_eq!(talkers(&triib), vec![camera_output]);
+        triib.settings.matrix_streams = Streams::Audio;
+        let audio = talkers(&triib);
+        assert!(!audio.is_empty());
+        assert!(!audio.contains(&camera_output));
     }
 
     #[test]
