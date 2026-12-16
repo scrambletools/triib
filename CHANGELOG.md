@@ -26,6 +26,18 @@ All notable changes to triib. Versions follow
   Their due time now comes from the AVTP time alone, as `h264_timestamp`
   is a 90 kHz clock (avb-stream 0.7.1).
 
+### Changed
+
+- The Linux packages carry avb-endpointd 0.7.2. This computer's
+  entities keep their video streams to TSLAN Basic Video: an input
+  takes raw video at 240p, 720p and 1080p, a camera output also sends
+  raw 240p, and an app's video output offers MJPEG at 720p first. A
+  video output's clusters state its delay from capture, 40 ms for raw
+  video, and the Call output states its sound's capture lag, so a call
+  app can line up sound and pictures. Audio talkers send the bits
+  below the bit depth as zero, and the sample rate can't change while
+  another stream is bound or streaming at the old one.
+
 ## [1.7.0] - 2026-12-15
 
 On macOS too, a video stream's pictures show in the inspector. Update

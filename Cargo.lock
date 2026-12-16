@@ -294,9 +294,9 @@ dependencies = [
 
 [[package]]
 name = "atdecc"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8ca98ea3c256678ea1becfc08f4f2ea593552cd66caf107d428a5f28b7f1cf3"
+checksum = "5b0a5b86e02d5bdd2e69097f894c16fa6bb875bef0987c10ae9ef392feca31ec"
 dependencies = [
  "avb-mrp",
  "avb-net",
@@ -319,9 +319,9 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "avb-endpointd"
-version = "0.7.0"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2743c4dc8823174b3f4bb716d7838f44cb3debd381a61b3250724953146e2277"
+checksum = "4c2f8fad26359c15b424016315e03ecb41564b564ca5aff7529fb6eb9cec89ee"
 dependencies = [
  "atdecc",
  "avb-net",
