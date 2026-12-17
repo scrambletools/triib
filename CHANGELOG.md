@@ -28,13 +28,16 @@ All notable changes to triib. Versions follow
 
 ### Changed
 
-- The Linux packages carry avb-endpointd 0.7.2. This computer's
+- The Linux packages carry avb-endpointd 0.7.3. This computer's
   entities keep their video streams to TSLAN Basic Video: an input
   takes raw video at 240p, 720p and 1080p, a camera output also sends
   raw 240p, and an app's video output offers MJPEG at 720p first. A
   video output's clusters state its delay from capture, 40 ms for raw
   video, and the Call output states its sound's capture lag, so a call
-  app can line up sound and pictures. Audio talkers send the bits
+  app can line up sound and pictures. A camera's MJPEG and H.264
+  pictures leave at the delay its clusters state, and a video stream's
+  pictures are due 50 ms after they're sent, Basic Video's transit
+  time, where class B video had 12 ms. Audio talkers send the bits
   below the bit depth as zero, and the sample rate can't change while
   another stream is bound or streaming at the old one.
 - triib's repository is now github.com/scrambletools/triib, and the

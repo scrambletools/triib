@@ -19,7 +19,7 @@ avb-net = { version = "0.1.6", default-features = false }
 avb-stream = "0.7.1"
 gptp = "0.3"
 # This computer's entities run in avb-endpointd, shared with plaa.
-avb-endpointd = "0.7.2"
+avb-endpointd = "0.7.3"
 triib-store = { path = "crates/triib-store", version = "1.7.0" }
 triib-firmware = { path = "crates/triib-firmware", version = "1.7.0" }
 triib-devicelog = { path = "crates/triib-devicelog", version = "1.7.0" }
