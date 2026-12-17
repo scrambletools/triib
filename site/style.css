@@ -74,7 +74,11 @@ code {
   padding: 0.1em 0.4em;
   border-radius: 6px;
   overflow-wrap: anywhere;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
+
+pre { direction: ltr; text-align: left; }
 
 .top {
   position: sticky;
