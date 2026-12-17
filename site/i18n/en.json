@@ -965,6 +965,10 @@
   "page": "specs.html",
   "text": "<a1>Controller</a1>"
  },
+ "6509480a8919": {
+  "page": "specs.html",
+  "text": "<a1>Host hardware</a1>"
+ },
  "4a8e4a99ccc3": {
   "page": "specs.html",
   "text": "<a1>Languages</a1>"
@@ -1304,6 +1308,82 @@
  "431635a4014c": {
   "page": "specs.html",
   "text": "<code>avb-endpointd</code>, which reads <code>~/.config/avb-endpointd/&lt;interface&gt;.toml</code> again whenever it changes, and shares its MSRP participant with other programs on this computer, such as plaa"
+ },
+ "8adf74a9dc85": {
+  "page": "specs.html",
+  "text": "Hardware for host entities"
+ },
+ "924645b3e345": {
+  "page": "specs.html",
+  "text": "Computer"
+ },
+ "f8bd0e09e82b": {
+  "page": "specs.html",
+  "text": "One that runs Linux and triib's Linux packages, on x86_64, ARM64 or RISC-V, a Raspberry Pi 5 with Raspberry Pi OS among them"
+ },
+ "ca5969500dc9": {
+  "page": "specs.html",
+  "text": "Network card"
+ },
+ "f6586df745a5": {
+  "page": "specs.html",
+  "text": "A wired Ethernet interface whose driver gives it a PTP hardware clock that stamps gPTP frames as they are sent and received (<code>ethtool -T</code> shows one), such as Intel's I210 (igb), I225 and I226 (igc), Marvell's AQtion AQC107 (atlantic) and the Raspberry Pi 5's own Ethernet port; the Linux packages say as they install when no interface has one"
+ },
+ "780ff71c8f1f": {
+  "page": "specs.html",
+  "text": "Wi-Fi"
+ },
+ "2a22bf2fadb6": {
+  "page": "specs.html",
+  "text": "This computer cannot be an AVB Wireless station yet"
+ },
+ "521fb7097b70": {
+  "page": "specs.html",
+  "text": "Switches"
+ },
+ "81f6d5a7e6a6": {
+  "page": "specs.html",
+  "text": "AVB bridges for AVB and Milan streams; over switches that are not AVB bridges, host entities fall back to AVB Lite"
+ },
+ "1e065b439d19": {
+  "page": "specs.html",
+  "text": "Sound card"
+ },
+ "de3b066a1eff": {
+  "page": "specs.html",
+  "text": "None needed, as each audio stream can have a virtual audio device of its own; otherwise any device PipeWire offers"
+ },
+ "b98db3e620e4": {
+  "page": "specs.html",
+  "text": "Intel I210"
+ },
+ "cb25286c28a0": {
+  "page": "specs.html",
+  "text": "The card filters VLANs in hardware, so a stream's socket puts the interface in promiscuous mode; igb resets the card's clock when the link goes down and up, and gptpd then starts its time over"
+ },
+ "8013728fd844": {
+  "page": "specs.html",
+  "text": "Intel I226"
+ },
+ "cd6d78907e7c": {
+  "page": "specs.html",
+  "text": "Its default interrupt moderation spaces interrupts some 245 µs apart under bulk traffic; <code>RX_USECS</code> in <code>/etc/avb-link/&lt;interface&gt;.conf</code> sets the port's <code>rx-usecs</code>, 0 for none"
+ },
+ "31a418686f3d": {
+  "page": "specs.html",
+  "text": "Marvell AQC107"
+ },
+ "be036a9c2abb": {
+  "page": "specs.html",
+  "text": "After the link renegotiates, as when a cable goes back in, atlantic leaves its time stamp in received PTP frames and gptpd can use none of them, so avb-endpointd restarts the interface through <code>avb-link-reset@&lt;interface&gt;</code>"
+ },
+ "14dc3445a314": {
+  "page": "specs.html",
+  "text": "The Mac's own entity needs an AVB Ethernet port, and the installer warns when the Mac has none"
+ },
+ "b7f67f19b6d4": {
+  "page": "specs.html",
+  "text": "No host entities: Windows gives no hardware time stamps for gPTP frames sent from user space, on the Intel I210 too"
  },
  "96d9e027ee25": {
   "page": "specs.html",

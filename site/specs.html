@@ -30,6 +30,7 @@
 <li><a href="#standards">Standards</a></li>
 <li><a href="#controller">Controller</a></li>
 <li><a href="#endpoints">Host entities</a></li>
+<li><a href="#hardware">Host hardware</a></li>
 <li><a href="#avb-lite">AVB Lite</a></li>
 <li><a href="#avb-wireless">AVB Wireless</a></li>
 <li><a href="#languages">Languages</a></li>
@@ -100,6 +101,20 @@
 <tr><th>Mappings</th><td>Dynamic on inputs, as Milan has them; fixed on outputs</td></tr>
 <tr><th>Scheduling</th><td>Real-time threads through RealtimeKit, as PipeWire asks for</td></tr>
 <tr><th>Program</th><td><code>avb-endpointd</code>, which reads <code>~/.config/avb-endpointd/&lt;interface&gt;.toml</code> again whenever it changes, and shares its MSRP participant with other programs on this computer, such as plaa</td></tr>
+</tbody></table>
+
+<h2 id="hardware">Hardware for host entities</h2>
+<table class="spec"><tbody>
+<tr><th>Computer</th><td>One that runs Linux and triib's Linux packages, on x86_64, ARM64 or RISC-V, a Raspberry Pi 5 with Raspberry Pi OS among them</td></tr>
+<tr><th>Network card</th><td>A wired Ethernet interface whose driver gives it a PTP hardware clock that stamps gPTP frames as they are sent and received (<code>ethtool -T</code> shows one), such as Intel's I210 (igb), I225 and I226 (igc), Marvell's AQtion AQC107 (atlantic) and the Raspberry Pi 5's own Ethernet port; the Linux packages say as they install when no interface has one</td></tr>
+<tr><th>Wi-Fi</th><td>This computer cannot be an AVB Wireless station yet</td></tr>
+<tr><th>Switches</th><td>AVB bridges for AVB and Milan streams; over switches that are not AVB bridges, host entities fall back to AVB Lite</td></tr>
+<tr><th>Sound card</th><td>None needed, as each audio stream can have a virtual audio device of its own; otherwise any device PipeWire offers</td></tr>
+<tr><th>Intel I210</th><td>The card filters VLANs in hardware, so a stream's socket puts the interface in promiscuous mode; igb resets the card's clock when the link goes down and up, and gptpd then starts its time over</td></tr>
+<tr><th>Intel I226</th><td>Its default interrupt moderation spaces interrupts some 245 µs apart under bulk traffic; <code>RX_USECS</code> in <code>/etc/avb-link/&lt;interface&gt;.conf</code> sets the port's <code>rx-usecs</code>, 0 for none</td></tr>
+<tr><th>Marvell AQC107</th><td>After the link renegotiates, as when a cable goes back in, atlantic leaves its time stamp in received PTP frames and gptpd can use none of them, so avb-endpointd restarts the interface through <code>avb-link-reset@&lt;interface&gt;</code></td></tr>
+<tr><th>macOS</th><td>The Mac's own entity needs an AVB Ethernet port, and the installer warns when the Mac has none</td></tr>
+<tr><th>Windows</th><td>No host entities: Windows gives no hardware time stamps for gPTP frames sent from user space, on the Intel I210 too</td></tr>
 </tbody></table>
 
 <h2 id="avb-lite">AVB Lite</h2>
