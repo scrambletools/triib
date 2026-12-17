@@ -28,7 +28,7 @@ All notable changes to triib. Versions follow
 
 ### Changed
 
-- The Linux packages carry avb-endpointd 0.7.3. This computer's
+- The Linux packages carry avb-endpointd 0.7.4. This computer's
   entities keep their video streams to TSLAN Basic Video: an input
   takes raw video at 240p, 720p and 1080p, a camera output also sends
   raw 240p, and an app's video output offers MJPEG at 720p first. A
