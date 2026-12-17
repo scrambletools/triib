@@ -339,13 +339,13 @@
   "page": "index.html",
   "text": "<strong>What is signed:</strong> only programs built from this project's own <a1>source code</a1> by its GitHub Actions release workflow: <code>triib.exe</code>, <code>triib-cli.exe</code> and the triib installer. triib carries no programs of others; Npcap, which it needs on Windows, comes from Npcap's own installer."
  },
- "840981ec0887": {
+ "adb4574276e8": {
   "page": "index.html",
-  "text": "<strong>Committers and reviewers:</strong> the members of the <a1>scrambletoolsllc</a1> GitHub organization, who review every outside contribution before it is merged."
+  "text": "<strong>Committers and reviewers:</strong> the members of the <a1>scrambletools</a1> GitHub organization, who review every outside contribution before it is merged."
  },
- "6263ca064f9a": {
+ "b97ec7cbefdc": {
   "page": "index.html",
-  "text": "<strong>Approvers:</strong> the owner of the <a1>scrambletoolsllc</a1> GitHub organization, who alone can publish a release, and with it a signing."
+  "text": "<strong>Approvers:</strong> the owner of the <a1>scrambletools</a1> GitHub organization, who alone can publish a release, and with it a signing."
  },
  "2d89c53bf0a2": {
   "page": "index.html",

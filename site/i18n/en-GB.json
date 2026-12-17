@@ -1,7 +1,7 @@
 {
  "7ac541abf466": "Light or dark, in the accent colour of your system or its Omarchy theme, or one you pick, and in 38 languages, right to left among them. On a Mac, the menu bar has triib's menus.",
- "840981ec0887": "<strong>Committers and reviewers:</strong> the members of the <a1>scrambletoolsllc</a1> GitHub organisation, who review every outside contribution before it is merged.",
- "6263ca064f9a": "<strong>Approvers:</strong> the owner of the <a1>scrambletoolsllc</a1> GitHub organisation, who alone can publish a release, and with it a signing.",
+ "adb4574276e8": "<strong>Committers and reviewers:</strong> the members of the <a1>scrambletools</a1> GitHub organisation, who review every outside contribution before it is merged.",
+ "b97ec7cbefdc": "<strong>Approvers:</strong> the owner of the <a1>scrambletools</a1> GitHub organisation, who alone can publish a release, and with it a signing.",
  "4694aa253436": "triib is free software under the <a1>MIT</a1> or <a2>Apache 2.0</a2> licence. Made by <a3>Scramble Tools</a3>. Milan is a trademark of Avnu Alliance; triib is not certified by Avnu Alliance. <a4>Code signing policy</a4> · <a5>Privacy</a5>",
  "67af506e2c9f": "The network map of a show, its audio moving along the wires: a core bridge, a stage bridge and a front of house bridge, eighteen devices from stage boxes to amps, and each audio stream as its own coloured wire, with two failed reservations marked",
  "d6d846fda271": "<strong>Audio:</strong> each stream on the links it crosses, entering and leaving every bridge on its way: a multicast stream takes one wire as far as its listeners' paths run together and branches where they part, and a unicast stream has a wire to each listener. Each talker has a hue and its streams are shades of it. Moving dots mean audio is flowing; a still red line is a failed reservation and a still grey line is advertised with no listener ready, both stopping where the reservation stops.",

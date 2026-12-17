@@ -225,10 +225,13 @@ triib's own, and triib.run is its publisher domain, verified by
 registration has a federated credential for this repository with the
 issuer `https://token.actions.githubusercontent.com`, the audience
 `api://AzureADTokenExchange` and the subject
-`repo:scrambletoolsllc@339905752/triib@1406492142:environment:release`.
+`repo:scrambletools@339924107/triib@1406492142:environment:release`.
 GitHub puts the organization's and repository's IDs in the subject, so
 the portal's GitHub Actions scenario, which leaves them out, does not
-match; the azure/login step prints the subject a run presents.
+match; the azure/login step prints the subject a run presents. The
+subject changes when the repository moves to another organization, as
+it did from scrambletoolsllc in December 2026, and the credential must
+change with it.
 
 ## macOS signing
 

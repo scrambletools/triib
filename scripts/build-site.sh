@@ -22,8 +22,8 @@ rm -rf "$out/i18n"
 release=$(mktemp)
 pkgbuild=$(mktemp)
 trap 'rm -f "$release" "$pkgbuild"' EXIT
-gh api repos/scrambletoolsllc/triib/releases/latest >"$release"
-gh release download "$(jq -r .tag_name "$release")" --repo scrambletoolsllc/triib \
+gh api repos/scrambletools/triib/releases/latest >"$release"
+gh release download "$(jq -r .tag_name "$release")" --repo scrambletools/triib \
     --pattern PKGBUILD --output "$pkgbuild" --clobber
 python3 "$root/scripts/site-i18n.py" build "$out" "$release" "$pkgbuild"
 # The icon as drawn, for the front page's large one, and the header's

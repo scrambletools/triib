@@ -37,6 +37,10 @@ All notable changes to triib. Versions follow
   app can line up sound and pictures. Audio talkers send the bits
   below the bit depth as zero, and the sample rate can't change while
   another stream is bound or streaming at the old one.
+- triib's repository is now github.com/scrambletools/triib, and the
+  packages, the installer, the AppStream metadata and the website link
+  there. The old address leads to it, so Check for Updates in 1.6.0
+  and 1.7.0 still finds new releases.
 
 ## [1.7.0] - 2026-12-15
 

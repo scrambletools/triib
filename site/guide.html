@@ -17,7 +17,7 @@
     <a href="./#download">Download</a>
     <a href="guide.html" aria-current="page">Tour</a>
     <a href="specs.html">Specs</a>
-    <a href="https://github.com/scrambletoolsllc/triib">Source on GitHub</a>
+    <a href="https://github.com/scrambletools/triib">Source on GitHub</a>
   </nav>
 </header>
 
@@ -95,7 +95,7 @@
 <h2 id="video-preview">Video preview</h2>
 <figure class="panel"><img class="shot" src="screenshots/preview.png" alt="The Streams tab for Lectern with its Camera output picked, MJPEG 1920×1080, and under it the camera's pictures, color bars, after 4509 pictures with 3 frames lost and 2 late" width="640" height="1600" loading="lazy"></figure>
 <p>On Linux and macOS, triib shows what a video stream carries, such as a camera's output or the stream a display's input receives. Pick the stream in the inspector's Streams tab and click <em>Preview</em>. Its pictures appear at the bottom of the inspector, with how many have come and how many frames were lost or late, until you click <em>Stop</em> or close the inspector.</p>
-<p>triib reserves the stream and receives it itself, without connecting any entity's input to it. It decodes MJPEG and H.264, as IEEE 1722 carries them, on a thread that gives way to every stream's, so the audio this computer sends and receives keeps its time. The packages bring the FFmpeg it decodes with; a build from source needs the <code>video-preview</code> feature, as the <a href="https://github.com/scrambletoolsllc/triib#building">README</a> says.</p>
+<p>triib reserves the stream and receives it itself, without connecting any entity's input to it. It decodes MJPEG and H.264, as IEEE 1722 carries them, on a thread that gives way to every stream's, so the audio this computer sends and receives keeps its time. The packages bring the FFmpeg it decodes with; a build from source needs the <code>video-preview</code> feature, as the <a href="https://github.com/scrambletools/triib#building">README</a> says.</p>
 
 <h2 id="firmware">Firmware updates</h2>
 <div class="gallery">
@@ -163,7 +163,7 @@
 <p>Add one with <em>Add entity</em> in the entity list: a Milan entity with an audio stream each way. Its Streams tab adds more with <em>Add stream</em>, an audio or a media clock input or output, and removes them. An audio stream is AAF or AM824 at 48, 96 or 192 kHz, 8 channels unless the inspector picks another count, and takes 2 and 8 channels too, as the <a href="https://github.com/avbcommunity/profiles/blob/main/audio_basic.md">Basic Audio</a> profile asks; an output sends in SR class B in class B's own formats and in class A in the others. A media clock stream is CRF, 48 kHz with a timestamp every 96 samples.</p>
 <p>The Streams tab's list shows a peak meter of each audio stream's first two channels: green, yellow from -12&nbsp;dBFS and red from -6&nbsp;dBFS. The meters cover other entities' streams too, where they connect to a host entity's.</p>
 <p>Each audio stream has a virtual audio device of its own in PipeWire, named after the entity and the stream, such as <em>Host entity 1 Out 1</em>, for any program to play into or record from, unless the inspector picks one of the computer's devices, a test tone or silence instead. Any input can be the entity's clock source: its talkers then follow the clock recovered from that stream. <code>avb-endpointd</code> runs them all from <code>~/.config/avb-endpointd/&lt;interface&gt;.toml</code>, and keeps the names, formats, bindings, clock sources and mappings controllers give, so an input binds again after a restart.</p>
-<p>Where no AVB bridge answers on the interface, gptpd falls back to AVB Lite's PTP profile and the entities to AVB Lite with it, and back to gPTP when the link comes up again. The Linux packages carry a systemd unit that keeps Energy-Efficient Ethernet and PAUSE off the link, as the profile asks. The <a href="https://github.com/scrambletoolsllc/triib#host-entities">README</a> has the settings.</p>
+<p>Where no AVB bridge answers on the interface, gptpd falls back to AVB Lite's PTP profile and the entities to AVB Lite with it, and back to gPTP when the link comes up again. The Linux packages carry a systemd unit that keeps Energy-Efficient Ethernet and PAUSE off the link, as the profile asks. The <a href="https://github.com/scrambletools/triib#host-entities">README</a> has the settings.</p>
 
 <h2 id="mac">The Mac's own entity</h2>
 <figure class="panel"><img class="shot" src="screenshots/listen.png" alt="The inspector for the Mac's own entity: its audio device, Mac mini:Ethernet, a button that opens Audio MIDI Setup, and Listen playing channels 1 and 2 of what it receives through the Mac mini's speakers at 0 dB" width="640" height="1120" loading="lazy"></figure>
@@ -194,12 +194,12 @@ triib-cli rate enp2s0 &lt;entity-id&gt; 0 96000
 triib-cli identify enp2s0 &lt;entity-id&gt;
 triib-cli firmware enp2s0 &lt;entity-id&gt; firmware.bin
 triib-cli log enp2s0 esp-mic --follow</code></pre>
-<p>Run it with no arguments for every command; the <a href="https://github.com/scrambletoolsllc/triib#building">README</a> lists them too.</p>
+<p>Run it with no arguments for every command; the <a href="https://github.com/scrambletools/triib#building">README</a> lists them too.</p>
 </main>
 
 <footer>
-  <p>triib is free software under the <a href="https://github.com/scrambletoolsllc/triib/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/scrambletoolsllc/triib/blob/main/LICENSE-APACHE">Apache 2.0</a> license.
-    Made by <a href="https://github.com/scrambletoolsllc">Scramble Tools</a>.
+  <p>triib is free software under the <a href="https://github.com/scrambletools/triib/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/scrambletools/triib/blob/main/LICENSE-APACHE">Apache 2.0</a> license.
+    Made by <a href="https://github.com/scrambletools">Scramble Tools</a>.
     <a href="./#code-signing">Code signing policy</a> · <a href="./#privacy">Privacy</a></p>
 </footer>
 

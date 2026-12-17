@@ -7,7 +7,7 @@ pub const KEY: &str = "9f1a06f8b6417677cf15ffa4ef4722cc86b41e682e0147aa864357018
 
 pub const APP: App = App {
     name: "triib",
-    repo: "scrambletoolsllc/triib",
+    repo: "scrambletools/triib",
     version: env!("CARGO_PKG_VERSION"),
     production: triib_store::paths::PRODUCTION,
     key: KEY,
@@ -23,7 +23,7 @@ pub const APP: App = App {
 };
 
 /// How an Arch install updates: by building the PKGBUILD from the latest release.
-const ARCH: &str = "mkdir -p triib && cd triib && curl -fL -O https://github.com/scrambletoolsllc/triib/releases/latest/download/PKGBUILD -O https://github.com/scrambletoolsllc/triib/releases/latest/download/triib.install && makepkg -si";
+const ARCH: &str = "mkdir -p triib && cd triib && curl -fL -O https://github.com/scrambletools/triib/releases/latest/download/PKGBUILD -O https://github.com/scrambletools/triib/releases/latest/download/triib.install && makepkg -si";
 
 /// The Updates row, set up for triib.
 pub fn updater() -> Updater {

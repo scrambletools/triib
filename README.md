@@ -49,7 +49,7 @@ Website: **[triib.run](https://triib.run)**, with
 
 ## Installing
 
-[Releases](https://github.com/scrambletoolsllc/triib/releases) have
+[Releases](https://github.com/scrambletools/triib/releases) have
 packages for Linux on x86_64, ARM64 and RISC-V (Debian 13, Ubuntu 24.04,
 Fedora 40 and later, or any with glibc 2.39), Windows on x64 and ARM64,
 and macOS on Apple Silicon and Intel, each setting up what triib needs to
@@ -283,7 +283,7 @@ allowed and has a switch to turn outside control off.
 ## Building
 
 ```
-git clone https://github.com/scrambletoolsllc/triib
+git clone https://github.com/scrambletools/triib
 cd triib
 cargo run -p triib          # the app
 cargo run -p triib-cli -- interfaces

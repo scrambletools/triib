@@ -17,7 +17,7 @@
     <a href="#download">Download</a>
     <a href="guide.html">Tour</a>
     <a href="specs.html">Specs</a>
-    <a href="https://github.com/scrambletoolsllc/triib">Source on GitHub</a>
+    <a href="https://github.com/scrambletools/triib">Source on GitHub</a>
   </nav>
 </header>
 
@@ -29,7 +29,7 @@
       <span class="lede-rest">Manage every Milan and AVB device, connect streams, map streams and clock across the network, change formats, clocks, channel maps and controls. On Linux, create endpoints for the host audio&nbsp;system.</span></p>
     <p class="actions">
       <a class="button filled" href="#download">Download 1.5.0</a>
-      <a class="button tonal" href="https://github.com/scrambletoolsllc/triib">Source on GitHub</a>
+      <a class="button tonal" href="https://github.com/scrambletools/triib">Source on GitHub</a>
     </p>
     <p class="small">Free and open source under MIT or Apache 2.0, on Linux, Windows and macOS. In 38 languages, including right-to-left.</p>
     <img class="shot hero-shot" src="screenshots/matrix.png" alt="triib in dark mode with the connection matrix of three entities, a Wi-Fi speaker, a lectern and a Mac mini, talker outputs across the top and listener inputs down the side, an audio stream and two media clock streams connected, and the inspector on the right showing the selected Mac mini's name, product, firmware, configuration, media clock and sampling rate" width="1360" height="914">
@@ -129,7 +129,7 @@
 
   <section id="download" class="download">
     <h2>Download</h2>
-    <p>triib 1.5.0 for Linux and Windows on x86_64 and ARM64, Linux on RISC-V, and macOS on Apple Silicon and Intel, each package setting up what triib needs to send and receive raw Ethernet. Every file is on the <a href="https://github.com/scrambletoolsllc/triib/releases/latest">release page</a>, with checksums.</p>
+    <p>triib 1.5.0 for Linux and Windows on x86_64 and ARM64, Linux on RISC-V, and macOS on Apple Silicon and Intel, each package setting up what triib needs to send and receive raw Ethernet. Every file is on the <a href="https://github.com/scrambletools/triib/releases/latest">release page</a>, with checksums.</p>
     <div class="table">
       <table>
         <thead><tr><th>System</th><th>Download</th><th>Install</th></tr></thead>
@@ -141,12 +141,12 @@
           <tr><td>With Homebrew</td><td></td><td><code>brew install --cask scrambletools/tap/triib</code></td></tr>
           <tr data-release="deb"><td>Debian, Ubuntu</td><td>.deb: <span data-release-links></span></td><td><code>sudo apt install ./triib_1.5.0-1_*.deb</code></td></tr>
           <tr data-release="rpm"><td>Fedora</td><td>.rpm: <span data-release-links></span></td><td><code>sudo dnf install ./triib-1.5.0-1.*.rpm</code></td></tr>
-          <tr data-release="arch"><td>Arch</td><td><a href="https://github.com/scrambletoolsllc/triib/releases/latest" data-asset="PKGBUILD">PKGBUILD</a> and <a href="https://github.com/scrambletoolsllc/triib/releases/latest" data-asset="triib.install">triib.install</a>: <span data-release-links></span></td><td><code>makepkg -si</code> in a folder with both. It builds triib from source, as there is no prebuilt package</td></tr>
+          <tr data-release="arch"><td>Arch</td><td><a href="https://github.com/scrambletools/triib/releases/latest" data-asset="PKGBUILD">PKGBUILD</a> and <a href="https://github.com/scrambletools/triib/releases/latest" data-asset="triib.install">triib.install</a>: <span data-release-links></span></td><td><code>makepkg -si</code> in a folder with both. It builds triib from source, as there is no prebuilt package</td></tr>
           <tr data-release="tar"><td>Any distribution</td><td>.tar.gz: <span data-release-links></span></td><td><code>sudo tar -C / -xzf triib-1.5.0-*-linux.tar.gz</code>, then <code>sudo setcap cap_net_raw+ep /usr/lib/avb-endpointd/avb-netraw</code> and <code>sudo systemd-sysusers gptpd.conf</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">The Linux packages need Debian 13, Ubuntu 24.04, Fedora 40 or later. As they install, they set <code>CAP_NET_RAW</code> on just one program, <code>avb-netraw</code>, which opens raw sockets for the others, and bring in what host entities need, gptpd among them, so nothing else needs installing. The Windows installer and programs are signed by Scramble Tools LLC. See the <a href="https://github.com/scrambletoolsllc/triib#installing">install notes</a> for what differs between packages, or build it from source with Rust: <code>cargo run -p triib</code> in a clone of the repository. Before each release, triib's PKGBUILD is built and tested on x86_64 only.</p>
+    <p class="small">The Linux packages need Debian 13, Ubuntu 24.04, Fedora 40 or later. As they install, they set <code>CAP_NET_RAW</code> on just one program, <code>avb-netraw</code>, which opens raw sockets for the others, and bring in what host entities need, gptpd among them, so nothing else needs installing. The Windows installer and programs are signed by Scramble Tools LLC. See the <a href="https://github.com/scrambletools/triib#installing">install notes</a> for what differs between packages, or build it from source with Rust: <code>cargo run -p triib</code> in a clone of the repository. Before each release, triib's PKGBUILD is built and tested on x86_64 only.</p>
   </section>
 
   <section id="code-signing" class="policy">
@@ -155,14 +155,14 @@
       <a href="https://learn.microsoft.com/azure/artifact-signing/">Microsoft Azure Artifact Signing</a>, from its first release.</p>
     <ul>
       <li><strong>What is signed:</strong> only programs built from this project's own
-        <a href="https://github.com/scrambletoolsllc/triib">source code</a> by its GitHub Actions release
+        <a href="https://github.com/scrambletools/triib">source code</a> by its GitHub Actions release
         workflow: <code>triib.exe</code>, <code>triib-cli.exe</code> and the triib installer. triib carries no
         programs of others; Npcap, which it needs on Windows, comes from Npcap's own installer.</li>
       <li><strong>Committers and reviewers:</strong> the members of the
-        <a href="https://github.com/scrambletoolsllc">scrambletoolsllc</a> GitHub organization, who review
+        <a href="https://github.com/scrambletools">scrambletools</a> GitHub organization, who review
         every outside contribution before it is merged.</li>
       <li><strong>Approvers:</strong> the owner of the
-        <a href="https://github.com/scrambletoolsllc">scrambletoolsllc</a> GitHub organization, who alone can
+        <a href="https://github.com/scrambletools">scrambletools</a> GitHub organization, who alone can
         publish a release, and with it a signing.</li>
       <li>Signing runs only in the release workflow, which signs in to Azure without a stored secret.
         Everyone on the team signs in to GitHub and Azure with two-factor authentication.</li>
@@ -180,8 +180,8 @@
 </main>
 
 <footer>
-  <p>triib is free software under the <a href="https://github.com/scrambletoolsllc/triib/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/scrambletoolsllc/triib/blob/main/LICENSE-APACHE">Apache 2.0</a> license.
-    Made by <a href="https://github.com/scrambletoolsllc">Scramble Tools</a>.
+  <p>triib is free software under the <a href="https://github.com/scrambletools/triib/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/scrambletools/triib/blob/main/LICENSE-APACHE">Apache 2.0</a> license.
+    Made by <a href="https://github.com/scrambletools">Scramble Tools</a>.
     Milan is a trademark of Avnu Alliance; triib is not certified by Avnu Alliance.
     <a href="#code-signing">Code signing policy</a> · <a href="#privacy">Privacy</a></p>
 </footer>

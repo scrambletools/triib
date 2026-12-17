@@ -42,8 +42,8 @@
   </replaces>
 
   <url type="homepage">https://triib.run</url>
-  <url type="bugtracker">https://github.com/scrambletoolsllc/triib/issues</url>
-  <url type="vcs-browser">https://github.com/scrambletoolsllc/triib</url>
+  <url type="bugtracker">https://github.com/scrambletools/triib/issues</url>
+  <url type="vcs-browser">https://github.com/scrambletools/triib</url>
 
   <screenshots>
     <screenshot type="default">

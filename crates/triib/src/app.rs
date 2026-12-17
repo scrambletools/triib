@@ -2069,7 +2069,7 @@ impl Triib {
             Item::Inspector => Message::InspectorToggled,
             Item::Website => Message::OpenLink("https://triib.run/".to_owned()),
             Item::ReleaseNotes => Message::OpenLink(format!(
-                "https://github.com/scrambletoolsllc/triib/releases/tag/v{}",
+                "https://github.com/scrambletools/triib/releases/tag/v{}",
                 env!("CARGO_PKG_VERSION")
             )),
         };
