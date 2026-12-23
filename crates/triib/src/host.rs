@@ -306,30 +306,79 @@ pub fn endpoints(interface: &str) -> Vec<EndpointConfig> {
 /// Runs `endpoints` on `interface` in place of the ones there, starting
 /// the daemon when it isn't running and triib's own are among them. The
 /// default entity stays, with the settings `endpoints` give it where they
-/// have it. Says whether they will start again, which they do when
-/// anything changed.
-pub fn restore(interface: &str, endpoints: &[EndpointConfig]) -> Result<bool, String> {
+/// have it. Gives the instances of the entities that start again: those
+/// whose entries changed, or all of them when the daemon starts.
+pub fn restore(interface: &str, endpoints: &[EndpointConfig]) -> Result<Vec<u8>, String> {
     if cfg!(test) {
-        return Ok(false);
+        return Ok(Vec::new());
     }
     let running = status::read(interface).is_some();
     let path = entities_path(interface).ok_or("no configuration folder")?;
     let on_file = path.exists();
-    let changed = edit(interface, |config| {
+    let starting = edit(interface, |config| {
         let mut now = config.clone();
         now.pin_instances();
         let endpoints = names_kept(endpoints, &now.endpoints);
         if on_file && now.endpoints == endpoints {
-            return Ok(false);
+            return Ok(Vec::new());
         }
+        let starting = starting_again(&now.endpoints, &endpoints);
         config.endpoints = endpoints;
-        Ok(true)
+        Ok(starting)
     })?;
     if own(endpoints).next().is_none() {
-        return Ok(false);
+        return Ok(Vec::new());
     }
     ensure_running(interface)?;
-    Ok(changed || !running)
+    if !running {
+        let instances = endpoints.iter().enumerate();
+        return Ok(instances
+            .map(|(place, endpoint)| endpoint.instance_at(place))
+            .collect());
+    }
+    Ok(starting)
+}
+
+/// The instances in `wanted` whose entities start again in place of those
+/// `now` lists: new ones, and those whose entries differ in more than the
+/// daemon changes in place.
+fn starting_again(now: &[EndpointConfig], wanted: &[EndpointConfig]) -> Vec<u8> {
+    wanted
+        .iter()
+        .enumerate()
+        .filter_map(|(place, endpoint)| {
+            let instance = endpoint.instance_at(place);
+            let same = now.iter().enumerate().any(|(at, kept)| {
+                kept.instance_at(at) == instance && settled(kept) == settled(endpoint)
+            });
+            (!same).then_some(instance)
+        })
+        .collect()
+}
+
+/// An entry without what the daemon changes in place, as it compares
+/// entries to find the entities that start again.
+fn settled(endpoint: &EndpointConfig) -> EndpointConfig {
+    EndpointConfig {
+        instance: None,
+        app: None,
+        call: None,
+        unknown: config::Unknown::default(),
+        streams: endpoint
+            .streams
+            .iter()
+            .map(|stream| StreamConfig {
+                muted: false,
+                least_delay: None,
+                unmuted_by: Vec::new(),
+                held_off_by: Vec::new(),
+                video_lag_ns: None,
+                unknown: config::Unknown::default(),
+                ..stream.clone()
+            })
+            .collect(),
+        ..endpoint.clone()
+    }
 }
 
 /// `wanted`, each endpoint that has no names from controllers taking those
@@ -529,6 +578,18 @@ mod tests {
         }];
         endpoint.streams[0].label = Some(label.to_owned());
         endpoint
+    }
+
+    #[test]
+    fn only_entities_that_change_start_again() {
+        let now = vec![device("Host device 1", 0), device("Host device 2", 3)];
+        let mut wanted = now.clone();
+        // An output muted, which the daemon changes in place.
+        wanted[0].streams[0].muted = true;
+        assert!(starting_again(&now, &wanted).is_empty());
+        wanted[1].streams[1].label = Some("Bass".to_owned());
+        wanted.push(device("Host device 3", 5));
+        assert_eq!(starting_again(&now, &wanted), [3, 5]);
     }
 
     #[test]

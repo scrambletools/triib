@@ -169,10 +169,9 @@ pub struct Triib {
     pub presets_open: bool,
     pub preset_name: String,
     pub preset_report: Option<String>,
-    /// A preset recalled while this computer's endpoints it runs start
-    /// again: the preset, from when (milliseconds since the Unix epoch),
-    /// and how long to wait for them.
-    pub(crate) pending_recall: Option<(Preset, u64, std::time::Instant)>,
+    /// A preset recalled while the entities it runs on this computer start
+    /// again.
+    pub(crate) pending_recall: Option<crate::presets::PendingRecall>,
     pub settings_tab: SettingsTab,
     /// Why the settings could not be read or saved, shown in Settings.
     pub settings_error: Option<String>,
@@ -743,13 +742,13 @@ impl Triib {
     /// Goes on with a preset recalled while this computer's endpoints
     /// start again, once they are back or have taken too long.
     fn go_on_recalling(&mut self) -> Task<Message> {
-        let Some((preset, since, until)) = &self.pending_recall else {
+        let Some(pending) = &self.pending_recall else {
             return Task::none();
         };
-        if !crate::presets::host_ready(self, preset, *since) && std::time::Instant::now() < *until {
+        if !crate::presets::host_ready(self, pending) && std::time::Instant::now() < pending.until {
             return Task::none();
         }
-        let preset = preset.clone();
+        let preset = pending.preset.clone();
         self.pending_recall = None;
         crate::host::RECALLING.store(false, std::sync::atomic::Ordering::Relaxed);
         self.recall_now(&preset)
@@ -1240,22 +1239,32 @@ impl Triib {
                 // the rest waits for them.
                 if let Some(host) = &preset.host
                     && self.hosts_endpoints()
-                    && let Some(interface) = self.interface().map(|found| found.name.clone())
+                    && let Some((interface, mac)) = self
+                        .interface()
+                        .map(|found| (found.name.clone(), found.mac))
                 {
                     let since = SystemTime::now()
                         .duration_since(SystemTime::UNIX_EPOCH)
                         .map_or(0, |since| since.as_millis() as u64);
                     match crate::host::restore(&interface, &host.endpoints) {
-                        Ok(true) => {
+                        Ok(starting) if !starting.is_empty() => {
                             self.preset_report =
                                 Some(crate::fl!("presets-starting-host", name = name.as_str()));
-                            let until = std::time::Instant::now() + HOST_RESTART;
-                            self.pending_recall = Some((preset, since, until));
+                            let changing = starting
+                                .into_iter()
+                                .map(|instance| (avb_endpointd::entity_id(mac, instance), false))
+                                .collect();
+                            self.pending_recall = Some(crate::presets::PendingRecall {
+                                preset,
+                                since,
+                                until: std::time::Instant::now() + HOST_RESTART,
+                                changing,
+                            });
                             crate::host::RECALLING
                                 .store(true, std::sync::atomic::Ordering::Relaxed);
                             return Task::none();
                         }
-                        Ok(false) => {}
+                        Ok(_) => {}
                         Err(error) => {
                             self.notice = Some(crate::fl!("host-failed", reason = error));
                         }
@@ -1613,6 +1622,9 @@ impl Triib {
                 if restarted || !self.entities.contains_key(&entity_id) {
                     self.firmware
                         .entity_back(entity_id, entity.adp.available_index);
+                    if let Some(pending) = &mut self.pending_recall {
+                        pending.started_again(entity_id);
+                    }
                 }
                 if !self.entities.contains_key(&entity_id) {
                     self.device_logs.away(entity_id, false);
@@ -1628,6 +1640,11 @@ impl Triib {
                 self.models.remove(&entity_id);
             }
             ReportKind::Model(entity_id, model) => {
+                if model.state != atdecc::model::EnumerationState::Reading
+                    && let Some(pending) = &mut self.pending_recall
+                {
+                    pending.read(entity_id);
+                }
                 // An entity read again, as one whose model changed, keeps
                 // showing what was read before until the new read is done,
                 // so the list and the inspector stay as they are.

@@ -4,6 +4,7 @@
 //! listeners; recalled by changing what differs now. Each is a TOML file
 //! in triib's data folder, so it can be copied to another computer.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use atdecc::control::{ControlDescriptor, ControlType, Shape, encode_values};
@@ -278,16 +279,47 @@ pub fn moved_to(preset: &Preset, mac: MacAddress) -> Preset {
     moved
 }
 
-/// Whether the devices `preset` runs on this computer are
-/// back after recalling it: the daemon started on them after `since`
-/// (milliseconds since the Unix epoch), and each is here and read.
-pub fn host_ready(triib: &Triib, preset: &Preset, since: u64) -> bool {
+/// A preset recalled while the entities it runs on this computer start
+/// again.
+#[derive(Debug, Clone)]
+pub struct PendingRecall {
+    pub preset: Preset,
+    /// When, in milliseconds since the Unix epoch.
+    pub since: u64,
+    /// When it goes on without them.
+    pub until: std::time::Instant,
+    /// The entities it changes, each with whether it has started again,
+    /// until it is read after.
+    pub changing: BTreeMap<EntityId, bool>,
+}
+
+impl PendingRecall {
+    /// Notes that `entity` came online or started again.
+    pub fn started_again(&mut self, entity: EntityId) {
+        if let Some(started) = self.changing.get_mut(&entity) {
+            *started = true;
+        }
+    }
+
+    /// Notes that `entity` has been read, which counts once it started
+    /// again.
+    pub fn read(&mut self, entity: EntityId) {
+        if self.changing.get(&entity) == Some(&true) {
+            self.changing.remove(&entity);
+        }
+    }
+}
+
+/// Whether the entities a recalled preset runs on this computer are back:
+/// each it changes started again and was read after, or the daemon
+/// started on them after the recall, and each is here and read.
+pub fn host_ready(triib: &Triib, pending: &PendingRecall) -> bool {
     let (Some(host), Some(interface), Some(status)) =
-        (&preset.host, triib.interface(), &triib.endpoints)
+        (&pending.preset.host, triib.interface(), &triib.endpoints)
     else {
         return false;
     };
-    status.started >= since
+    (pending.changing.is_empty() || status.started >= pending.since)
         && host.entity_ids(interface.mac).iter().all(|entity_id| {
             triib.entities.contains_key(entity_id)
                 && triib
@@ -858,31 +890,59 @@ mod tests {
             entities: Vec::new(),
             host: Some(host),
         };
-        // The daemon has not started on them yet.
+        let mut pending = PendingRecall {
+            preset,
+            since: 2_000,
+            until: std::time::Instant::now(),
+            changing: ids.iter().map(|id| (*id, false)).collect(),
+        };
         let mut status = DaemonStatus::default();
         status.pid = 1;
         status.started = 1_000;
         status.interface = "enp6s0".to_owned();
         triib.endpoints = Some(status);
-        assert!(!host_ready(&triib, &preset, 2_000));
-        // It has, but their entities are not here yet.
-        triib.endpoints.as_mut().unwrap().started = 3_000;
-        assert!(!host_ready(&triib, &preset, 2_000));
-        // Here and read, as the wired ESP is.
+        // Here and read as before the recall, as the wired ESP is.
         for id in &ids {
             let entity = triib.entities[&WIRED_ESP];
             let model = triib.models[&WIRED_ESP].clone();
             triib.entities.insert(*id, entity);
             triib.models.insert(*id, model);
         }
-        assert!(host_ready(&triib, &preset, 2_000));
-        // The app goes on with the preset when the daemon next says what
-        // it is doing.
-        triib.pending_recall = Some((preset, 2_000, std::time::Instant::now()));
-        let status = triib.endpoints.clone();
-        let _ = triib.update(Message::External(crate::External::Endpoints(
-            status.map(Box::new),
-        )));
+        assert!(!host_ready(&triib, &pending));
+        // A read before it started again does not count.
+        pending.read(ids[1]);
+        pending.started_again(ids[0]);
+        pending.read(ids[0]);
+        assert!(!host_ready(&triib, &pending));
+        pending.started_again(ids[1]);
+        assert!(!host_ready(&triib, &pending));
+        pending.read(ids[1]);
+        assert!(host_ready(&triib, &pending));
+        // Or the daemon started on them after the recall.
+        let mut restarted = pending.clone();
+        restarted.changing = ids.iter().map(|id| (*id, false)).collect();
+        assert!(!host_ready(&triib, &restarted));
+        triib.endpoints.as_mut().unwrap().started = 3_000;
+        assert!(host_ready(&triib, &restarted));
+        // The app notes them starting again and read, and goes on with
+        // the preset.
+        triib.endpoints.as_mut().unwrap().started = 1_000;
+        triib.pending_recall = Some(restarted);
+        for id in &ids {
+            let entity = triib.entities[id];
+            let model = triib.models[id].clone();
+            for kind in [
+                crate::network::ReportKind::Restarted(entity),
+                crate::network::ReportKind::Model(*id, Box::new(model)),
+            ] {
+                let _ = triib.update(Message::External(crate::External::Network(
+                    crate::network::Report {
+                        generation: 0,
+                        kind,
+                    },
+                )));
+            }
+        }
         assert!(triib.pending_recall.is_none());
         assert_eq!(
             triib.preset_report.as_deref(),
