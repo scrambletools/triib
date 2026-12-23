@@ -28,7 +28,7 @@ All notable changes to triib. Versions follow
 
 ### Changed
 
-- The Linux packages carry avb-endpointd 0.7.4. This computer's
+- The Linux packages carry avb-endpointd 0.8.0. This computer's
   entities keep their video streams to TSLAN Basic Video: an input
   takes raw video at 240p, 720p and 1080p, a camera output also sends
   raw 240p, and an app's video output offers MJPEG at 720p first. A
@@ -40,6 +40,16 @@ All notable changes to triib. Versions follow
   time, where class B video had 12 ms. Audio talkers send the bits
   below the bit depth as zero, and the sample rate can't change while
   another stream is bound or streaming at the old one.
+- With avb-endpointd 0.8.0, names a controller gives this computer's
+  entities, their streams and their other parts come back after a
+  restart. While another controller has one of the entities locked, a
+  change to it waits until the lock goes. With video on, Playback and
+  Listen move to a second audio unit, and Call and Mic stay on the
+  first beside the video. A controller can stop and start a bound
+  input. The model IDs change, so controllers read the entities again.
+- A preset keeps the names controllers gave this computer's entities
+  and restores them when recalled. A preset saved by an earlier version
+  has none, so recalling it leaves the names as they are.
 - triib's repository is now github.com/scrambletools/triib, and the
   packages, the installer, the AppStream metadata and the website link
   there. The old address leads to it, so Check for Updates in 1.6.0

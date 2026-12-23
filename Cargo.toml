@@ -13,13 +13,13 @@ repository = "https://github.com/scrambletools/triib"
 # The AVB crates, shared with other apps, from crates.io. A git-ignored
 # .cargo/avb-local.toml can point them at a local checkout while changing
 # both (see the README).
-atdecc = { version = "0.5.1", default-features = false }
+atdecc = { version = "0.6.0", default-features = false }
 avb-mrp = { version = "0.2.0", default-features = false }
-avb-net = { version = "0.1.6", default-features = false }
-avb-stream = "0.7.2"
+avb-net = { version = "0.1.7", default-features = false }
+avb-stream = "0.8.0"
 gptp = "0.3"
 # This computer's entities run in avb-endpointd, shared with plaa.
-avb-endpointd = "0.7.4"
+avb-endpointd = "0.8.0"
 triib-store = { path = "crates/triib-store", version = "1.7.0" }
 triib-firmware = { path = "crates/triib-firmware", version = "1.7.0" }
 triib-devicelog = { path = "crates/triib-devicelog", version = "1.7.0" }

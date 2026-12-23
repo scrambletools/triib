@@ -2535,6 +2535,7 @@ pub(crate) mod tests {
             formats: formats.clone(),
             current_format: esp.current_format,
             channels: esp.current_format.channels().unwrap_or(8),
+            unit: 0,
         };
         let mac = MacAddress(HOST_MAC);
         let entity_id = avb_endpointd::entity_id(mac, 0);

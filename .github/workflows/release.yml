@@ -23,7 +23,7 @@ env:
   GPTPD_VERSION: 0.2.4
   # avb-endpointd's release, from Linux-AVB-Endpoint, which runs host
   # entities and goes in triib's Linux packages until it has its own.
-  AVB_ENDPOINTD_VERSION: 0.7.4
+  AVB_ENDPOINTD_VERSION: 0.8.0
 
 jobs:
   linux:

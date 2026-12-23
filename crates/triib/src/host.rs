@@ -318,10 +318,11 @@ pub fn restore(interface: &str, endpoints: &[EndpointConfig]) -> Result<bool, St
     let changed = edit(interface, |config| {
         let mut now = config.clone();
         now.pin_instances();
+        let endpoints = names_kept(endpoints, &now.endpoints);
         if on_file && now.endpoints == endpoints {
             return Ok(false);
         }
-        config.endpoints = endpoints.to_vec();
+        config.endpoints = endpoints;
         Ok(true)
     })?;
     if own(endpoints).next().is_none() {
@@ -329,6 +330,42 @@ pub fn restore(interface: &str, endpoints: &[EndpointConfig]) -> Result<bool, St
     }
     ensure_running(interface)?;
     Ok(changed || !running)
+}
+
+/// `wanted`, each endpoint that has no names from controllers taking those
+/// of the same entity on file: same instance, name, model and streams.
+fn names_kept(wanted: &[EndpointConfig], now: &[EndpointConfig]) -> Vec<EndpointConfig> {
+    let streams_of = |endpoint: &EndpointConfig| -> Vec<(Direction, bool, String)> {
+        endpoint
+            .streams
+            .iter()
+            .map(|stream| (stream.direction, stream.video, stream.name.clone()))
+            .collect()
+    };
+    wanted
+        .iter()
+        .enumerate()
+        .map(|(place, endpoint)| {
+            let mut endpoint = endpoint.clone();
+            let unnamed = endpoint.group.is_none()
+                && endpoint.names.is_empty()
+                && endpoint.streams.iter().all(|stream| stream.label.is_none());
+            let same = now.iter().enumerate().find(|(at, kept)| {
+                kept.instance_at(*at) == endpoint.instance_at(place)
+                    && kept.name == endpoint.name
+                    && kept.model == endpoint.model
+                    && streams_of(kept) == streams_of(&endpoint)
+            });
+            if unnamed && let Some((_, kept)) = same {
+                endpoint.group.clone_from(&kept.group);
+                endpoint.names.clone_from(&kept.names);
+                for (stream, kept) in endpoint.streams.iter_mut().zip(&kept.streams) {
+                    stream.label.clone_from(&kept.label);
+                }
+            }
+            endpoint
+        })
+        .collect()
 }
 
 /// The interface shown, when another person's or root's daemon holds it
@@ -471,5 +508,52 @@ mod tests {
         assert!(unit("").is_err());
         assert!(unit("../x").is_err());
         assert!(unit("a b").is_err());
+    }
+
+    fn device(name: &str, instance: u8) -> EndpointConfig {
+        EndpointConfig {
+            streams: vec![
+                StreamConfig::new(Direction::Out),
+                StreamConfig::new(Direction::In),
+            ],
+            ..EndpointConfig::new(name, Some(instance))
+        }
+    }
+
+    fn named(mut endpoint: EndpointConfig, group: &str, label: &str) -> EndpointConfig {
+        endpoint.group = Some(group.to_owned());
+        endpoint.names = vec![config::DescriptorName {
+            descriptor: "CLOCK_DOMAIN".to_owned(),
+            index: 0,
+            name: "House clock".to_owned(),
+        }];
+        endpoint.streams[0].label = Some(label.to_owned());
+        endpoint
+    }
+
+    #[test]
+    fn a_preset_without_names_keeps_those_on_file() {
+        let now = [named(device("Host device 1", 0), "Stage", "Guitar")];
+        let kept = names_kept(&[device("Host device 1", 0)], &now);
+        assert_eq!(kept, now);
+    }
+
+    #[test]
+    fn a_preset_with_names_restores_its_own() {
+        let now = [named(device("Host device 1", 0), "Stage", "Guitar")];
+        let wanted = [named(device("Host device 1", 0), "Booth", "Bass")];
+        assert_eq!(names_kept(&wanted, &now), wanted);
+    }
+
+    #[test]
+    fn names_stay_with_their_own_entity() {
+        let now = [named(device("Host device 1", 0), "Stage", "Guitar")];
+        let other = [device("Host device 2", 0)];
+        assert_eq!(names_kept(&other, &now), other);
+        let moved = [device("Host device 1", 1)];
+        assert_eq!(names_kept(&moved, &now), moved);
+        let mut fewer = device("Host device 1", 0);
+        fewer.streams.pop();
+        assert_eq!(names_kept(&[fewer.clone()], &now), [fewer]);
     }
 }
