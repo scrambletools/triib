@@ -1640,10 +1640,12 @@ impl Triib {
                 self.models.remove(&entity_id);
             }
             ReportKind::Model(entity_id, model) => {
-                if model.state != atdecc::model::EnumerationState::Reading
-                    && let Some(pending) = &mut self.pending_recall
-                {
-                    pending.read(entity_id);
+                if let Some(pending) = &mut self.pending_recall {
+                    if model.state == atdecc::model::EnumerationState::Reading {
+                        pending.started_again(entity_id);
+                    } else {
+                        pending.read(entity_id);
+                    }
                 }
                 // An entity read again, as one whose model changed, keeps
                 // showing what was read before until the new read is done,

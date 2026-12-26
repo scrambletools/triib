@@ -288,13 +288,14 @@ pub struct PendingRecall {
     pub since: u64,
     /// When it goes on without them.
     pub until: std::time::Instant,
-    /// The entities it changes, each with whether it has started again,
-    /// until it is read after.
+    /// The entities it changes, each with whether it has started again or
+    /// is being read again, until it is read after.
     pub changing: BTreeMap<EntityId, bool>,
 }
 
 impl PendingRecall {
-    /// Notes that `entity` came online or started again.
+    /// Notes that `entity` came online, started again or is being read
+    /// again, as one whose streams changed is.
     pub fn started_again(&mut self, entity: EntityId) {
         if let Some(started) = self.changing.get_mut(&entity) {
             *started = true;
@@ -310,16 +311,58 @@ impl PendingRecall {
     }
 }
 
+/// How long after a recall, in milliseconds, an entity not being read
+/// again counts as one with nothing new to read, as when only its name
+/// changed.
+const NOT_READ_AGAIN: u64 = 3_000;
+
+/// Whether the daemon runs `entity` with the name and streams `host` has.
+fn runs_as_wanted(
+    status: &avb_endpointd::status::DaemonStatus,
+    host: &HostPreset,
+    mac: MacAddress,
+    entity: EntityId,
+) -> bool {
+    let place = host.entity_ids(mac).iter().position(|id| *id == entity);
+    let Some(wanted) = place.and_then(|place| host.endpoints.get(place)) else {
+        return false;
+    };
+    status.endpoints.iter().any(|running| {
+        number(&running.entity_id) == Some(entity.0)
+            && !running.held
+            && running.name == wanted.name
+            && running.streams.len() >= wanted.streams.len()
+            && wanted
+                .streams
+                .iter()
+                .zip(&running.streams)
+                .all(|(wanted, running)| {
+                    running.direction == wanted.direction
+                        && running.video == wanted.video
+                        && running.name == wanted.name
+                        && running.channels == wanted.channels
+                })
+    })
+}
+
 /// Whether the entities a recalled preset runs on this computer are back:
-/// each it changes started again and was read after, or the daemon
-/// started on them after the recall, and each is here and read.
+/// each it changes was read again, or runs as wanted with nothing new to
+/// read, or the daemon started on them after the recall, and each is here
+/// and read.
 pub fn host_ready(triib: &Triib, pending: &PendingRecall) -> bool {
     let (Some(host), Some(interface), Some(status)) =
         (&pending.preset.host, triib.interface(), &triib.endpoints)
     else {
         return false;
     };
-    (pending.changing.is_empty() || status.started >= pending.since)
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64);
+    let settled = now.saturating_sub(pending.since) >= NOT_READ_AGAIN;
+    let changed = pending.changing.iter().all(|(entity, reading)| {
+        settled && !reading && runs_as_wanted(status, host, interface.mac, *entity)
+    });
+    (changed || status.started >= pending.since)
         && host.entity_ids(interface.mac).iter().all(|entity_id| {
             triib.entities.contains_key(entity_id)
                 && triib
@@ -924,15 +967,44 @@ mod tests {
         assert!(!host_ready(&triib, &restarted));
         triib.endpoints.as_mut().unwrap().started = 3_000;
         assert!(host_ready(&triib, &restarted));
-        // The app notes them starting again and read, and goes on with
-        // the preset.
+        // Or, with nothing read again, it runs them as wanted.
         triib.endpoints.as_mut().unwrap().started = 1_000;
+        let mut renamed = restarted.clone();
+        renamed.changing = ids.iter().map(|id| (*id, false)).collect();
+        for (id, endpoint) in ids.iter().zip(host_endpoints()) {
+            let mut running = avb_endpointd::status::EndpointStatus::default();
+            running.entity_id = id.to_string();
+            running.name = endpoint.name.clone();
+            for stream in &endpoint.streams {
+                let mut run = avb_endpointd::status::StreamStatus::default();
+                run.direction = stream.direction;
+                run.video = stream.video;
+                run.name = stream.name.clone();
+                run.channels = stream.channels;
+                running.streams.push(run);
+            }
+            triib.endpoints.as_mut().unwrap().endpoints.push(running);
+        }
+        assert!(host_ready(&triib, &renamed));
+        renamed.started_again(ids[0]);
+        assert!(!host_ready(&triib, &renamed));
+        renamed.changing = ids.iter().map(|id| (*id, false)).collect();
+        renamed.since = u64::MAX;
+        assert!(!host_ready(&triib, &renamed));
+        triib.endpoints.as_mut().unwrap().endpoints[0].name = "Before".to_owned();
+        renamed.since = 2_000;
+        assert!(!host_ready(&triib, &renamed));
+        // The app notes them being read again, as when their streams
+        // changed, and goes on with the preset.
         triib.pending_recall = Some(restarted);
         for id in &ids {
             let entity = triib.entities[id];
             let model = triib.models[id].clone();
+            let mut reading = model.clone();
+            reading.state = EnumerationState::Reading;
             for kind in [
-                crate::network::ReportKind::Restarted(entity),
+                crate::network::ReportKind::Changed(entity),
+                crate::network::ReportKind::Model(*id, Box::new(reading)),
                 crate::network::ReportKind::Model(*id, Box::new(model)),
             ] {
                 let _ = triib.update(Message::External(crate::External::Network(

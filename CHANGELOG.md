@@ -26,9 +26,10 @@ All notable changes to triib. Versions follow
   Their due time now comes from the AVTP time alone, as `h264_timestamp`
   is a 90 kHz clock (avb-stream 0.7.1).
 - Recalling a preset that changes this computer's entities goes on once
-  the entities it changes have started again and been read. It waited
-  20 seconds whenever avb-endpointd changed them without restarting,
-  which it usually does.
+  the entities it changes have been read again, or after about three
+  seconds when there is nothing new to read, as when only a name
+  changed. It waited 20 seconds whenever avb-endpointd changed them
+  without restarting, which it usually does.
 
 ### Changed
 
