@@ -1164,7 +1164,7 @@ fn hue(place: usize) -> u16 {
     const HUES: [u16; 8] = [172, 205, 262, 318, 28, 108, 140, 235];
     HUES.get(place)
         .copied()
-        .unwrap_or_else(|| ((172.0 + place as f32 * 137.5) % 360.0) as u16)
+        .unwrap_or(((172.0 + place as f32 * 137.5) % 360.0) as u16)
 }
 
 /// Each stream's color, from its talker's stream output and its status:
