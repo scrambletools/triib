@@ -876,6 +876,7 @@ presets-recalling = { $count ->
    *[other] "{ $name }" ری کال ہو رہا ہے: { $count } تبدیلیاں۔
 }
 presets-missing = { $report } یہاں نہیں یا نہیں پڑھی گئیں: { $missing }۔
+presets-locked = کسی اور کنٹرولر نے لاک کر رکھا ہے: { $locked }۔ لاک ہٹنے پر وہاں کی تبدیلیاں لاگو ہوں گی۔
 presets-deleted = "{ $name }" حذف ہو گیا۔
 presets-host-note = یہ اس کمپیوٹر کی اپنی اینٹیٹیز بھی محفوظ رکھتا ہے، اور ری کال پر انہیں دوبارہ شروع کرتا ہے۔
 presets-host-endpoints = اس کمپیوٹر پر { $count }

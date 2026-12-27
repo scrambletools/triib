@@ -947,6 +947,7 @@ presets-recalling = { $count ->
    *[other] Rappel de « { $name } » : { $count } modifications.
 }
 presets-missing = { $report } Entités absentes ou non lues : { $missing }.
+presets-locked = Verrouillage par un autre contrôleur : { $locked }. Les changements s’y appliqueront une fois le verrou libéré.
 presets-deleted = « { $name } » supprimé.
 presets-host-note = Il conserve aussi les entités propres à cet ordinateur, et les relance au rappel.
 presets-host-endpoints = { $count } sur cet ordinateur

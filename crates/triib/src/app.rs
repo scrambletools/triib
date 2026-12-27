@@ -749,20 +749,44 @@ impl Triib {
             return Task::none();
         }
         let preset = pending.preset.clone();
+        let locked = pending.locked.clone();
         self.pending_recall = None;
         crate::host::RECALLING.store(false, std::sync::atomic::Ordering::Relaxed);
-        self.recall_now(&preset)
+        self.recall_now(&preset, &locked)
     }
 
-    /// Changes what differs from `preset` and says what it did.
-    fn recall_now(&mut self, preset: &Preset) -> Task<Message> {
+    /// Asks the entities a recalled preset still waits for whether another
+    /// controller's lock holds them back.
+    fn ask_locks(&self) {
+        if let (Some(pending), Some(network)) = (&self.pending_recall, &self.network) {
+            for entity in crate::presets::maybe_locked(self, pending) {
+                network.ask_lock(entity);
+            }
+        }
+    }
+
+    /// Changes what differs from `preset` and says what it did, leaving the
+    /// entities in `locked` to the daemon.
+    fn recall_now(&mut self, preset: &Preset, locked: &BTreeSet<EntityId>) -> Task<Message> {
         let name = preset.name.as_str();
-        let recall = crate::presets::recall(self, preset);
+        let recall = crate::presets::recall(self, preset, locked);
         let changes = recall.actions.len();
         let mut report = match changes {
             0 => crate::fl!("presets-nothing-differs", name = name),
             _ => crate::fl!("presets-recalling", name = name, count = changes),
         };
+        if !locked.is_empty() {
+            let waiting = crate::fl!(
+                "presets-locked",
+                locked =
+                    crate::i18n::list(locked.iter().map(|entity| self.entity_name_of(*entity)))
+            );
+            // With nothing else to change, "nothing differs" would be wrong.
+            report = match changes {
+                0 => waiting,
+                _ => format!("{report} {waiting}"),
+            };
+        }
         if !recall.missing.is_empty() {
             report = crate::fl!(
                 "presets-missing",
@@ -1259,6 +1283,7 @@ impl Triib {
                                 since,
                                 until: std::time::Instant::now() + HOST_RESTART,
                                 changing,
+                                locked: BTreeSet::new(),
                             });
                             crate::host::RECALLING
                                 .store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1270,7 +1295,7 @@ impl Triib {
                         }
                     }
                 }
-                return self.recall_now(&preset);
+                return self.recall_now(&preset, &BTreeSet::new());
             }
             Message::PresetDeleted(name) => {
                 self.preset_report = Some(match crate::presets::delete(&name) {
@@ -1378,6 +1403,7 @@ impl Triib {
             }
             Message::External(External::Endpoints(status)) => {
                 self.endpoints = status.map(|status| *status);
+                self.ask_locks();
                 return self.go_on_recalling();
             }
             Message::External(External::EndpointsElsewhere(interface)) => {
@@ -1715,6 +1741,20 @@ impl Triib {
                         })
                         .collect();
                     self.log.add(described);
+                }
+            }
+            ReportKind::Locked(entity_id, locked) => {
+                // Only for one still to change: it may have changed, or be
+                // read again, since it was asked.
+                let waiting = self.pending_recall.as_ref().is_some_and(|pending| {
+                    crate::presets::maybe_locked(self, pending).contains(&entity_id)
+                });
+                if let Some(pending) = &mut self.pending_recall {
+                    if locked && waiting {
+                        pending.locked.insert(entity_id);
+                    } else {
+                        pending.locked.remove(&entity_id);
+                    }
                 }
             }
             ReportKind::Finished(action, outcome) => {

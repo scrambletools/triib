@@ -878,6 +878,7 @@ presets-recalling = { $count ->
    *[other] “{ $name }” geri çağrılıyor: { $count } değişiklik.
 }
 presets-missing = { $report } Burada olmayan veya okunmamış: { $missing }.
+presets-locked = Başka bir denetleyici kilitlemiş: { $locked }. Buradaki değişiklikler kilit kaldırıldığında uygulanır.
 presets-deleted = “{ $name }” silindi.
 presets-host-note = Bu bilgisayarın kendi varlıklarını da saklar ve geri çağrıldığında yeniden başlatır.
 presets-host-endpoints = bu bilgisayarda { $count }

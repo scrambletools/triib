@@ -4,7 +4,7 @@
 //! listeners; recalled by changing what differs now. Each is a TOML file
 //! in triib's data folder, so it can be copied to another computer.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use atdecc::control::{ControlDescriptor, ControlType, Shape, encode_values};
@@ -291,6 +291,9 @@ pub struct PendingRecall {
     /// The entities it changes, each with whether it has started again or
     /// is being read again, until it is read after.
     pub changing: BTreeMap<EntityId, bool>,
+    /// Those of them another controller's lock holds back from the change,
+    /// which the daemon makes once the lock is released.
+    pub locked: BTreeSet<EntityId>,
 }
 
 impl PendingRecall {
@@ -299,6 +302,7 @@ impl PendingRecall {
     pub fn started_again(&mut self, entity: EntityId) {
         if let Some(started) = self.changing.get_mut(&entity) {
             *started = true;
+            self.locked.remove(&entity);
         }
     }
 
@@ -307,6 +311,7 @@ impl PendingRecall {
     pub fn read(&mut self, entity: EntityId) {
         if self.changing.get(&entity) == Some(&true) {
             self.changing.remove(&entity);
+            self.locked.remove(&entity);
         }
     }
 }
@@ -315,6 +320,43 @@ impl PendingRecall {
 /// again counts as one with nothing new to read, as when only its name
 /// changed.
 const NOT_READ_AGAIN: u64 = 3_000;
+
+/// How long after a recall, in milliseconds, an entity the daemon does not
+/// run as wanted is asked whether a controller's lock holds it back. By
+/// then the status read says what the daemon made of the change: it looks
+/// at its file and writes its status every two seconds, and triib reads
+/// that every two.
+const ASK_LOCK: u64 = 6_000;
+
+/// How long ago `pending` was recalled, in milliseconds.
+fn waited(pending: &PendingRecall) -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
+        .saturating_sub(pending.since)
+}
+
+/// The entities a recalled preset still waits for that a controller's lock
+/// may hold back: not being read again, and not run as wanted though the
+/// daemon has had time to.
+pub fn maybe_locked(triib: &Triib, pending: &PendingRecall) -> Vec<EntityId> {
+    let (Some(host), Some(interface), Some(status)) =
+        (&pending.preset.host, triib.interface(), &triib.endpoints)
+    else {
+        return Vec::new();
+    };
+    if waited(pending) < ASK_LOCK || status.started >= pending.since {
+        return Vec::new();
+    }
+    pending
+        .changing
+        .iter()
+        .filter(|(entity, reading)| {
+            !**reading && !runs_as_wanted(status, host, interface.mac, **entity)
+        })
+        .map(|(entity, _)| *entity)
+        .collect()
+}
 
 /// Whether the daemon runs `entity` with the name and streams `host` has.
 fn runs_as_wanted(
@@ -347,20 +389,18 @@ fn runs_as_wanted(
 
 /// Whether the entities a recalled preset runs on this computer are back:
 /// each it changes was read again, or runs as wanted with nothing new to
-/// read, or the daemon started on them after the recall, and each is here
-/// and read.
+/// read, or is locked by another controller and so keeps what it has, or
+/// the daemon started on them after the recall, and each is here and read.
 pub fn host_ready(triib: &Triib, pending: &PendingRecall) -> bool {
     let (Some(host), Some(interface), Some(status)) =
         (&pending.preset.host, triib.interface(), &triib.endpoints)
     else {
         return false;
     };
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::SystemTime::UNIX_EPOCH)
-        .map_or(0, |since| since.as_millis() as u64);
-    let settled = now.saturating_sub(pending.since) >= NOT_READ_AGAIN;
+    let settled = waited(pending) >= NOT_READ_AGAIN;
     let changed = pending.changing.iter().all(|(entity, reading)| {
-        settled && !reading && runs_as_wanted(status, host, interface.mac, *entity)
+        pending.locked.contains(entity)
+            || (settled && !reading && runs_as_wanted(status, host, interface.mac, *entity))
     });
     (changed || status.started >= pending.since)
         && host.entity_ids(interface.mac).iter().all(|entity_id| {
@@ -382,12 +422,17 @@ pub struct Recall {
 
 /// The changes that bring the network to `preset`: formats, rates and
 /// clock sources first, then controls, then bindings, unbinding before
-/// binding.
-pub fn recall(triib: &Triib, preset: &Preset) -> Recall {
+/// binding. Those in `locked` are left be: they would refuse, and what the
+/// preset changes there is in the daemon's file, which it follows once
+/// their lock is released.
+pub fn recall(triib: &Triib, preset: &Preset, locked: &BTreeSet<EntityId>) -> Recall {
     let mut recall = Recall::default();
     let (mut settings, mut controls, mut unbinds, mut binds) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for wanted in &preset.entities {
+        if number(&wanted.entity).is_some_and(|entity| locked.contains(&EntityId(entity))) {
+            continue;
+        }
         let model = number(&wanted.entity).map(EntityId).and_then(|entity| {
             let model = triib.models.get(&entity)?;
             (triib.entities.contains_key(&entity) && model.state == EnumerationState::Complete)
@@ -740,7 +785,7 @@ mod tests {
         assert!(!wired.clock_sources.is_empty());
         // Volume and gain, not identify.
         assert_eq!(wired.controls.len(), 2);
-        assert_eq!(recall(&triib, &preset), Recall::default());
+        assert_eq!(recall(&triib, &preset, &BTreeSet::new()), Recall::default());
         // It survives being written and read back.
         let text = toml_round_trip(&preset);
         assert_eq!(text, preset);
@@ -782,7 +827,7 @@ mod tests {
             name: "Stage box".to_owned(),
             ..EntityPreset::default()
         });
-        let recall = recall(&triib, &preset);
+        let recall = recall(&triib, &preset, &BTreeSet::new());
         assert_eq!(recall.missing, ["Stage box"]);
         assert!(
             matches!(
@@ -938,6 +983,7 @@ mod tests {
             since: 2_000,
             until: std::time::Instant::now(),
             changing: ids.iter().map(|id| (*id, false)).collect(),
+            locked: BTreeSet::new(),
         };
         let mut status = DaemonStatus::default();
         status.pid = 1;
@@ -1020,6 +1066,179 @@ mod tests {
             triib.preset_report.as_deref(),
             Some("Nothing differs from \"Show\".")
         );
+    }
+
+    fn now() -> u64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64
+    }
+
+    fn network(triib: &mut Triib, kind: crate::network::ReportKind) {
+        let _ = triib.update(Message::External(crate::External::Network(
+            crate::network::Report {
+                generation: 0,
+                kind,
+            },
+        )));
+    }
+
+    /// The bench with a preset recalled `ago` milliseconds ago that renames
+    /// this computer's two entities, which the daemon still runs as they
+    /// were, and changes the first's and the wired ESP's formats.
+    fn renaming(ago: u64) -> (Triib, [EntityId; 2]) {
+        use avb_endpointd::status::{DaemonStatus, EndpointStatus};
+
+        let mut triib = sample();
+        triib.settings.interface = Some("enp6s0".to_owned());
+        let here = triib.interface().unwrap().mac;
+        let host = HostPreset {
+            mac: here.to_string(),
+            endpoints: host_endpoints(),
+        };
+        let ids: [EntityId; 2] = host.entity_ids(here).try_into().unwrap();
+        let since = now() - ago;
+        let mut status = DaemonStatus::default();
+        status.started = since - 1_000;
+        for id in &ids {
+            let entity = triib.entities[&WIRED_ESP];
+            let model = triib.models[&WIRED_ESP].clone();
+            triib.entities.insert(*id, entity);
+            triib.models.insert(*id, model);
+            let mut running = EndpointStatus::default();
+            running.entity_id = id.to_string();
+            running.name = "Before".to_owned();
+            status.endpoints.push(running);
+        }
+        triib.endpoints = Some(status);
+        let formats = |entity: EntityId| EntityPreset {
+            entity: hex(entity.0),
+            name: "Wanted".to_owned(),
+            stream_formats: vec![FormatPreset {
+                input: true,
+                index: 0,
+                format: "0x00a0020140000100".to_owned(),
+            }],
+            ..EntityPreset::default()
+        };
+        triib.pending_recall = Some(PendingRecall {
+            preset: Preset {
+                name: "Show".to_owned(),
+                entities: vec![formats(ids[0]), formats(WIRED_ESP)],
+                host: Some(host),
+            },
+            since,
+            until: std::time::Instant::now() + std::time::Duration::from_secs(60),
+            changing: ids.iter().map(|id| (*id, false)).collect(),
+            locked: BTreeSet::new(),
+        });
+        (triib, ids)
+    }
+
+    /// Has the daemon run `entity`, the endpoint at `place`, as wanted.
+    fn run_as_wanted(triib: &mut Triib, place: usize) {
+        let wanted = &host_endpoints()[place];
+        let running = &mut triib.endpoints.as_mut().unwrap().endpoints[place];
+        running.name.clone_from(&wanted.name);
+        running.streams = wanted
+            .streams
+            .iter()
+            .map(|stream| {
+                let mut run = avb_endpointd::status::StreamStatus::default();
+                run.direction = stream.direction;
+                run.video = stream.video;
+                run.name = stream.name.clone();
+                run.channels = stream.channels;
+                run
+            })
+            .collect();
+    }
+
+    #[test]
+    fn a_recall_goes_on_without_a_locked_entity() {
+        use crate::network::ReportKind;
+
+        let (mut triib, ids) = renaming(ASK_LOCK + 1_000);
+        // Both may be locked, until the daemon runs one as wanted.
+        let asked = |triib: &Triib| maybe_locked(triib, triib.pending_recall.as_ref().unwrap());
+        assert_eq!(asked(&triib), ids);
+        run_as_wanted(&mut triib, 1);
+        assert_eq!(asked(&triib), [ids[0]]);
+        network(&mut triib, ReportKind::Locked(ids[0], true));
+        assert!(triib.pending_recall.is_none());
+        let name = triib.entity_name_of(ids[0]);
+        let report = triib.preset_report.clone().unwrap();
+        assert!(
+            report.starts_with("Recalling \"Show\": 1 change. Locked by another controller: "),
+            "{report}"
+        );
+        assert!(report.contains(&name), "{report}");
+        assert!(report.ends_with("once the lock is released."), "{report}");
+        // The rest is sent, and nothing to the locked entity.
+        let (triib, ids) = renaming(ASK_LOCK + 1_000);
+        let preset = &triib.pending_recall.as_ref().unwrap().preset;
+        let sent = recall(&triib, preset, &BTreeSet::from([ids[0]]));
+        assert!(sent.missing.is_empty());
+        assert!(
+            matches!(
+                sent.actions[..],
+                [Action::SetStreamFormat {
+                    entity: WIRED_ESP,
+                    ..
+                }]
+            ),
+            "{:?}",
+            sent.actions
+        );
+        assert_eq!(recall(&triib, preset, &BTreeSet::new()).actions.len(), 2);
+    }
+
+    #[test]
+    fn a_recall_waits_for_unlocked_entities() {
+        use crate::network::ReportKind;
+
+        // Not locked, or no answer: it waits as before.
+        let (mut triib, ids) = renaming(ASK_LOCK + 1_000);
+        run_as_wanted(&mut triib, 1);
+        network(&mut triib, ReportKind::Locked(ids[0], false));
+        assert!(triib.pending_recall.is_some());
+        // Then it is read again, and the preset goes on, naming no lock.
+        let model = triib.models[&ids[0]].clone();
+        let mut reading = model.clone();
+        reading.state = EnumerationState::Reading;
+        network(&mut triib, ReportKind::Model(ids[0], Box::new(reading)));
+        // Locked since, but changed before that.
+        network(&mut triib, ReportKind::Locked(ids[0], true));
+        assert!(triib.pending_recall.is_some());
+        network(&mut triib, ReportKind::Model(ids[0], Box::new(model)));
+        assert!(triib.pending_recall.is_none());
+        assert_eq!(
+            triib.preset_report.as_deref(),
+            Some("Recalling \"Show\": 2 changes.")
+        );
+    }
+
+    #[test]
+    fn a_lock_released_or_among_others_still_waits() {
+        use crate::network::ReportKind;
+
+        // One is locked, the other yet to change.
+        let (mut triib, ids) = renaming(ASK_LOCK + 1_000);
+        network(&mut triib, ReportKind::Locked(ids[0], true));
+        assert!(triib.pending_recall.is_some());
+        // The lock is released before the other is done.
+        network(&mut triib, ReportKind::Locked(ids[0], false));
+        run_as_wanted(&mut triib, 1);
+        let pending = triib.pending_recall.as_ref().unwrap();
+        assert!(pending.locked.is_empty());
+        assert!(!host_ready(&triib, pending));
+        // Too early for the daemon's status to say what it made of it.
+        let (mut triib, ids) = renaming(1_000);
+        run_as_wanted(&mut triib, 1);
+        assert!(maybe_locked(&triib, triib.pending_recall.as_ref().unwrap()).is_empty());
+        network(&mut triib, ReportKind::Locked(ids[0], true));
+        assert!(triib.pending_recall.is_some());
     }
 
     #[test]

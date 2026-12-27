@@ -764,6 +764,7 @@ presets-saved = บันทึก “{ $name }” พร้อม { $count } �
 presets-nothing-differs = ไม่มีสิ่งใดต่างจาก “{ $name }”
 presets-recalling = กำลังเรียกคืน “{ $name }”: เปลี่ยน { $count } รายการ
 presets-missing = { $report } ไม่อยู่ที่นี่หรือยังไม่ได้อ่าน: { $missing }
+presets-locked = ถูกคอนโทรลเลอร์อื่นล็อกไว้: { $locked } การเปลี่ยนแปลงจะมีผลเมื่อปลดล็อกแล้ว
 presets-deleted = ลบ “{ $name }” แล้ว
 presets-host-note = และยังเก็บเอนทิตีของคอมพิวเตอร์เครื่องนี้ไว้ด้วย โดยจะเริ่มใหม่เมื่อเรียกคืน
 presets-host-endpoints = { $count } รายการบนคอมพิวเตอร์เครื่องนี้

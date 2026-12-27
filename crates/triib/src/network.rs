@@ -62,6 +62,9 @@ pub enum ReportKind {
     Model(EntityId, Box<EntityModel>),
     /// An action the app asked for finished.
     Finished(Action, Outcome),
+    /// Whether another controller holds an entity's lock, as it answered
+    /// [`Network::ask_lock`].
+    Locked(EntityId, bool),
     /// The ports sending gPTP peer delay requests on this computer's link,
     /// which tell what it is plugged into.
     Peers(Vec<Peer>),
@@ -355,6 +358,8 @@ enum Command {
     FollowLog(EntityId, bool),
     /// Read an entity's crash dump, or erase it.
     CrashDump(EntityId, bool),
+    /// Ask an entity whether another controller holds its lock.
+    AskLock(EntityId),
 }
 
 /// What the window shows that entities can change unannounced: some, as
@@ -575,6 +580,12 @@ impl Network {
     pub fn crash_dump(&self, entity: EntityId, erase: bool) {
         let _ = self.commands.send(Command::CrashDump(entity, erase));
     }
+
+    /// Asks an entity whether another controller holds its lock, reporting
+    /// the answer in [`ReportKind::Locked`].
+    pub fn ask_lock(&self, entity: EntityId) {
+        let _ = self.commands.send(Command::AskLock(entity));
+    }
 }
 
 impl Drop for Network {
@@ -629,6 +640,8 @@ fn run(
     }
     driver.controller_mut().discover(None);
     let mut steps: HashMap<CommandId, Step> = HashMap::new();
+    // The entities asked whether another controller holds their lock.
+    let mut locks: HashMap<CommandId, EntityId> = HashMap::new();
     let mut watch = Watch::default();
     let mut asked = Asked::default();
     // The entities that sent this controller notifications, until they
@@ -675,6 +688,13 @@ fn run(
                 Command::AbortUpload(entity, index) => uploads.abort(&mut driver, entity, index),
                 Command::FollowLog(entity, follow) => logs.follow(&mut driver, entity, follow),
                 Command::CrashDump(entity, erase) => logs.crash_dump(&mut driver, entity, erase),
+                // An upload holds the lock itself, which asking would let go.
+                Command::AskLock(entity) if uploads.has(entity) => {}
+                Command::AskLock(entity) => {
+                    let now = driver.now();
+                    let command = ask_lock(driver.controller_mut(), now, entity);
+                    locks.insert(command, entity);
+                }
             }
         }
         refresh(&mut driver, &watch, &notifying, &mut asked);
@@ -713,6 +733,9 @@ fn run(
                 Event::EntityOffline(entity_id, reason) => {
                     Some(ReportKind::Offline(entity_id, reason))
                 }
+                Event::CommandFinished(command, outcome) if locks.contains_key(&command) => locks
+                    .remove(&command)
+                    .map(|entity| ReportKind::Locked(entity, locked_elsewhere(outcome))),
                 Event::CommandFinished(command, outcome) => {
                     match steps.remove(&command).map(|step| after(step, outcome)) {
                         Some(Then::Finished(action, outcome)) => {
@@ -1148,6 +1171,13 @@ impl Uploads {
             .find(|going| going.upload.entity_id() == entity && going.upload.index() == index)
     }
 
+    /// Whether an upload to `entity` is under way.
+    fn has(&self, entity: EntityId) -> bool {
+        self.going
+            .iter()
+            .any(|going| going.upload.entity_id() == entity)
+    }
+
     fn abort(&mut self, driver: &mut Driver, entity: EntityId, index: u16) {
         let now = driver.now();
         if let Some(going) = self.find(entity, index) {
@@ -1237,6 +1267,20 @@ impl Uploads {
             }
         }
     }
+}
+
+/// Asks `entity` whether another controller holds its lock, by letting go
+/// of a lock triib does not hold: an entity locked by another refuses
+/// with ENTITY_LOCKED, and one not locked stays as it is (IEEE 1722.1,
+/// 7.4.2). Asking to lock it instead would take a free lock.
+fn ask_lock(controller: &mut Controller, now: Instant, entity: EntityId) -> CommandId {
+    controller.lock_entity(now, entity, true)
+}
+
+/// Whether what an entity answered [`ask_lock`] says that another
+/// controller holds its lock. No answer, or any other, does not.
+fn locked_elsewhere(outcome: Outcome) -> bool {
+    outcome == Outcome::Refused(Refusal::Aem(AemStatus::ENTITY_LOCKED))
 }
 
 /// Sends what `action` asks.
@@ -1673,6 +1717,23 @@ mod tests {
             rate: SamplingRate(96_000),
         };
         assert_eq!(moves_more(rate, Outcome::Done), None);
+    }
+
+    /// Only an entity saying another controller holds its lock counts as
+    /// locked, not one that knows no locks or does not answer.
+    #[test]
+    fn only_a_refusal_for_a_lock_shows_one() {
+        let refused = |status| Outcome::Refused(Refusal::Aem(status));
+        assert!(locked_elsewhere(refused(AemStatus::ENTITY_LOCKED)));
+        for outcome in [
+            Outcome::Done,
+            refused(AemStatus::NOT_IMPLEMENTED),
+            refused(AemStatus::NOT_SUPPORTED),
+            Outcome::NoResponse,
+            Outcome::NotPossible,
+        ] {
+            assert!(!locked_elsewhere(outcome), "{outcome:?}");
+        }
     }
 
     /// Only a notification an entity sends this controller shows that it

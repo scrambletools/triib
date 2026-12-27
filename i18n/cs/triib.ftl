@@ -979,6 +979,7 @@ presets-recalling = { $count ->
    *[other] Vyvolávání „{ $name }“: { $count } změn.
 }
 presets-missing = { $report } Není v síti nebo nenačteno: { $missing }.
+presets-locked = Zamčeno jiným kontrolérem: { $locked }. Změny se tam použijí po uvolnění zámku.
 presets-deleted = Smazáno „{ $name }“.
 presets-host-note = Uchovává také vlastní entity tohoto počítače a při vyvolání je znovu spustí.
 presets-host-endpoints = { $count } na tomto počítači

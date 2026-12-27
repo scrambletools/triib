@@ -767,6 +767,7 @@ presets-saved = 已保存“{ $name }”，包含 { $count } 个实体。
 presets-nothing-differs = 与“{ $name }”没有差异。
 presets-recalling = 正在调用“{ $name }”：{ $count } 项更改。
 presets-missing = { $report }以下实体不在此处或尚未读取：{ $missing }。
+presets-locked = 已被另一个控制器锁定：{ $locked }。锁定解除后，其更改将会生效。
 presets-deleted = 已删除“{ $name }”。
 presets-host-note = 也会保存本机自己的实体，并在调用时重新启动它们。
 presets-host-endpoints = 本机 { $count } 个

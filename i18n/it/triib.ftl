@@ -955,6 +955,7 @@ presets-recalling = { $count ->
    *[other] Richiamo di “{ $name }”: { $count } modifiche.
 }
 presets-missing = { $report } Entità assenti o non lette: { $missing }.
+presets-locked = Bloccato da un altro controller: { $locked }. Le modifiche saranno applicate quando il blocco verrà rilasciato.
 presets-deleted = Eliminato “{ $name }”.
 presets-host-note = Conserva anche le entità di questo computer e le riavvia quando viene richiamato.
 presets-host-endpoints = { $count } su questo computer

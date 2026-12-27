@@ -885,6 +885,7 @@ presets-recalling = { $count ->
    *[other] Inarejesha "{ $name }": mabadiliko { $count }.
 }
 presets-missing = { $report } Haipo hapa au haijasomwa: { $missing }.
+presets-locked = Imefungwa na controller nyingine: { $locked }. Mabadiliko yake yatatumika kufuli likiachiliwa.
 presets-deleted = Imefuta "{ $name }".
 presets-host-note = Pia huhifadhi huluki za kompyuta hii, na kuziwasha tena inaporejeshwa.
 presets-host-endpoints = { $count } kwenye kompyuta hii

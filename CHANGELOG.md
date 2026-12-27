@@ -30,6 +30,10 @@ All notable changes to triib. Versions follow
   seconds when there is nothing new to read, as when only a name
   changed. It waited 20 seconds whenever avb-endpointd changed them
   without restarting, which it usually does.
+- Recalling a preset no longer waits the full 20 seconds for one of this
+  computer's entities that another controller has locked. After about
+  six seconds triib asks the entity, says that it is locked and that its
+  change applies once the lock is released, and goes on with the rest.
 
 ### Changed
 

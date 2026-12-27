@@ -987,6 +987,7 @@ presets-recalling = { $count ->
    *[other] Виклик «{ $name }»: { $count } зміни.
 }
 presets-missing = { $report } Немає в мережі або не прочитано: { $missing }.
+presets-locked = Заблоковано іншим контролером: { $locked }. Зміни там застосуються після зняття блокування.
 presets-deleted = Пресет «{ $name }» видалено.
 presets-host-note = Він також зберігає власні сутності цього комп'ютера та перезапускає їх під час виклику.
 presets-host-endpoints = { $count } на цьому комп'ютері

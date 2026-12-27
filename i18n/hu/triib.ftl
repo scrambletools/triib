@@ -878,6 +878,7 @@ presets-recalling = { $count ->
    *[other] Visszahívás: „{ $name }”, { $count } változás.
 }
 presets-missing = { $report } Nincs itt vagy nincs beolvasva: { $missing }.
+presets-locked = Másik vezérlő zárolta: { $locked }. A módosítások ott a zárolás feloldása után lépnek érvénybe.
 presets-deleted = Törölve: „{ $name }”.
 presets-host-note = A számítógép saját entitásait is megőrzi, és visszahíváskor újraindítja őket.
 presets-host-endpoints = { $count } ezen a számítógépen

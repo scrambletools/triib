@@ -935,6 +935,7 @@ presets-recalling = { $count ->
    *[other] A recuperar «{ $name }»: { $count } alterações.
 }
 presets-missing = { $report } Ausentes ou não lidas: { $missing }.
+presets-locked = Bloqueio por outro controlador: { $locked }. As alterações serão aplicadas aí quando o bloqueio for libertado.
 presets-deleted = «{ $name }» eliminado.
 presets-host-note = Também guarda as entidades deste computador e reinicia-as ao recuperar.
 presets-host-endpoints = { $count } neste computador

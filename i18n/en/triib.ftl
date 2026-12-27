@@ -1129,6 +1129,9 @@ presets-recalling = { $count ->
 # $report is one of the two above; $missing lists the entities the preset
 # holds that are not on the network or not read yet.
 presets-missing = { $report } Not here or not read: { $missing }.
+# $locked lists this computer's entities another controller has locked,
+# which take the preset's changes once it lets them go.
+presets-locked = Locked by another controller: { $locked }. What the preset changes there applies once the lock is released.
 presets-deleted = Deleted "{ $name }".
 # Follows presets-note where this computer can run entities of its own
 # of its own.

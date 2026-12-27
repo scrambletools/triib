@@ -886,6 +886,7 @@ presets-recalling = { $count ->
    *[other] „{ $name }“ wird abgerufen: { $count } Änderungen.
 }
 presets-missing = { $report } Nicht vorhanden oder nicht gelesen: { $missing }.
+presets-locked = Von einem anderen Controller gesperrt: { $locked }. Die Änderungen dort werden übernommen, sobald die Sperre aufgehoben ist.
 presets-deleted = „{ $name }“ gelöscht.
 presets-host-note = Es speichert auch die eigenen Entitäten dieses Computers und startet sie beim Abrufen neu.
 presets-host-endpoints = { $count } auf diesem Computer

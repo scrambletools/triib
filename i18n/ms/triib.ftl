@@ -772,6 +772,7 @@ presets-saved = "{ $name }" disimpan dengan { $count } entiti.
 presets-nothing-differs = Tiada yang berbeza daripada "{ $name }".
 presets-recalling = Memanggil semula "{ $name }": { $count } perubahan.
 presets-missing = { $report } Tiada di sini atau belum dibaca: { $missing }.
+presets-locked = Dikunci oleh pengawal lain: { $locked }. Perubahan di situ digunakan selepas kunci dilepaskan.
 presets-deleted = "{ $name }" dipadam.
 presets-host-note = Ia juga menyimpan entiti milik komputer ini, dan memulakannya semula apabila dipanggil semula.
 presets-host-endpoints = { $count } pada komputer ini

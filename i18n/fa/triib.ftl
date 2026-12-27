@@ -876,6 +876,7 @@ presets-recalling = { $count ->
    *[other] در حال فراخوانی «{ $name }»: { $count } تغییر.
 }
 presets-missing = { $report } حاضر نیست یا خوانده نشده: { $missing }.
+presets-locked = قفل‌شده توسط کنترلر دیگر: { $locked }. تغییرات آن پس از آزاد شدن قفل اعمال می‌شود.
 presets-deleted = «{ $name }» حذف شد.
 presets-host-note = همچنین موجودیت‌های خود این رایانه را نگه می‌دارد و هنگام فراخوانی دوباره راه‌اندازی‌شان می‌کند.
 presets-host-endpoints = { $count } روی این رایانه

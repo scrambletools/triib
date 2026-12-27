@@ -886,6 +886,7 @@ presets-recalling = { $count ->
    *[other] Henter «{ $name }»: { $count } endringer.
 }
 presets-missing = { $report } Ikke til stede eller ikke lest: { $missing }.
+presets-locked = Låst av en annen controller: { $locked }. Endringene der trer i kraft når låsen frigis.
 presets-deleted = Slettet «{ $name }».
 presets-host-note = Den lagrer også denne datamaskinens egne entiteter, og starter dem på nytt når den hentes.
 presets-host-endpoints = { $count } på denne datamaskinen

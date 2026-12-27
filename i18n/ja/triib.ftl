@@ -767,6 +767,7 @@ presets-saved = 「{ $name }」を保存しました（エンティティ { $cou
 presets-nothing-differs = 「{ $name }」と異なる点はありません。
 presets-recalling = 「{ $name }」をリコール中：変更 { $count } 件。
 presets-missing = { $report } ネットワーク上にないか未読み込み：{ $missing }。
+presets-locked = 別のコントローラーがロック中：{ $locked }。変更はロックが解除されると適用されます。
 presets-deleted = 「{ $name }」を削除しました。
 presets-host-note = このコンピューター自身のエンティティも保存し、リコール時に再起動します。
 presets-host-endpoints = このコンピューター上に { $count } 件

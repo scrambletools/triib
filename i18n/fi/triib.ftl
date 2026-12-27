@@ -905,6 +905,7 @@ presets-recalling = { $count ->
    *[other] Palautetaan ”{ $name }”: { $count } muutosta.
 }
 presets-missing = { $report } Ei paikalla tai ei luettu: { $missing }.
+presets-locked = Toisen ohjaimen lukitsema: { $locked }. Muutokset tulevat siellä voimaan, kun lukitus vapautetaan.
 presets-deleted = Poistettu ”{ $name }”.
 presets-host-note = Se tallentaa myös tämän tietokoneen omat entiteetit ja käynnistää ne uudelleen palautettaessa.
 presets-host-endpoints = { $count } tässä tietokoneessa

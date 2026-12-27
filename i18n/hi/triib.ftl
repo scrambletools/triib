@@ -876,6 +876,7 @@ presets-recalling = { $count ->
    *[other] “{ $name }” recall हो रहा है: { $count } बदलाव।
 }
 presets-missing = { $report } यहाँ नहीं हैं या पढ़ी नहीं गईं: { $missing }।
+presets-locked = किसी दूसरे controller ने lock किया हुआ है: { $locked }। lock हटने पर वहाँ के बदलाव लागू होंगे।
 presets-deleted = “{ $name }” हटाया गया।
 presets-host-note = यह इस कंप्यूटर के अपने Entity भी सहेजता है, और recall करने पर उन्हें फिर से शुरू करता है।
 presets-host-endpoints = इस कंप्यूटर पर { $count }

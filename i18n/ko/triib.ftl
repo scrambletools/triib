@@ -767,6 +767,7 @@ presets-saved = “{ $name }”을(를) 저장했습니다(엔티티 { $count }�
 presets-nothing-differs = “{ $name }”과(와) 다른 점이 없습니다.
 presets-recalling = “{ $name }” 리콜 중: 변경 { $count }건.
 presets-missing = { $report } 없거나 읽지 않은 엔티티: { $missing }.
+presets-locked = 다른 컨트롤러가 잠근 엔티티: { $locked }. 잠금이 해제되면 변경 사항이 적용됩니다.
 presets-deleted = “{ $name }”을(를) 삭제했습니다.
 presets-host-note = 이 컴퓨터 자체의 엔티티도 저장하며, 리콜하면 다시 시작합니다.
 presets-host-endpoints = 이 컴퓨터에 { $count }개

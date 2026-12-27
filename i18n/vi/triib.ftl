@@ -767,6 +767,7 @@ presets-saved = Đã lưu “{ $name }” với { $count } thực thể.
 presets-nothing-differs = Không có gì khác với “{ $name }”.
 presets-recalling = Đang gọi lại “{ $name }”: { $count } thay đổi.
 presets-missing = { $report } Không có ở đây hoặc chưa đọc: { $missing }.
+presets-locked = Đang bị bộ điều khiển khác khóa: { $locked }. Các thay đổi ở đó sẽ áp dụng khi khóa được gỡ.
 presets-deleted = Đã xóa “{ $name }”.
 presets-host-note = Preset cũng lưu các thực thể của chính máy tính này, và khởi động lại chúng khi gọi lại.
 presets-host-endpoints = { $count } trên máy tính này

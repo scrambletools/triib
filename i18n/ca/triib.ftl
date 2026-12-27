@@ -947,6 +947,7 @@ presets-recalling = { $count ->
    *[other] S’està recuperant «{ $name }»: { $count } canvis.
 }
 presets-missing = { $report } Entitats absents o no llegides: { $missing }.
+presets-locked = Bloquejat per un altre controlador: { $locked }. Els canvis s’hi aplicaran quan s’alliberi el bloqueig.
 presets-deleted = S’ha suprimit «{ $name }».
 presets-host-note = També desa les entitats pròpies d’aquest ordinador, i les torna a iniciar en recuperar-lo.
 presets-host-endpoints = { $count } en aquest ordinador

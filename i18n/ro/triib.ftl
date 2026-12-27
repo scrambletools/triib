@@ -971,6 +971,7 @@ presets-recalling = { $count ->
    *[other] Se încarcă „{ $name }”: { $count } de modificări.
 }
 presets-missing = { $report } Entități absente sau necitite: { $missing }.
+presets-locked = Blocare de către alt controler: { $locked }. Modificările se vor aplica acolo după eliberarea blocării.
 presets-deleted = S-a șters „{ $name }”.
 presets-host-note = Păstrează și entitățile proprii ale acestui computer și le pornește din nou la încărcare.
 presets-host-endpoints = { $count } pe acest computer

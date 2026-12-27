@@ -1040,6 +1040,7 @@ presets-recalling = { $count ->
    *[other] جارٍ استدعاء «{ $name }»: { $count } تغيير.
 }
 presets-missing = { $report } غير موجودة أو لم تُقرأ: { $missing }.
+presets-locked = مقفلة من وحدة تحكم أخرى: { $locked }. سيُطبَّق ما يغيّره الإعداد المسبق فيها عند تحرير القفل.
 presets-deleted = حُذف «{ $name }».
 presets-host-note = ويحفظ أيضًا كيانات هذا الحاسوب الخاصة، ويشغّلها من جديد عند الاستدعاء.
 presets-host-endpoints = { $count } على هذا الحاسوب

@@ -899,6 +899,7 @@ presets-recalling = { $count ->
    *[other] Ανάκληση της «{ $name }»: { $count } αλλαγές.
 }
 presets-missing = { $report } Δεν υπάρχουν εδώ ή δεν έχουν διαβαστεί: { $missing }.
+presets-locked = Κλειδωμένα από άλλον ελεγκτή: { $locked }. Οι αλλαγές εκεί θα εφαρμοστούν μόλις αρθεί το κλείδωμα.
 presets-deleted = Διαγράφηκε η «{ $name }».
 presets-host-note = Κρατά επίσης τις οντότητες αυτού του υπολογιστή και τις ξεκινά ξανά κατά την ανάκληση.
 presets-host-endpoints = { $count } σε αυτόν τον υπολογιστή

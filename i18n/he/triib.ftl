@@ -923,6 +923,7 @@ presets-recalling = { $count ->
    *[other] טוען את "{ $name }": { $count } שינויים.
 }
 presets-missing = { $report } לא נמצאות כאן או לא נקראו: { $missing }.
+presets-locked = נעול על ידי בקר אחר: { $locked }. השינויים שם יחולו לאחר שחרור הנעילה.
 presets-deleted = "{ $name }" נמחק.
 presets-host-note = הוא שומר גם את הישויות של המחשב הזה, ומפעיל אותן מחדש בטעינה.
 presets-host-endpoints = { $count } במחשב הזה
