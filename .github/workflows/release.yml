@@ -155,7 +155,7 @@ jobs:
         run: |
           version=$(cat ffmpeg-source/RELEASE)
           git -C ffmpeg-source archive --format=tar.gz --prefix="ffmpeg-$version/" -o "$PWD/dist/ffmpeg-$version.tar.gz" HEAD
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/*
@@ -212,7 +212,7 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target\release\triib.exe, target\release\triib-cli.exe dist\
       - if: env.SIGNING == 'true'
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -269,7 +269,7 @@ jobs:
             Write-Host "$($file.Name): $($signature.Status) $($signature.SignerCertificate.Subject)"
             if ($signature.Status -ne 'Valid') { throw "$($file.Name) is not signed" }
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
           path: packages/*
@@ -381,7 +381,7 @@ jobs:
         run: |
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
           rm -f "$RUNNER_TEMP/notary.p8"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.arch }}
           path: dist/*.pkg
@@ -418,12 +418,12 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: linux-${{ matrix.arch }}
           path: packages
       - if: matrix.arch == 'riscv64'
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
         with:
           platforms: riscv64
       - name: Install, upgrade, run and remove
@@ -454,7 +454,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TRIIB_TEST_SHOTS: shots
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shots-linux-${{ matrix.arch }}-${{ strategy.job-index }}
           path: shots/
@@ -494,7 +494,7 @@ jobs:
         env:
           TRIIB_TEST_SHOTS: shots
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shots-arch
           path: shots/
@@ -517,7 +517,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: windows-${{ matrix.arch }}
           path: packages
@@ -541,7 +541,7 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: windows-x64
           path: packages
@@ -572,7 +572,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: macos-${{ matrix.arch }}
           path: packages
@@ -601,7 +601,7 @@ jobs:
           mkdir -p aur
           sed "s/^sha256sums=('SKIP'/sha256sums=('$sum'/" packaging/arch/triib/PKGBUILD >aur/PKGBUILD
           cp packaging/arch/triib/triib.install aur/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aur
           path: aur/*
@@ -623,7 +623,7 @@ jobs:
           repository: scrambletools/scramble-ui
           ref: ${{ steps.scramble-ui.outputs.rev }}
           path: scramble-ui
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - name: Collect files
