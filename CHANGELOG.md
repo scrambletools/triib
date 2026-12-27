@@ -3,7 +3,12 @@
 All notable changes to triib. Versions follow
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.8.0] - 2026-12-27
+
+The preview shows raw video too, and follows a talker that restarts.
+The Connections view can show only video streams, and recalling a
+preset no longer waits 20 seconds for this computer's entities. The
+Linux packages carry avb-endpointd 0.8.0.
 
 ### Added
 
