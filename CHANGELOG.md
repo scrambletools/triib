@@ -11,6 +11,8 @@ All notable changes to triib. Versions follow
   entities no longer takes 20 seconds while another controller reads
   them. What the other controller asked could leave an entity shown as
   still being read (atdecc 0.6.1).
+- The Linux packages carry gptpd 0.2.5, which no longer takes a whole
+  CPU when a network interface it runs on is set down.
 
 ## [1.8.0] - 2026-12-27
 
