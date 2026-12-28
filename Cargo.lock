@@ -294,9 +294,9 @@ dependencies = [
 
 [[package]]
 name = "atdecc"
-version = "0.6.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ff3999004b46140573593250442a4175d2d3dfba72e62e5ea901eef9457fa68"
+checksum = "59476763a4eac8056649be75650629a6267ec7388486ba87e02c923a2e4f0719"
 dependencies = [
  "avb-mrp",
  "avb-net",

@@ -13,7 +13,7 @@ repository = "https://github.com/scrambletools/triib"
 # The AVB crates, shared with other apps, from crates.io. A git-ignored
 # .cargo/avb-local.toml can point them at a local checkout while changing
 # both (see the README).
-atdecc = { version = "0.6.0", default-features = false }
+atdecc = { version = "0.6.1", default-features = false }
 avb-mrp = { version = "0.2.0", default-features = false }
 avb-net = { version = "0.1.7", default-features = false }
 avb-stream = "0.8.0"

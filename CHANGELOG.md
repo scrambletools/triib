@@ -3,6 +3,15 @@
 All notable changes to triib. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+
+- Recalling a preset that changes the streams of this computer's
+  entities no longer takes 20 seconds while another controller reads
+  them. What the other controller asked could leave an entity shown as
+  still being read (atdecc 0.6.1).
+
 ## [1.8.0] - 2026-12-27
 
 The preview shows raw video too, and follows a talker that restarts.
