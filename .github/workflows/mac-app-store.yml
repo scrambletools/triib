@@ -1,15 +1,6 @@
 name: Mac App Store
 
-# Prepares each release for the Mac App Store as it is published, beside
-# the packages it has for macOS (docs/RELEASING.md, "Updates on the App
-# Store"): built, signed for the store, uploaded, and made a version in
-# App Store Connect. The owner submits that version to App Review, and
-# releases it once approved, in App Store Connect; nothing here does
-# either. Off until the repository variable MAC_APP_STORE is "true".
-#
-# By hand it can stop earlier: "check" builds and signs, and has Apple
-# validate the package where the signing is set up; "upload" also uploads
-# it, as for the first version, which is made in App Store Connect.
+# Off until the variable MAC_APP_STORE is "true"; see docs/RELEASING.md, "Updates on the App Store".
 on:
   release:
     types: [published]
@@ -66,8 +57,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-directories: target/app-store
-      # A keychain of its own for this run, with the two identities, and
-      # beside it the profile and the key altool looks for.
       - if: env.SIGNING == 'true'
         name: Signing
         env:
@@ -120,6 +109,8 @@ jobs:
           fi
           xcrun altool --help >altool.txt 2>&1 || true
           grep -q -- --upload-app altool.txt
+      - name: Check for private Apple APIs
+        run: packaging/tests/macos/private-apis.sh dist/triib.app
       - if: env.SIGNING == 'true'
         name: Have Apple validate it
         run: |
@@ -146,8 +137,6 @@ jobs:
           name: mac-app-store
           path: dist/*.pkg
 
-  # Apart from the upload, so that it can be run again alone, as when App
-  # Store Connect takes long over the build.
   prepare:
     needs: upload
     if: github.event_name == 'release' || inputs.until == 'prepare'
