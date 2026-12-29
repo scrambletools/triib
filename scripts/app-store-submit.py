@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Sends an uploaded build of triib to App Review as an update.
+"""Sends an uploaded build of a Mac app to App Review as an update.
 
-    app-store-submit.py submit --version X.Y.Z --build BUILD [--notes FILE]
+    app-store-submit.py submit --bundle-id ID --version X.Y.Z --build BUILD
+                        [--notes FILE]
     app-store-submit.py whats-new --version X.Y.Z [--notes FILE]
 
 submit waits for App Store Connect to process the build, makes the
@@ -33,7 +34,6 @@ import urllib.request
 
 API = os.environ.get("ASC_API", "https://api.appstoreconnect.apple.com")
 POLL = float(os.environ.get("ASC_POLL", "30"))
-BUNDLE = "run.triib"
 PLATFORM = "MAC_OS"
 # A version in one of these can still be changed.
 EDITABLE = {
@@ -175,11 +175,11 @@ def withdraw(app, version):
 
 
 def submit(arguments, text):
-    apps = call("GET", "apps", **{"filter[bundleId]": BUNDLE})
+    apps = call("GET", "apps", **{"filter[bundleId]": arguments.bundle_id})
     # The filter also matches ids that only begin with it.
-    apps = [app for app in apps if app["attributes"]["bundleId"] == BUNDLE]
+    apps = [app for app in apps if app["attributes"]["bundleId"] == arguments.bundle_id]
     if not apps:
-        sys.exit(f"There is no app {BUNDLE} in App Store Connect.")
+        sys.exit(f"There is no app {arguments.bundle_id} in App Store Connect.")
     app = apps[0]["id"]
     versions = call(
         "GET", f"apps/{app}/appStoreVersions", **{"filter[platform]": PLATFORM, "limit": 50}
@@ -272,7 +272,7 @@ def submit(arguments, text):
             "attributes": {"submitted": True},
         },
     )
-    print(f"triib {arguments.version} ({arguments.build}) waits for App Review.")
+    print(f"{arguments.bundle_id} {arguments.version} ({arguments.build}) waits for App Review.")
 
 
 def main():
@@ -284,6 +284,7 @@ def main():
         command.add_argument("--notes", default="packaging/macos/whats-new.txt")
         if name == "submit":
             command.add_argument("--build", required=True)
+            command.add_argument("--bundle-id", required=True)
     arguments = parser.parse_args()
     with open(arguments.notes, encoding="utf-8") as file:
         text = whats_new(file.read(), arguments.version)

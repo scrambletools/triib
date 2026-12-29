@@ -158,7 +158,8 @@ jobs:
         run: |
           trap 'rm -f "$ASC_KEY_FILE"' EXIT
           (umask 077 && printf '%s' "$API_KEY" | base64 --decode >"$ASC_KEY_FILE")
-          scripts/app-store-submit.py submit --version "$VERSION" --build "$BUILD"
+          scripts/app-store-submit.py submit --bundle-id run.triib \
+            --version "$VERSION" --build "$BUILD"
         env:
           API_KEY: ${{ secrets.APP_STORE_API_KEY }}
           ASC_KEY_FILE: ${{ runner.temp }}/asc.p8

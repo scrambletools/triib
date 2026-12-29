@@ -312,6 +312,12 @@ It runs in the environment `release` too, takes `APPLE_API_ISSUER` from
 | `APP_STORE_PROFILE` | secret | The Mac App Store Connect provisioning profile of `run.triib`, in base64 |
 | `APP_STORE_API_KEY` | secret | The API key's .p8 file in base64 |
 
+The two certificates, their password and the API key belong to the team,
+so its other Mac apps can use the same ones, kept as secrets and
+variables of the GitHub organization. The profile is triib's own, and so
+is `MAC_APP_STORE`. `scripts/app-store-submit.py` takes the app's bundle
+ID, version and notes, and works for any of them.
+
 The certificates and the profile last a year; a renewed certificate needs
 a new profile.
 
