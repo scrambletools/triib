@@ -6,12 +6,14 @@
     app-store-submit.py whats-new --version X.Y.Z [--notes FILE]
 
 submit waits for App Store Connect to process the build, makes the
-version (or renames the one being prepared), writes its What's New,
-and submits it, to go out once approved. Everything else,
-such as the description and screenshots, carries over from the version
-before, so the first version has to be submitted by hand; without one on
+version (or renames the one being prepared), writes its What's New, and
+submits it to App Review. An approved version does not go out: it waits
+until a person releases it in App Store Connect, and nothing here can.
+Everything else, such as the description and screenshots, carries over
+from the version before, so the first version has to be submitted by hand; without one on
 the App Store this stops. A version still waiting for review is taken
-back and replaced; one in review is left, and this stops.
+back and replaced; one in review, or approved and waiting to be
+released, is left, and this stops.
 
 What's New is the text in packaging/macos/whats-new.txt below its first
 line, which names the version it is for; for any other version it is
@@ -196,7 +198,7 @@ def submit(arguments, text):
             sys.exit(f"{name} is {state(version)}: run this again once that is over.")
 
     build = processed(app, arguments.version, arguments.build)
-    attributes = {"versionString": arguments.version, "releaseType": "AFTER_APPROVAL"}
+    attributes = {"versionString": arguments.version, "releaseType": "MANUAL"}
     if pending:
         identifier = pending[0]["id"]
         if state(pending[0]) == "WAITING_FOR_REVIEW":
@@ -231,6 +233,12 @@ def submit(arguments, text):
         f"appStoreVersions/{identifier}/relationships/build",
         {"type": "builds", "id": build},
     )
+
+    # Going out is a person's decision, so one that would do so by itself
+    # is not submitted.
+    version = call("GET", f"appStoreVersions/{identifier}")
+    if version["attributes"].get("releaseType") != "MANUAL":
+        sys.exit("The version is not set to wait for its release by hand: not submitted.")
 
     # One left open by an earlier try is used again.
     waiting = call(
@@ -272,7 +280,8 @@ def submit(arguments, text):
             "attributes": {"submitted": True},
         },
     )
-    print(f"{arguments.bundle_id} {arguments.version} ({arguments.build}) waits for App Review.")
+    print(f"{arguments.bundle_id} {arguments.version} ({arguments.build}) is submitted to App Review.")
+    print("Once approved, it waits to be released in App Store Connect.")
 
 
 def main():

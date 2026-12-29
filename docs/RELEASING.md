@@ -280,7 +280,11 @@ pixels it takes.
 Publishing a release sends it to the App Store too: the Mac App Store
 workflow (`mac-app-store.yml`) builds that edition from the tag, signs
 it for the store, has Apple validate it, uploads it, and submits it to
-App Review with `scripts/app-store-submit.py`, to go out once approved.
+App Review with `scripts/app-store-submit.py`.
+**An approved version does not go out by itself.** It waits in App Store
+Connect as "Pending Developer Release" until the owner presses Release
+This Version there. Publishing the release on GitHub is not that
+approval, and no script or workflow may give it.
 The packages for macOS on GitHub and triib.run stay as they are, and do
 not wait for Apple. Until the variable `MAC_APP_STORE` is `true` a
 release sends nothing.
@@ -293,8 +297,10 @@ release sends nothing.
 - The description, screenshots and answers carry over from the version
   before. So the first version is submitted in App Store Connect, its
   build uploaded by running the workflow by hand with `upload`.
+- For the first version, choose "Manually release this version" too.
 - A version still waiting for review is taken back and replaced. While
-  one is in review, the workflow stops: run its failed job again later.
+  one is in review, or approved and not yet released, the workflow
+  stops: run its failed job again later.
 - Run by hand with `check`, it builds and signs, and has Apple validate
   the package, without uploading it.
 

@@ -3,7 +3,8 @@ name: Mac App Store
 # Sends each release to the Mac App Store as it is published, beside the
 # packages it has for macOS (docs/RELEASING.md, "Updates on the App
 # Store"): built, signed for the store, uploaded, and submitted to App
-# Review, to go out once approved. Off until the repository variable
+# Review. Once approved it waits for a person to release it in App Store
+# Connect; nothing here does. Off until the repository variable
 # MAC_APP_STORE is "true".
 #
 # By hand it can stop earlier: "check" builds and signs, and has Apple
