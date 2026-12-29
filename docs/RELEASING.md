@@ -15,7 +15,7 @@ Everything a release ships is built from this repository:
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
 | `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
 | `scripts/store-submit.py` | Submits the MSIs to the Microsoft Store |
-| `.github/workflows/windows-stores.yml` | Runs both when a release is published, as [winget and the Microsoft Store](#winget-and-the-microsoft-store) says |
+| `.github/workflows/windows-stores.yml` | Prepares both when a release is published and submits them once approved, as [winget and the Microsoft Store](#winget-and-the-microsoft-store) says |
 | `packaging/macos/` | triib.app and its installer package, made by `bundle.sh --pkg` around `distribution.xml`, signed and notarized as [macOS signing](#macos-signing) says, with the capture access helper |
 | `.github/workflows/release.yml` | Builds all of them for a tag and drafts the GitHub release once the installer tests pass |
 | `packaging/tests/` | The installer tests: each package installed, upgraded, run and removed in a clean system, as [Installer tests](#installer-tests) says |
@@ -171,10 +171,11 @@ A release with the updater can only update to a later one. Anyone on
    can keep serving that copy though the release's deploy reports success
    (actions/deploy-pages#383). Run `gh workflow run site.yml --ref main`
    again, which replaces it.
-   Publishing also submits the MSIs to winget and the Microsoft Store.
-   Check that the Windows stores workflow's jobs passed without a
-   warning; one published with a workflow's own token needs
-   `gh workflow run windows-stores.yml -f version=X.Y.Z -f check=false`.
+   Publishing also prepares the MSIs for winget and the Microsoft Store
+   in the Windows stores workflow, which waits for the owner to approve
+   the version before it submits them. For a release published with a
+   workflow's own token, start it with
+   `gh workflow run windows-stores.yml -f version=X.Y.Z`.
 5. AUR: in a clone of `ssh://aur@aur.archlinux.org/triib.git`, replace
    `PKGBUILD` with the one from the release and copy
    `packaging/arch/triib/triib.install`, run
@@ -243,20 +244,29 @@ change with it.
 ## winget and the Microsoft Store
 
 Publishing a release runs `.github/workflows/windows-stores.yml`, which
-submits its x64 and ARM64 MSIs to both, by their URLs in the release.
-Prereleases are left out. Until each is set up, its job submits nothing
-and ends with a warning. Run by hand it checks a published version
-without submitting, or submits it when "Check only" is off:
+prepares its x64 and ARM64 MSIs for both, by their URLs in the release:
+it writes and checks winget's manifests and reads the Store's listing.
+Nothing goes out without the owner's approval of that version. The jobs
+that submit run in the environment `stores`, whose required reviewer is
+the owner: GitHub sends them a request, and Review deployments on the
+run's page approves or rejects it. A request not answered within 30 days
+fails. While the environment requires no reviewer, those jobs are
+skipped with a warning. Prereleases are left out. To run it by hand, for
+one store or both:
 
     gh workflow run windows-stores.yml -f version=X.Y.Z -f only=winget
-    gh workflow run windows-stores.yml -f version=X.Y.Z -f only=store -f check=false
+
+Setting up the approval, once: in the repository's Settings,
+Environments, make `stores`, turn on Required reviewers with the owner
+as the reviewer, and leave Prevent self-review off, as the owner is also
+who publishes the release.
 
 **winget.** The package is `ScrambleTools.triib`. The workflow fills in
 the manifests in `packaging/windows/winget/`, and Microsoft's
 wingetcreate opens a pull request with them in microsoft/winget-pkgs,
 where Microsoft's checks and moderators take it from there. The first
 version goes the same way as later ones. It needs the secret
-`WINGET_TOKEN` in the environment `release`: a classic personal access
+`WINGET_TOKEN` in the environment `stores`: a classic personal access
 token with only the `public_repo` scope, as wingetcreate takes no
 fine-grained one. The pull requests come from that token's account, which
 has to accept Microsoft's contributor agreement on the first. When a
@@ -284,10 +294,11 @@ Setting it up, once:
 3. In Partner Center, under Account settings, Users, add the Entra
    application of `AZURE_CLIENT_ID` with the Manager role. The workflow
    signs in as it does for [signing](#windows-code-signing), so no secret
-   is needed.
+   is needed, but the application needs a second federated credential like
+   the one there, whose subject ends in `:environment:stores`.
 4. Once the first submission is live, set the repository variables
    `MSSTORE_PRODUCT_ID`, the app's Partner Center ID, and
-   `MSSTORE_SELLER_ID`, from Account settings, and try the check above.
+   `MSSTORE_SELLER_ID`, from Account settings, and run the workflow by hand.
 
 Only one submission can be in certification at a time. When a release
 comes before the last one is through, the job fails and says so; run it

@@ -1,52 +1,176 @@
 name: Try winget manifests
+run-name: Windows stores, v1.8.0
+
+# Prepares a published release's MSIs for winget and the Microsoft Store
+# and, once the owner approves that version, submits them. The approval is
+# the review that the environment "stores" requires: GitHub asks for it
+# and holds the submitting jobs until then. While the environment does
+# not require one, nothing is submitted.
+#
+# Each store needs setting up once, as docs/RELEASING.md says under
+# "winget and the Microsoft Store". By hand it does the same for a
+# release already published, such as after a submission failed.
 on:
   push:
     branches: [try-winget]
+
 permissions:
   contents: read
+
+env:
+  VERSION: v1.8.0
+  # Where the Store finds the MSIs; the script fills in the braces.
+  MSSTORE_PACKAGE_URL: https://github.com/scrambletools/triib/releases/download/v{version}/triib-{version}-{arch}.msi
+
 jobs:
-  winget:
+  approval:
+    # GitHub makes an environment that doesn't exist as a job names it, with
+    # no reviewers, so a job in "stores" would then go ahead unasked.
+    name: Check that submitting needs approval
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      required: ${{ steps.check.outputs.required }}
+    steps:
+      - id: check
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/stores" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          if [ "$reviewers" -gt 0 ] 2>/dev/null; then
+            echo "required=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::Nothing will be submitted: the environment stores does not require a reviewer"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  winget-prepare:
+    if: ${{ !github.event.release.prerelease && inputs.only != 'store' }}
     runs-on: windows-2025
-    strategy:
-      fail-fast: false
-      matrix:
-        scope: [user, none]
-        rights: [elevated, basic]
     steps:
       - uses: actions/checkout@v5
+      - name: Manifests
+        shell: pwsh
+        run: |
+          $version = $env:VERSION -replace '^v', ''
+          gh release download "v$version" --pattern '*.msi' --dir packages
+          if ($LASTEXITCODE -ne 0) { throw "no MSIs in release v$version" }
+          $date = gh release view "v$version" --json publishedAt --jq '.publishedAt[:10]'
+          if ($LASTEXITCODE -ne 0) { throw "no date for release v$version" }
+          packaging\windows\winget.ps1 -Version $version -Packages packages -Out manifests -Date $date
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winget-manifests
+          path: manifests/
+
+  winget:
+    # wingetcreate, Microsoft's tool, opens the pull request in
+    # microsoft/winget-pkgs, which is public at once. It runs on Windows
+    # only, and reads the token from the environment, which keeps it out
+    # of the log.
+    name: Submit to winget
+    needs: [approval, winget-prepare]
+    if: ${{ needs.approval.outputs.required == 'true' }}
+    runs-on: windows-2025
+    environment: stores
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: winget-manifests
+          path: manifests
+      - name: Submit
+        shell: pwsh
+        run: |
+          $version = $env:VERSION -replace '^v', ''
+          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) { throw "the environment stores has no secret WINGET_TOKEN" }
+          $open = gh api -X GET search/issues --jq .total_count `
+            -f q="repo:microsoft/winget-pkgs is:pr is:open in:title ScrambleTools.triib $version"
+          if ($LASTEXITCODE -ne 0) { throw "could not look for an open pull request" }
+          if ([int] $open -gt 0) {
+            Write-Host "winget already has a pull request open for $version"
+            exit 0
+          }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          $signature = Get-AuthenticodeSignature wingetcreate.exe
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            throw "wingetcreate.exe is not signed by Microsoft"
+          }
+          .\wingetcreate.exe submit --no-open manifests
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate could not submit the manifests" }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+
+  store-prepare:
+    # Reads the listing's packages and shows what would be submitted. It
+    # signs in to Azure as the release workflow's Windows job does, with
+    # GitHub's OpenID Connect token as the environment "release".
+    if: ${{ !github.event.release.prerelease && inputs.only != 'winget' }}
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: check
+        run: |
+          if [ -z "$MSSTORE_PRODUCT_ID" ] || [ -z "$MSSTORE_SELLER_ID" ]; then
+            echo "::warning::Not for the Microsoft Store: the variables MSSTORE_PRODUCT_ID and MSSTORE_SELLER_ID are not set"
+            exit 0
+          fi
+          scripts/store-submit.py "${VERSION#v}" --dry-run
+          echo "ready=true" >>"$GITHUB_OUTPUT"
+        env:
+          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          MSSTORE_SELLER_ID: ${{ vars.MSSTORE_SELLER_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+
+  store:
+    # What is submitted goes on sale by itself once Microsoft certifies it.
+    name: Submit to the Microsoft Store
+    needs: [approval, store-prepare]
+    if: ${{ needs.approval.outputs.required == 'true' && needs.store-prepare.outputs.ready == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: stores
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: scripts/store-submit.py "${VERSION#v}"
+        env:
+          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          MSSTORE_SELLER_ID: ${{ vars.MSSTORE_SELLER_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+
+  upgrade:
+    runs-on: windows-2025
+    needs: winget-prepare
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: winget-manifests
+          path: m1.8.0
       - shell: pwsh
         run: |
-          foreach ($v in '1.7.0', '1.8.0') {
-            gh release download "v$v" --pattern '*.msi' --dir packages
-            packaging\windows\winget.ps1 -Version $v -Packages packages -Out "m$v" -Date 2026-12-28 | Out-Null
-            if ('${{ matrix.scope }}' -eq 'none') {
-              $f = "m$v\ScrambleTools.triib.installer.yaml"
-              (Get-Content $f) | Where-Object { $_ -ne 'Scope: user' } | Set-Content $f
-            }
-          }
+          gh release download v1.7.0 --pattern '*.msi' --dir packages
+          packaging\windows\winget.ps1 -Version 1.7.0 -Packages packages -Out m1.7.0 | Out-Null
           winget settings --enable LocalManifestFiles
-          @'
-          function Show {
-            foreach ($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
-              Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object DisplayName -eq triib | ForEach-Object { "$($_.PSPath) $($_.DisplayVersion)" }
-            }
+          foreach ($v in '1.7.0', '1.8.0') {
+            winget install --manifest "m$v" --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+            if ($LASTEXITCODE -ne 0) { throw "failed $v" }
+            Get-ItemProperty 'HK*:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -eq triib | ForEach-Object { "RESULT $($_.DisplayVersion)" }
+            & "$env:LOCALAPPDATA\Programs\triib\triib-cli.exe" --version
           }
-          $w = @('--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
-          whoami /groups | Select-String 'Mandatory Label'
-          winget install --manifest m1.7.0 @w
-          "RESULT installed: $LASTEXITCODE"; Show
-          winget upgrade --manifest m1.8.0 @w
-          "RESULT upgraded: $LASTEXITCODE"; Show
-          & "$env:LOCALAPPDATA\Programs\triib\triib-cli.exe" --version
-          "DONE"
-          '@ | Set-Content try.ps1
-          if ('${{ matrix.rights }}' -eq 'basic') {
-            "pwsh -NoProfile -File $PWD\try.ps1 > $PWD\out.txt 2>&1" | Set-Content try.cmd
-            "cd /d $PWD`r`n" + (Get-Content -Raw try.cmd) | Set-Content try.cmd
-            runas /trustlevel:0x20000 "cmd /c $PWD\try.cmd"
-            foreach ($i in 1..40) { Start-Sleep 3; if ((Test-Path out.txt) -and (Select-String -Quiet DONE out.txt)) { break } }
-            Get-Content out.txt
-          } else { .\try.ps1 }
-          exit 0
         env:
           GH_TOKEN: ${{ github.token }}

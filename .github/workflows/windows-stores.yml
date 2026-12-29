@@ -1,12 +1,15 @@
 name: Windows stores
+run-name: Windows stores, ${{ inputs.version || github.event.release.tag_name }}
 
-# Submits a published release's MSIs to winget and the Microsoft Store,
-# whose copies then come from the release's own files. Each needs setting
-# up once, as docs/RELEASING.md says under "winget and the Microsoft
-# Store"; until then its job says so and submits nothing.
+# Prepares a published release's MSIs for winget and the Microsoft Store
+# and, once the owner approves that version, submits them. The approval is
+# the review that the environment "stores" requires: GitHub asks for it
+# and holds the submitting jobs until then. While the environment does
+# not require one, nothing is submitted.
 #
-# By hand it does the same for a release already published, such as after
-# a submission failed. "Check only" submits nothing.
+# Each store needs setting up once, as docs/RELEASING.md says under
+# "winget and the Microsoft Store". By hand it does the same for a
+# release already published, such as after a submission failed.
 on:
   release:
     types: [published]
@@ -20,36 +23,52 @@ on:
         type: choice
         options: [both, winget, store]
         default: both
-      check:
-        description: Check only
-        type: boolean
-        default: true
 
 permissions:
   contents: read
 
 env:
   VERSION: ${{ inputs.version || github.event.release.tag_name }}
+  # Where the Store finds the MSIs; the script fills in the braces.
+  MSSTORE_PACKAGE_URL: https://github.com/scrambletools/triib/releases/download/v{version}/triib-{version}-{arch}.msi
 
 jobs:
-  winget:
-    # wingetcreate, Microsoft's tool that opens the pull request in
-    # microsoft/winget-pkgs, runs on Windows only.
+  approval:
+    # GitHub makes an environment that doesn't exist as a job names it, with
+    # no reviewers, so a job in "stores" would then go ahead unasked.
+    name: Check that submitting needs approval
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      required: ${{ steps.check.outputs.required }}
+    steps:
+      - id: check
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/stores" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          if [ "$reviewers" -gt 0 ] 2>/dev/null; then
+            echo "required=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::Nothing will be submitted: the environment stores does not require a reviewer"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  winget-prepare:
     if: ${{ !github.event.release.prerelease && inputs.only != 'store' }}
     runs-on: windows-2025
-    environment: release
-    defaults:
-      run:
-        shell: pwsh
     steps:
       - uses: actions/checkout@v5
       - name: Manifests
+        shell: pwsh
         run: |
           $version = $env:VERSION -replace '^v', ''
-          "VERSION=$version" >>$env:GITHUB_ENV
           gh release download "v$version" --pattern '*.msi' --dir packages
           if ($LASTEXITCODE -ne 0) { throw "no MSIs in release v$version" }
           $date = gh release view "v$version" --json publishedAt --jq '.publishedAt[:10]'
+          if ($LASTEXITCODE -ne 0) { throw "no date for release v$version" }
           packaging\windows\winget.ps1 -Version $version -Packages packages -Out manifests -Date $date
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,20 +76,32 @@ jobs:
         with:
           name: winget-manifests
           path: manifests/
-      # wingetcreate reads the token from the environment, which keeps it
-      # out of the log.
+
+  winget:
+    # wingetcreate, Microsoft's tool, opens the pull request in
+    # microsoft/winget-pkgs, which is public at once. It runs on Windows
+    # only, and reads the token from the environment, which keeps it out
+    # of the log.
+    name: Submit to winget
+    needs: [approval, winget-prepare]
+    if: ${{ needs.approval.outputs.required == 'true' }}
+    runs-on: windows-2025
+    environment: stores
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: winget-manifests
+          path: manifests
       - name: Submit
-        if: ${{ !inputs.check }}
+        shell: pwsh
         run: |
-          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) {
-            Write-Host "::warning::Not submitted to winget: the environment release has no secret WINGET_TOKEN"
-            exit 0
-          }
+          $version = $env:VERSION -replace '^v', ''
+          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) { throw "the environment stores has no secret WINGET_TOKEN" }
           $open = gh api -X GET search/issues --jq .total_count `
-            -f q="repo:microsoft/winget-pkgs is:pr is:open in:title ScrambleTools.triib $env:VERSION"
+            -f q="repo:microsoft/winget-pkgs is:pr is:open in:title ScrambleTools.triib $version"
           if ($LASTEXITCODE -ne 0) { throw "could not look for an open pull request" }
           if ([int] $open -gt 0) {
-            Write-Host "winget already has a pull request open for $env:VERSION"
+            Write-Host "winget already has a pull request open for $version"
             exit 0
           }
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
@@ -84,8 +115,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
-  store:
-    # Signs in to Azure as the release workflow's Windows job does, with
+  store-prepare:
+    # Reads the listing's packages and shows what would be submitted. It
+    # signs in to Azure as the release workflow's Windows job does, with
     # GitHub's OpenID Connect token as the environment "release".
     if: ${{ !github.event.release.prerelease && inputs.only != 'winget' }}
     runs-on: ubuntu-24.04
@@ -93,19 +125,39 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
     steps:
       - uses: actions/checkout@v5
-      - name: Submit
+      - id: check
         run: |
           if [ -z "$MSSTORE_PRODUCT_ID" ] || [ -z "$MSSTORE_SELLER_ID" ]; then
-            echo "::warning::Not submitted to the Microsoft Store: the variables MSSTORE_PRODUCT_ID and MSSTORE_SELLER_ID are not set"
+            echo "::warning::Not for the Microsoft Store: the variables MSSTORE_PRODUCT_ID and MSSTORE_SELLER_ID are not set"
             exit 0
           fi
-          scripts/store-submit.py "${VERSION#v}" $CHECK
+          scripts/store-submit.py "${VERSION#v}" --dry-run
+          echo "ready=true" >>"$GITHUB_OUTPUT"
         env:
-          CHECK: ${{ inputs.check && '--dry-run' || '' }}
           MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
-          MSSTORE_PACKAGE_URL: https://github.com/scrambletools/triib/releases/download/v{version}/triib-{version}-{arch}.msi
+          MSSTORE_SELLER_ID: ${{ vars.MSSTORE_SELLER_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+
+  store:
+    # What is submitted goes on sale by itself once Microsoft certifies it.
+    name: Submit to the Microsoft Store
+    needs: [approval, store-prepare]
+    if: ${{ needs.approval.outputs.required == 'true' && needs.store-prepare.outputs.ready == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: stores
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: scripts/store-submit.py "${VERSION#v}"
+        env:
+          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
           MSSTORE_SELLER_ID: ${{ vars.MSSTORE_SELLER_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}

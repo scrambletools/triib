@@ -4,7 +4,6 @@ PackageVersion: {VERSION}
 Platform:
 - Windows.Desktop
 InstallerType: wix
-Scope: user
 InstallModes:
 - interactive
 - silent

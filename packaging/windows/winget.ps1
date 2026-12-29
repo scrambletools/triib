@@ -5,6 +5,10 @@
 #
 # Packages holds triib-VERSION-x64.msi and triib-VERSION-arm64.msi, the
 # very files the release has.
+#
+# The templates name no Scope: Windows lists triib as machine-wide where an
+# elevated user installs it, though it goes in for that user alone, and
+# winget offers no upgrade whose Scope differs from the one listed.
 param(
     [Parameter(Mandatory)] [string] $Version,
     [Parameter(Mandatory)] [string] $Packages,
