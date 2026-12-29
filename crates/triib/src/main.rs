@@ -42,6 +42,8 @@ mod sandbox_macos;
 mod settings;
 mod settings_view;
 mod storage;
+#[cfg(test)]
+mod store_pictures;
 mod text;
 #[cfg(target_os = "macos")]
 mod title_bar_macos;

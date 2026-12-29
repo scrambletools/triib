@@ -13,8 +13,9 @@ pub const PRODUCTION: bool = option_env!("TRIIB_PRODUCTION").is_some();
 /// network through an Ethernet channel rather than the capture devices, so
 /// it has ATDECC but no gPTP, nor the Mac's own AVB entity, which hears
 /// nothing while the channel is open. Left out too are the video preview,
-/// which captures frames, listening, and triib's own updates.
-pub const APP_STORE: bool = cfg!(all(target_os = "macos", feature = "app-store"));
+/// which captures frames, listening, and triib's own updates. Built on
+/// another system it is only for drawing that edition's pictures.
+pub const APP_STORE: bool = cfg!(feature = "app-store");
 
 const APP_DIR: &str = if PRODUCTION { "triib" } else { "triib-dev" };
 

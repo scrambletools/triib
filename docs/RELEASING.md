@@ -271,6 +271,10 @@ Distribution), takes the provisioning profile of that kind for
 Installer Distribution identity in `TRIIB_INSTALLER_IDENTITY`. Each
 upload of a version needs a higher `TRIIB_BUILD`.
 
+`scripts/store-screenshots.sh` draws the App Store's screenshots, of a
+stage network made up for them (`store_pictures.rs`), at the 2880 by 1800
+pixels it takes.
+
 ## macOS signing
 
 Releases carry Scramble Tools' Developer ID signatures and are

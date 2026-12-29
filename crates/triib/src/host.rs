@@ -18,7 +18,7 @@ use avb_endpointd::config::{self, Config, Direction, EndpointConfig, StreamConfi
 use avb_endpointd::status::{self, DaemonStatus, EndpointStatus};
 
 /// Whether this system runs entities of its own.
-pub const SUPPORTED: bool = cfg!(target_os = "linux");
+pub const SUPPORTED: bool = cfg!(target_os = "linux") && !triib_store::paths::APP_STORE;
 /// A preset waits for this computer's endpoints, so the app hears what
 /// the daemon says every time it looks, changed or not, to keep its
 /// deadline.
