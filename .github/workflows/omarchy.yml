@@ -185,6 +185,7 @@ jobs:
           BASE: ${{ needs.recipe.outputs.base }}
           FORK: ${{ vars.OMARCHY_FORK }}
           FORK_KEY: ${{ secrets.OMARCHY_FORK_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$FORK" ]; then
             {
@@ -199,7 +200,7 @@ jobs:
           trap 'rm -f "$key"' EXIT
           (umask 077 && printf '%s\n' "$FORK_KEY" >"$key")
           # GitHub's host key, from its API over TLS.
-          curl -sSLf https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' >"$RUNNER_TEMP/known_hosts"
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' >"$RUNNER_TEMP/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
           fork=git@github.com:$FORK.git
           # A pull request may be open from the branch, so it is never
