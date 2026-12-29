@@ -25,9 +25,9 @@
 # opens it, on an Ethernet channel rather than the BPF devices, without
 # triib-cli and the video preview. TRIIB_PROFILE, its provisioning
 # profile, goes into the app, which then names the team as the profile
-# does and asks for the channel's entitlement; macOS ends an app that asks
-# for it without a profile, so one signed ad hoc runs but reaches no
-# network. TRIIB_BUILD numbers the build, which the App Store wants higher
+# does and asks for the entitlements of the channel and of the interfaces'
+# addresses; macOS ends an app that asks for them without a profile, so
+# one signed ad hoc runs but reaches no network. TRIIB_BUILD numbers the build, which the App Store wants higher
 # for each upload of a version; the version by default. Its package, from
 # --pkg, holds only the app.
 #
@@ -254,6 +254,8 @@ if $store; then
         buddy "Add :com.apple.application-identifier string $team.$id"
         buddy "Add :com.apple.developer.team-identifier string $team"
         buddy "Add :com.apple.developer.networking.custom-protocol bool true"
+        # Without it macOS 27 hides the addresses of the Mac's interfaces.
+        buddy "Add :com.apple.developer.networking.topology-observation bool true"
     fi
 fi
 codesign "${sign[@]}" --entitlements "$entitlements" "$app"

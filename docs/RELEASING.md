@@ -249,6 +249,10 @@ Store, one app for Apple Silicon and Intel. The `app-store` feature
   entitlement `com.apple.developer.networking.custom-protocol`, which
   the app ID has with the Custom Network Protocol capability, and which
   its provisioning profile then carries.
+- macOS 27 hides the addresses of the Mac's interfaces, which triib needs
+  as a controller, from an app without the entitlement
+  `com.apple.developer.networking.topology-observation`: the Network
+  Topology Observation capability, carried the same way.
 - While it is open, the channel takes AVB's control messages from macOS on
   that interface, so the Mac's own AVB entity answers no other
   controller; triib says so in the Entities view. The entity is not
@@ -257,9 +261,9 @@ Store, one app for Apple Silicon and Intel. The `app-store` feature
 - It has no video preview, no triib-cli, and no check for new versions,
   which the App Store brings.
 
-The App Store workflow builds it signed ad hoc, without the entitlement,
-as macOS ends an app that has it without a profile. That one finds no
-devices, and `packaging/tests/macos/test-app-store.sh` checks the rest.
+The App Store workflow builds it signed ad hoc, without those
+entitlements, as macOS ends an app that has them without a profile. That
+one finds no devices, and `packaging/tests/macos/test-app-store.sh` checks the rest.
 To try it on a network, or for the App Store, `bundle.sh` signs it with
 the identity in `TRIIB_SIGN_IDENTITY` (Apple Development, or Apple
 Distribution), takes the provisioning profile of that kind for
