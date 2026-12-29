@@ -12,6 +12,7 @@ Everything a release ships is built from this repository:
 | `scripts/dist-install.sh` | Installs a build of triib and triib-cli and the files above into a system layout; the Linux packages use it, with the avb repository's own `scripts/dist-install.sh` for avb-endpointd |
 | `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian and RPM packages, made with nfpm, which grant `avb-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
 | `packaging/arch/triib/` | AUR package, whose install script does the same |
+| `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | Prepares each release for Omarchy's package repository, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
 | `packaging/macos/` | triib.app and its installer package, made by `bundle.sh --pkg` around `distribution.xml`, signed and notarized as [macOS signing](#macos-signing) says, with the capture access helper |
 | `.github/workflows/release.yml` | Builds all of them for a tag and drafts the GitHub release once the installer tests pass |
@@ -173,6 +174,9 @@ A release with the updater can only update to a later one. Anyone on
    `packaging/arch/triib/triib.install`, run
    `makepkg --printsrcinfo >.SRCINFO`, build it once with `makepkg`,
    commit and push.
+6. Omarchy: once it is set up, publishing the release prepares it, and
+   you open the pull request from the link in the run's summary. See
+   [Omarchy](#omarchy).
 
 ## Installer tests
 
@@ -326,6 +330,52 @@ ID, version and notes, and works for any of them.
 
 The certificates and the profile last a year; a renewed certificate needs
 a new profile.
+
+## Omarchy
+
+Omarchy installs apps with pacman from its own package repository, whose
+recipes are in [omarchy-pkgs](https://github.com/omacom/omarchy-pkgs).
+An app gets in, and is updated, by a pull request there, which one of
+their maintainers has to approve for building and then merge. It does not
+come from the AUR: they take a recipe from there once at most. A merged
+version is on their `edge` channel within minutes, and on `rc` and
+`stable` when they next promote those.
+
+The Omarchy workflow (`omarchy.yml`) prepares that pull request for each
+release and stops:
+
+1. It takes the release's own `PKGBUILD` and `triib.install`, for x86_64
+   and ARM64, into a copy of omarchy-pkgs (`scripts/omarchy-recipe.py`).
+2. It runs their checks of a recipe, builds the package with their tools
+   on both architectures, triib's tests included, and installs, runs and
+   removes the x86_64 one as the installer tests do.
+3. It pushes the branch `triib-X.Y.Z` to our fork of omarchy-pkgs, and
+   the run's summary links the filled-in form of the pull request.
+
+**A person opens the pull request, which is the approval to publish that
+version.** The workflow has no credentials to open one, and never changes
+a branch it has pushed, as a pull request may be open from it.
+
+Omarchy's bot can also follow an app's releases and merge them by itself.
+The recipe turns that off (`"sync": false`), as every version would go
+out without that approval; besides, it would move only triib's version,
+not gptpd's and avb-endpointd's beside it. Should their maintainers turn
+it on, the workflow warns. It also warns, with the difference, when they
+changed the recipe since the version they have, as the next one would
+undo that.
+
+By hand, `gh workflow run omarchy.yml -f tag=vX.Y.Z` prepares any
+release, without a tag the latest. It needs:
+
+| Name | Kind | Holds |
+|---|---|---|
+| `OMARCHY_FORK` | variable | Our fork of omarchy-pkgs, as `owner/omarchy-pkgs`. Without it a release prepares nothing, and a run by hand leaves the commit as a patch in its artifacts |
+| `OMARCHY_FORK_KEY` | secret | The private half of an SSH key which that fork has as a deploy key with write access, and which opens nothing else |
+
+One fork and its key serve every app of ours, kept as a variable and a
+secret of the GitHub organization. Another app needs its own
+`packaging/omarchy/about.md`, which introduces it in its first pull
+request, and the names at the top of the workflow.
 
 ## macOS signing
 

@@ -1,0 +1,230 @@
+name: Omarchy
+
+# Prepares each release for Omarchy's package repository
+# (docs/RELEASING.md, "Omarchy"): puts the release's PKGBUILD into
+# omarchy-pkgs, checks it with their own tests, builds it with their own
+# tools, tries the package, and pushes a branch to our fork of theirs. It
+# stops there. The run's summary has the link to the filled-in pull
+# request, which a person opens: nothing here can.
+#
+# A release starts it once the variable OMARCHY_FORK names the fork. By
+# hand it runs without one too, and leaves the commit as a patch.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag, or the latest release if empty
+        type: string
+
+concurrency:
+  group: omarchy
+
+permissions:
+  contents: read
+
+# What another app would change, with its about.md and how its package is
+# tried in "Install, run and remove".
+env:
+  PACKAGE: triib
+  RECIPE_FILES: PKGBUILD triib.install
+  UPSTREAM: https://github.com/omacom/omarchy-pkgs.git
+
+jobs:
+  recipe:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.OMARCHY_FORK != '' && !github.event.release.prerelease)
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.recipe.outputs.version }}
+      kind: ${{ steps.recipe.outputs.kind }}
+      base: ${{ steps.recipe.outputs.base }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Put the release's recipe into omarchy-pkgs
+        id: recipe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          fetch() { # TAG DIR
+            mkdir -p "$2"
+            for file in $RECIPE_FILES SHA256SUMS; do
+              gh release download "$1" -R "$GITHUB_REPOSITORY" -p "$file" -D "$2"
+            done
+            (cd "$2" && sha256sum --check --ignore-missing SHA256SUMS >&2)
+          }
+          [ -n "$TAG" ] || TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fetch "$TAG" recipe
+          git clone -q --depth 1 "$UPSTREAM" pkgs
+          base=$(git -C pkgs rev-parse HEAD)
+          previous=()
+          has=$(scripts/omarchy-recipe.py current --package "$PACKAGE" --pkgs pkgs)
+          if [ -n "$has" ]; then
+            fetch "v$has" previous
+            previous=(--previous previous)
+          fi
+          kind=$(scripts/omarchy-recipe.py add --package "$PACKAGE" --recipe recipe --pkgs pkgs "${previous[@]}")
+          {
+            echo "version=${TAG#v}"
+            echo "kind=$kind"
+            echo "base=$base"
+          } >>"$GITHUB_OUTPUT"
+      # Their list of who makes which package, then the checks of theirs
+      # that read recipes. bin/release-owners never reads one as root.
+      - name: List its owner, and run Omarchy's checks
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+          KIND: ${{ steps.recipe.outputs.kind }}
+        run: |
+          case $KIND in
+          new) subject="Add $PACKAGE $VERSION" ;;
+          *) subject="$PACKAGE: update to $VERSION" ;;
+          esac
+          docker run --rm -v "$PWD/pkgs:/pkgs" -w /pkgs -e PACKAGE -e OWNER="$(id -u):$(id -g)" \
+            archlinux:base-devel bash -euc '
+              pacman -Syu --noconfirm --needed git jq python >/dev/null
+              chown nobody release release/owners.json
+              bin/release-owners "$PACKAGE"
+              chown "$OWNER" release release/owners.json'
+          git -C pkgs config user.name "$(git log -1 --format=%an)"
+          git -C pkgs config user.email "$(git log -1 --format=%ae)"
+          git -C pkgs add "pkgbuilds/$PACKAGE" release/owners.json
+          git -C pkgs commit -qm "$subject"
+          [ -z "$(git -C pkgs status --porcelain)" ]
+          git -C pkgs show --stat
+          docker run --rm -v "$PWD/pkgs:/pkgs:ro" -w /pkgs -e PACKAGE archlinux:base-devel bash -euc '
+            pacman -Syu --noconfirm --needed git jq python namcap >/dev/null
+            git config --global --add safe.directory "*"
+            bin/release-owners --check --base HEAD^1
+            for test in pinned-sources.sh pkgname-unique.sh pgp-keys-vendored.sh package-dir-modes.sh; do
+              tests/$test
+            done
+            python tests/recipe-hygiene.py
+            namcap -i "pkgbuilds/$PACKAGE/PKGBUILD" | tee /tmp/namcap
+            ! grep -q " E: " /tmp/namcap'
+          mkdir out
+          git -C pkgs format-patch -1 --stdout >"out/$PACKAGE-$VERSION.patch"
+          cp -r recipe out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: omarchy-recipe
+          path: out/
+
+  # As Omarchy builds a pull request, tests included, on a runner of each
+  # architecture.
+  build:
+    needs: recipe
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: omarchy-recipe
+          path: out
+      - name: Build it with Omarchy's tools
+        env:
+          ARCH: ${{ matrix.arch }}
+          BASE: ${{ needs.recipe.outputs.base }}
+          CONTAINER_ENGINE: docker
+        run: |
+          git init -q pkgs
+          cd pkgs
+          git fetch -q --depth 1 "$UPSTREAM" "$BASE"
+          git checkout -q FETCH_HEAD
+          git apply ../out/*.patch
+          # The image they build with, made here when they have none.
+          image="ghcr.io/omacom/omarchy-pkg-builder:$(bin/builder-image key --arch "$ARCH" --mirror edge)"
+          if docker pull --quiet "$image"; then
+            docker tag "$image" "omarchy-pkg-builder:latest-$ARCH-edge"
+            export OMARCHY_SKIP_BUILDER_IMAGE=1
+          fi
+          bin/build --mirror edge --arch "$ARCH" --package "$PACKAGE"
+          mkdir ../package
+          find build-output/edge/"$ARCH" -name "$PACKAGE-[0-9]*-$ARCH.pkg.tar.*" ! -name '*.sig' \
+            -exec cp {} ../package/ \;
+          ls -l ../package
+          [ "$(find ../package -type f | wc -l)" = 1 ]
+      # Arch has no container image for ARM.
+      - if: matrix.arch == 'x86_64'
+        name: Install, run and remove
+        run: packaging/tests/linux/run.sh archlinux:latest package/*.pkg.tar.*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: omarchy-${{ matrix.arch }}
+          path: package/
+          retention-days: 14
+
+  # Only a branch on our fork: Omarchy sees nothing until a person opens
+  # the pull request, which approves this version.
+  offer:
+    needs: [recipe, build]
+    environment: release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: omarchy-recipe
+          path: out
+      - name: Push the branch, and link the pull request to open
+        env:
+          VERSION: ${{ needs.recipe.outputs.version }}
+          KIND: ${{ needs.recipe.outputs.kind }}
+          BASE: ${{ needs.recipe.outputs.base }}
+          FORK: ${{ vars.OMARCHY_FORK }}
+          FORK_KEY: ${{ secrets.OMARCHY_FORK_KEY }}
+        run: |
+          if [ -z "$FORK" ]; then
+            {
+              echo "## $PACKAGE $VERSION is ready for Omarchy"
+              echo
+              echo "It passed Omarchy's checks and builds. The variable \`OMARCHY_FORK\` names no fork, so the commit is only in this run's \`omarchy-recipe\` artifact."
+            } >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch=$PACKAGE-$VERSION
+          key=$RUNNER_TEMP/omarchy-fork
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$FORK_KEY" >"$key")
+          # GitHub's host key, from its API over TLS.
+          curl -sSLf https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' >"$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          fork=git@github.com:$FORK.git
+          # A pull request may be open from the branch, so it is never
+          # replaced: that would change what was approved.
+          if [ -n "$(git ls-remote "$fork" "refs/heads/$branch")" ]; then
+            echo "::warning::$FORK has the branch $branch already, which is left as it is. To replace it, delete it there and run this again."
+          else
+            git clone -q "$UPSTREAM" pkgs
+            cd pkgs
+            git config user.name "$(git -C .. log -1 --format=%an)"
+            git config user.email "$(git -C .. log -1 --format=%ae)"
+            git checkout -qb "$branch" "$BASE"
+            git am -q ../out/*.patch
+            git push "$fork" "$branch"
+            cd ..
+          fi
+          new=()
+          [ "$KIND" != new ] || new=(--new)
+          link=$(scripts/omarchy-recipe.py link --package "$PACKAGE" --recipe out/recipe \
+            --about packaging/omarchy/about.md --head "${FORK%%/*}:${FORK#*/}:$branch" "${new[@]}" \
+            --tested "Tested: \`bin/build\` builds it for x86_64 and aarch64, running its tests, and the x86_64 package installs, runs and uninstalls in a fresh Arch container.")
+          {
+            echo "## $PACKAGE $VERSION is ready for Omarchy, and waits for you"
+            echo
+            echo "It passed Omarchy's checks and builds. Nothing has been sent to Omarchy."
+            echo
+            echo "**[Review and open the pull request]($link)**: opening it approves this version. Once Omarchy's maintainers merge it, it is public."
+          } >>"$GITHUB_STEP_SUMMARY"
