@@ -3355,7 +3355,8 @@ checksum = "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d"
 [[package]]
 name = "raw-ether"
 version = "0.2.3"
-source = "git+https://github.com/scrambletools/gptp?rev=106036bd718c4b287880a7a64a372a4db340c740#106036bd718c4b287880a7a64a372a4db340c740"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4eb115244859fdaf54007d21bb9247f83eaa87ffa634fd8da7341035789d6c2d"
 dependencies = [
  "block2 0.6.2",
  "libc",
