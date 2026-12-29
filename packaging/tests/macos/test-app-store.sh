@@ -48,7 +48,7 @@ quit_triib() {
 section "macOS $(sw_vers -productVersion), $(uname -m)"
 quit_triib
 sudo rm -rf "$app"
-pkgutil --payload-files "$package" | grep -v '^\./Applications\|^\.$\|^\./triib.app' &&
+pkgutil --payload-files "$package" | grep -vE '^\.($|/triib\.app|/Applications)' &&
     fail "the package holds more than the app"
 sudo installer -pkg "$package" -target /
 [ -d "$app" ] || fail "$app is missing"
