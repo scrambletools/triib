@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Submits a release's MSIs to the Microsoft Store as an update of triib.
+"""Submits a release's MSIs to the Microsoft Store as an update.
 
     scripts/store-submit.py VERSION [--dry-run]
 
@@ -9,8 +9,9 @@ Each package of the current draft keeps its languages and installer
 parameters, as set in Partner Center, and gets this version's URL. The
 app's first submission has to be made in Partner Center.
 
-Reads MSSTORE_PRODUCT_ID, MSSTORE_SELLER_ID, AZURE_TENANT_ID and
-AZURE_CLIENT_ID. It signs in with the GitHub Actions job's OpenID
+Reads MSSTORE_PRODUCT_ID, MSSTORE_SELLER_ID, AZURE_TENANT_ID,
+AZURE_CLIENT_ID and MSSTORE_PACKAGE_URL, the MSIs' URL with {version} and
+{arch}, x64 or arm64, in it. It signs in with the GitHub Actions job's OpenID
 Connect token, so there is no secret to keep. --dry-run reads the
 packages and says what it would send, but changes nothing.
 """
@@ -26,9 +27,6 @@ import urllib.request
 
 API = os.environ.get("MSSTORE_API", "https://api.store.microsoft.com")
 LOGIN = os.environ.get("MSSTORE_LOGIN", "https://login.microsoftonline.com")
-DOWNLOADS = os.environ.get(
-    "MSSTORE_DOWNLOADS", "https://github.com/scrambletools/triib/releases/download"
-)
 ARCHITECTURES = ["arm64", "x64"]
 # How long the Store may take to fetch and check the packages; the token
 # lasts an hour.
@@ -108,10 +106,12 @@ def updated(packages, version):
     for package in packages:
         kinds = [kind.lower() for kind in package.get("architectures") or []]
         if len(kinds) != 1 or kinds[0] not in ARCHITECTURES:
-            sys.exit(f"The draft has a package for {package.get('architectures')}, which triib has no MSI for")
+            sys.exit(f"The draft has a package for {package.get('architectures')}, which there is no MSI for")
         # The API gives every package a new ID, and nulls are not values.
         package = {k: v for k, v in package.items() if k != "packageId" and v is not None}
-        package["packageUrl"] = f"{DOWNLOADS}/v{version}/triib-{version}-{kinds[0]}.msi"
+        package["packageUrl"] = os.environ["MSSTORE_PACKAGE_URL"].format(
+            version=version, arch=kinds[0]
+        )
         result.append(package)
     found = sorted(package["architectures"][0].lower() for package in result)
     if found != ARCHITECTURES:
@@ -155,7 +155,7 @@ def main():
     status = store.call("GET", f"/submission/{submission}/status")
     if status.get("hasFailed"):
         sys.exit(f"Submission {submission} failed; see Partner Center")
-    print(f"triib {version} is submitted as {submission}: {status.get('publishingStatus')}. Certification follows.")
+    print(f"{version} is submitted as {submission}: {status.get('publishingStatus')}. Certification follows.")
 
 
 if __name__ == "__main__":

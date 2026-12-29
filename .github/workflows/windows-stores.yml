@@ -105,6 +105,7 @@ jobs:
         env:
           CHECK: ${{ inputs.check && '--dry-run' || '' }}
           MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          MSSTORE_PACKAGE_URL: https://github.com/scrambletools/triib/releases/download/v{version}/triib-{version}-{arch}.msi
           MSSTORE_SELLER_ID: ${{ vars.MSSTORE_SELLER_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}

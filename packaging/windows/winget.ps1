@@ -46,8 +46,7 @@ foreach ($arch in 'x64', 'arm64') {
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 foreach ($template in Get-ChildItem (Join-Path $here 'winget\*.yaml')) {
-    # Git may check the templates out with CRLF, whose CR winget takes for
-    # part of the schema's address.
+    # Git may check the templates out with CRLF.
     $text = [System.IO.File]::ReadAllText($template.FullName).Replace("`r`n", "`n")
     foreach ($name in $values.Keys) { $text = $text.Replace("{$name}", $values[$name]) }
     if ($text -cmatch '\{[A-Z0-9]+(_[A-Z0-9]+)?\}') { throw "$($template.Name) still has $($Matches[0])" }
@@ -57,4 +56,8 @@ foreach ($template in Get-ChildItem (Join-Path $here 'winget\*.yaml')) {
 }
 
 winget validate --manifest $Out --disable-interactivity
+# APPINSTALLER_CLI_ERROR_MANIFEST_VALIDATION_WARNING: valid, with warnings.
+# Some versions of winget warn of the schema line even as Microsoft's own
+# manifests have it.
+if ($LASTEXITCODE -eq -1978335192) { exit 0 }
 if ($LASTEXITCODE -ne 0) { throw "winget refuses the manifests" }
