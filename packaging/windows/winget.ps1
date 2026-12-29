@@ -46,7 +46,9 @@ foreach ($arch in 'x64', 'arm64') {
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 foreach ($template in Get-ChildItem (Join-Path $here 'winget\*.yaml')) {
-    $text = [System.IO.File]::ReadAllText($template.FullName)
+    # Git may check the templates out with CRLF, whose CR winget takes for
+    # part of the schema's address.
+    $text = [System.IO.File]::ReadAllText($template.FullName).Replace("`r`n", "`n")
     foreach ($name in $values.Keys) { $text = $text.Replace("{$name}", $values[$name]) }
     if ($text -cmatch '\{[A-Z0-9]+(_[A-Z0-9]+)?\}') { throw "$($template.Name) still has $($Matches[0])" }
     $file = Join-Path (Resolve-Path $Out).Path $template.Name
