@@ -395,9 +395,6 @@ jobs:
   linux-install:
     # Fresh containers of the distributions each package is for. RISC-V
     # runs under QEMU, so its test leaves out raw Ethernet and the window.
-    # Arch's own image is x86_64 only: ARM64's and RISC-V's, of Arch Linux
-    # ARM and Arch Linux RISC-V, are menci/archlinuxarm, built daily.
-    # Fedora's has no RISC-V, whose image is Fedora's RISC-V group's.
     name: linux-install (${{ matrix.image }}, ${{ matrix.arch }})
     needs: linux
     strategy:
@@ -487,7 +484,6 @@ jobs:
   arch-install:
     # The PKGBUILD, built from this tree in a fresh Arch container as
     # someone building it would, and its package tested like the others.
-    # Not on RISC-V, where building it under QEMU would take hours.
     name: arch-install (${{ matrix.arch }})
     if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'linux' }}
     strategy:
@@ -525,7 +521,7 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work ${{ matrix.image }} \
             packaging/tests/linux/build-arch.sh "triib-$pkgver.tar.gz" dist-arch
       - name: Install, run and remove
-        run: packaging/tests/linux/run.sh ${{ matrix.image }} dist-arch/triib-[0-9]*.pkg.tar.zst
+        run: packaging/tests/linux/run.sh ${{ matrix.image }} dist-arch/triib-[0-9]*.pkg.tar.*
         env:
           TRIIB_TEST_SHOTS: shots
       - if: always()

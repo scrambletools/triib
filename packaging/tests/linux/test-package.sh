@@ -115,8 +115,7 @@ deb)
     apt-get update -q
     ;;
 arch)
-    # pacman sandboxes its downloads with Landlock, which a container may not
-    # allow; Arch's own image turns that off, and the ports' leave it on.
+    # A container may not allow pacman's Landlock sandbox.
     grep -q '^DisableSandbox' /etc/pacman.conf || sed -i 's/^\[options\]/&\nDisableSandbox/' /etc/pacman.conf
     pacman -Syu --noconfirm
     ;;

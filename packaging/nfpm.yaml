@@ -42,7 +42,6 @@ provides:
 conflicts:
   - avb-endpointd
   - gptpd
-# pacman asks before it takes them out.
 # Replaces in a .deb, Obsoletes in an .rpm: apt, dpkg and dnf take
 # gptpd's and avb-endpointd's own packages out for this one, rather than
 # refusing, as on a computer that had them for another app.
@@ -101,8 +100,7 @@ overrides:
     recommends:
       - mesa-vulkan-drivers
       - polkit
-  # As packaging/arch/triib/PKGBUILD has them, but for ffmpeg, as this
-  # package carries its own, so an update of Arch's cannot break it.
+  # The PKGBUILD's, without ffmpeg, which this package carries.
   archlinux:
     depends:
       - alsa-lib
@@ -119,7 +117,6 @@ overrides:
 
 archlinux:
   packager: Scramble Tools <https://github.com/scrambletools>
-  # pacman runs postinstall.sh only for a first install.
   scripts:
     postupgrade: ./packaging/linux/postinstall.sh
 
