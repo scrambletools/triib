@@ -3354,8 +3354,8 @@ checksum = "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d"
 
 [[package]]
 name = "raw-ether"
-version = "0.2.2"
-source = "git+https://github.com/scrambletools/gptp?branch=ethernet-channel#d72a520a0a3df39d70dcf41b84213f286c955a45"
+version = "0.2.3"
+source = "git+https://github.com/scrambletools/gptp?rev=106036bd718c4b287880a7a64a372a4db340c740#106036bd718c4b287880a7a64a372a4db340c740"
 dependencies = [
  "block2 0.6.2",
  "libc",
