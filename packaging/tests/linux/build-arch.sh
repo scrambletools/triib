@@ -14,6 +14,9 @@ source_archive=$(readlink -f "${1:?usage: build-arch.sh SOURCE OUT}")
 out=${2:?usage: build-arch.sh SOURCE OUT}
 recipe=$(cd "$(dirname "$0")/../../arch/triib" && pwd)
 
+# pacman sandboxes its downloads with Landlock, which a container may not
+# allow; Arch's own image turns that off, and the ports' leave it on.
+grep -q '^DisableSandbox' /etc/pacman.conf || sed -i 's/^\[options\]/&\nDisableSandbox/' /etc/pacman.conf
 pacman -Syu --noconfirm --needed base-devel
 # makepkg runs as a regular user, so the dependencies go in first. gptpd
 # is not among them: the PKGBUILD downloads its source and builds it in.

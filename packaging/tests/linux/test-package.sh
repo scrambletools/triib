@@ -114,7 +114,12 @@ deb)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -q
     ;;
-arch) pacman -Syu --noconfirm ;;
+arch)
+    # pacman sandboxes its downloads with Landlock, which a container may not
+    # allow; Arch's own image turns that off, and the ports' leave it on.
+    grep -q '^DisableSandbox' /etc/pacman.conf || sed -i 's/^\[options\]/&\nDisableSandbox/' /etc/pacman.conf
+    pacman -Syu --noconfirm
+    ;;
 esac
 
 if [ -n "$raspios" ]; then

@@ -51,13 +51,13 @@ Website: **[triib.run](https://triib.run)**, with
 
 [Releases](https://github.com/scrambletools/triib/releases) have
 packages for Linux on x86_64, ARM64 and RISC-V (Debian 13, Ubuntu 24.04,
-Fedora 40 and later, or any with glibc 2.39), Windows on x64 and ARM64,
+Fedora 40 and later, Arch, or any with glibc 2.39), Windows on x64 and ARM64,
 and macOS on Apple Silicon and Intel, each setting up what triib needs to
 send and receive raw Ethernet:
 
 | System | Package | What it sets up |
 |---|---|---|
-| Linux | .deb, .rpm, PKGBUILD | `CAP_NET_RAW` for `/usr/lib/avb-endpointd/avb-netraw`, which opens raw sockets for `triib`, `triib-cli` and `avb-endpointd`; gptpd, with its unit and group, for host entities |
+| Linux | .deb, .rpm, .pkg.tar.zst, PKGBUILD | `CAP_NET_RAW` for `/usr/lib/avb-endpointd/avb-netraw`, which opens raw sockets for `triib`, `triib-cli` and `avb-endpointd`; gptpd, with its unit and group, for host entities |
 | Linux | .tar.gz | nothing: once it is unpacked into / (`sudo tar -C / -xzf`), run `sudo setcap cap_net_raw+ep /usr/lib/avb-endpointd/avb-netraw` and `sudo systemd-sysusers gptpd.conf` |
 | macOS (Apple Silicon and Intel) | .pkg | access to `/dev/bpf*` for the user installing it, at every start, as Wireshark's ChmodBPF does; `triib-cli` in /usr/local/bin |
 | macOS, with Homebrew | `brew install --cask scrambletools/tap/triib` | the same .pkg; `brew upgrade` brings each release within a day, once the tap's daily check moves to it |

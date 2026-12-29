@@ -5,6 +5,11 @@ All notable changes to triib. Versions follow
 
 ## [Unreleased]
 
+### Added
+
+- A ready-made Arch package, .pkg.tar.zst, for x86_64, ARM64 and RISC-V,
+  beside the PKGBUILD that builds triib from source.
+
 ### Fixed
 
 - Recalling a preset that changes the streams of this computer's

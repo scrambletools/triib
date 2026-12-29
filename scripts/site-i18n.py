@@ -429,6 +429,7 @@ RELEASE_FILES = {
     "pkg": r"triib-{v}-(?P<arch>[^-]+)\.pkg",
     "deb": r"triib_{v}-\d+_(?P<arch>[^.]+)\.deb",
     "rpm": r"triib-{v}-\d+\.(?P<arch>[^.]+)\.rpm",
+    "pacman": r"triib-{v}-\d+-(?P<arch>[^.-]+)\.pkg\.tar\.zst",
     "tar": r"triib-{v}-(?P<arch>[^-]+)-linux\.tar\.gz",
 }
 # What each processor is called, and in what order, in a row; a Mac's

@@ -10,8 +10,8 @@ Everything a release ships is built from this repository:
 | `packaging/licenses/` | The licenses of the fonts triib carries, from scramble-ui |
 | `scripts/cross-setup.sh` | Sets up an x86_64 Ubuntu to cross-compile for RISC-V |
 | `scripts/dist-install.sh` | Installs a build of triib and triib-cli and the files above into a system layout; the Linux packages use it, with the avb repository's own `scripts/dist-install.sh` for avb-endpointd |
-| `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian and RPM packages, made with nfpm, which grant `avb-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
-| `packaging/arch/triib/` | AUR package, whose install script does the same |
+| `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian, RPM and Arch packages, made with nfpm, which grant `avb-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
+| `packaging/arch/triib/` | The PKGBUILD, for the AUR and Omarchy, which builds triib from source and whose install script does the same |
 | `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | Prepares each release for Omarchy's package repository, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
 | `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
@@ -26,7 +26,9 @@ Everything a release ships is built from this repository:
 
 Each package is built for x86_64 and ARM64 on GitHub's runners of that
 architecture, and the Linux packages also for RISC-V, cross-compiled by
-`scripts/cross-setup.sh` and checked under QEMU. On macOS that is a
+`scripts/cross-setup.sh` and checked under QEMU. A Raspberry Pi has no
+package of its own: with a 64-bit system it takes the ARM64 one, which is
+tested on Raspberry Pi OS. On macOS that is a
 package for Apple Silicon (`arm64`) and one for Intel Macs (`x86_64`),
 the Intel one on macOS 15, GitHub's last Intel runner. `bundle.sh
 --arch x86_64` also builds the Intel package on an Apple Silicon Mac,
@@ -46,7 +48,7 @@ triib sends and receives raw Ethernet, which each system guards:
 
 - **Linux:** the `CAP_NET_RAW` capability, held only by
   `/usr/lib/avb-endpointd/avb-netraw`, which opens raw sockets for
-  `triib`, `triib-cli` and `avb-endpointd`. The .deb, .rpm and AUR
+  `triib`, `triib-cli` and `avb-endpointd`. The .deb, .rpm and Arch
   packages set it when they install (`setcap`, from libcap). The tarball
   cannot; after unpacking, run `sudo setcap cap_net_raw+ep` on
   `usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers
@@ -118,7 +120,7 @@ row.
 | MSI, also from winget or the Microsoft Store, and zip | The helper installs the new one once triib quits, then starts it |
 | macOS `.pkg` | The same, through Apple's `installer` behind one password prompt, once `pkgutil` finds the package signed by Scramble Tools LLC and notarized |
 | .deb, .rpm | The same, through pkexec; then `systemctl --user try-restart 'avb-endpointd@*.service'` moves this computer's entities onto the new avb-endpointd |
-| Arch | A notice with the command that builds the latest release's `PKGBUILD` |
+| Arch, ready-made or built | A notice with the command that builds the latest release's `PKGBUILD` |
 | Tarball | A notice, as a new `avb-netraw` needs root to get `CAP_NET_RAW` back |
 | Homebrew | A notice with `brew upgrade --cask triib` |
 
@@ -198,8 +200,9 @@ so the new one upgrades it, and removes triib at the end.
 
 | Package | Where | What |
 |---|---|---|
-| .deb, .rpm | Fresh containers of Debian 13, Ubuntu 24.04 and 26.04 and Fedora 44, x86_64 and ARM64; Ubuntu 24.04 for RISC-V, under QEMU; Raspberry Pi OS (trixie) for ARM64, as Debian 13 with the Pi's archive, holding gptpd's and avb-endpointd's own packages for triib to replace | `packaging/tests/linux/test-package.sh`: installs with the package's dependencies only, then checks its files, `CAP_NET_RAW`, the endpoint check's warning, that every shared library is found, each program's version as a regular user, raw Ethernet as that user, and the window opening and drawing under a headless sway; then that removing leaves nothing |
-| Arch | A fresh Arch container, x86_64 only | `build-arch.sh` builds the PKGBUILD from this tree, gptpd's source included, then the same test, with gptpd's files and its version checked too |
+| .deb, .rpm | Fresh containers of Debian 13, Ubuntu 24.04 and 26.04 and Fedora 44, x86_64 and ARM64; the same for RISC-V, under QEMU, with Fedora's RISC-V group's image; Raspberry Pi OS (trixie) for ARM64, as Debian 13 with the Pi's archive, holding gptpd's and avb-endpointd's own packages for triib to replace | `packaging/tests/linux/test-package.sh`: installs with the package's dependencies only, then checks its files, `CAP_NET_RAW`, the endpoint check's warning, that every shared library is found, each program's version as a regular user, raw Ethernet as that user, and the window opening and drawing under a headless sway; then that removing leaves nothing |
+| Arch, ready-made | Fresh containers of Arch Linux, Arch Linux ARM and, under QEMU, Arch Linux RISC-V, the ports' from `menci/archlinuxarm` | The same test |
+| Arch, from the PKGBUILD | Fresh containers of Arch Linux and Arch Linux ARM | `build-arch.sh` builds the PKGBUILD from this tree, gptpd's source included, then the same test, with gptpd's files and its version checked too |
 | MSI | GitHub's Windows Server 2025 and Windows 11 ARM runners | `packaging/tests/windows/test-msi.ps1`: checks every DLL the programs import against those Windows itself provides, then installs and checks the files, the entry in Apps, the PATH, the Start menu shortcut, each program and the window; then that uninstalling leaves nothing |
 | MSI, x64 | A Windows Server 2022 container, which has nothing installed | The same, without the window |
 | .pkg | Fresh macOS 15 and 26 runners for Apple Silicon, and macOS 15 for Intel | `packaging/tests/macos/test-pkg.sh`: that the programs are built for the Macs the package installs on, Gatekeeper's verdict on a downloaded copy, that the programs link only macOS's own libraries and run on the oldest macOS the app claims, then installs and checks the app, triib-cli, the BPF launch daemon and access for the user, and the window; then that the uninstall script leaves nothing |
