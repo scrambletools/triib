@@ -67,7 +67,7 @@ if otool -L "$triib" | grep -v ':$' | awk '{print $1}' | grep -vE '^(/usr/lib/|/
     fail "it links what macOS does not have, or keeps to itself"
 fi
 nm -u "$triib" >"$work/symbols"
-grep -E '^_(CGS|SLS|_LS)' "$work/symbols" && fail "it uses private functions"
+grep -E '^_(CGS[A-Z]|SLS|_LS)' "$work/symbols" && fail "it uses private functions"
 strings -a "$triib" >"$work/strings"
 grep -E 'CGSMainConnectionID|CGSSetWindowBackgroundBlurRadius|PrivateFrameworks|nw_interface_create_with_name' \
     "$work/strings" && fail "it names private functions"
