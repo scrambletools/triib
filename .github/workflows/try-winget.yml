@@ -7,6 +7,11 @@ permissions:
 jobs:
   winget:
     runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [user, none]
+        rights: [elevated, basic]
     steps:
       - uses: actions/checkout@v5
       - shell: pwsh
@@ -14,18 +19,34 @@ jobs:
           foreach ($v in '1.7.0', '1.8.0') {
             gh release download "v$v" --pattern '*.msi' --dir packages
             packaging\windows\winget.ps1 -Version $v -Packages packages -Out "m$v" -Date 2026-12-28 | Out-Null
+            if ('${{ matrix.scope }}' -eq 'none') {
+              $f = "m$v\ScrambleTools.triib.installer.yaml"
+              (Get-Content $f) | Where-Object { $_ -ne 'Scope: user' } | Set-Content $f
+            }
           }
           winget settings --enable LocalManifestFiles
+          @'
           function Show {
             foreach ($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
               Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object DisplayName -eq triib | ForEach-Object { "$($_.PSPath) $($_.DisplayVersion)" }
             }
           }
-          winget install --manifest m1.7.0 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-          "installed: $LASTEXITCODE"; Show
-          winget upgrade --manifest m1.8.0 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-          "upgraded: $LASTEXITCODE"; Show
+          $w = @('--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+          whoami /groups | Select-String 'Mandatory Label'
+          winget install --manifest m1.7.0 @w
+          "RESULT installed: $LASTEXITCODE"; Show
+          winget upgrade --manifest m1.8.0 @w
+          "RESULT upgraded: $LASTEXITCODE"; Show
           & "$env:LOCALAPPDATA\Programs\triib\triib-cli.exe" --version
+          "DONE"
+          '@ | Set-Content try.ps1
+          if ('${{ matrix.rights }}' -eq 'basic') {
+            "pwsh -NoProfile -File $PWD\try.ps1 > $PWD\out.txt 2>&1" | Set-Content try.cmd
+            "cd /d $PWD`r`n" + (Get-Content -Raw try.cmd) | Set-Content try.cmd
+            runas /trustlevel:0x20000 "cmd /c $PWD\try.cmd"
+            foreach ($i in 1..40) { Start-Sleep 3; if ((Test-Path out.txt) -and (Select-String -Quiet DONE out.txt)) { break } }
+            Get-Content out.txt
+          } else { .\try.ps1 }
           exit 0
         env:
           GH_TOKEN: ${{ github.token }}
