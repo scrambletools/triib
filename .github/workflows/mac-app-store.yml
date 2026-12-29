@@ -1,0 +1,168 @@
+name: Mac App Store
+
+# Sends each release to the Mac App Store as it is published, beside the
+# packages it has for macOS (docs/RELEASING.md, "Updates on the App
+# Store"): built, signed for the store, uploaded, and submitted to App
+# Review, to go out once approved. Off until the repository variable
+# MAC_APP_STORE is "true".
+#
+# By hand it can stop earlier: "check" builds and signs, and has Apple
+# validate the package where the signing is set up; "upload" also uploads
+# it, as for the first version, which is submitted in App Store Connect.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      until:
+        description: How far to go
+        type: choice
+        options: [check, upload, submit]
+        default: check
+
+# One at a time, so each build's number is above the last one's.
+concurrency:
+  group: mac-app-store
+
+env:
+  CARGO_TERM_COLOR: always
+  UNTIL: ${{ inputs.until || 'submit' }}
+  # App Store Connect wants each build's number above every earlier one's.
+  TRIIB_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+
+jobs:
+  upload:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.MAC_APP_STORE == 'true' && !github.event.release.prerelease)
+    environment: release
+    # The SDK App Store Connect asks for is in its Xcode.
+    runs-on: macos-26
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ env.TRIIB_BUILD }}
+    env:
+      SIGNING: ${{ vars.APP_STORE_APP_IDENTITY != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version in Cargo.toml" >&2
+            exit 1
+          fi
+          if [ "$UNTIL" != check ] && [ "$SIGNING" != true ]; then
+            echo "The App Store's signing is not set up: see docs/RELEASING.md" >&2
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          scripts/app-store-submit.py whats-new --version "$version"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-directories: target/app-store
+      # A keychain of its own for this run, with the two identities, and
+      # beside it the profile and the key altool looks for.
+      - if: env.SIGNING == 'true'
+        name: Signing
+        env:
+          P12: ${{ secrets.APP_STORE_P12 }}
+          P12_PASSWORD: ${{ secrets.APP_STORE_P12_PASSWORD }}
+          PROFILE: ${{ secrets.APP_STORE_PROFILE }}
+          API_KEY: ${{ secrets.APP_STORE_API_KEY }}
+          API_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
+          APP_IDENTITY: ${{ vars.APP_STORE_APP_IDENTITY }}
+          INSTALLER_IDENTITY: ${{ vars.APP_STORE_INSTALLER_IDENTITY }}
+        run: |
+          umask 077
+          keychain=$RUNNER_TEMP/store.keychain-db
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$P12" | base64 --decode >"$RUNNER_TEMP/store.p12"
+          security import "$RUNNER_TEMP/store.p12" -k "$keychain" -f pkcs12 -P "$P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/productbuild
+          rm "$RUNNER_TEMP/store.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v "$keychain"
+          printf '%s' "$PROFILE" | base64 --decode >"$RUNNER_TEMP/store.provisionprofile"
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$API_KEY" | base64 --decode >"$RUNNER_TEMP/keys/AuthKey_$API_KEY_ID.p8"
+          {
+            echo "TRIIB_SIGN_KEYCHAIN=$keychain"
+            echo "TRIIB_SIGN_KEYCHAIN_PASSWORD=$password"
+            echo "TRIIB_SIGN_IDENTITY=$APP_IDENTITY"
+            echo "TRIIB_INSTALLER_IDENTITY=$INSTALLER_IDENTITY"
+            echo "TRIIB_PROFILE=$RUNNER_TEMP/store.provisionprofile"
+            echo "API_PRIVATE_KEYS_DIR=$RUNNER_TEMP/keys"
+          } >>"$GITHUB_ENV"
+      - name: App and package
+        run: packaging/macos/bundle.sh --app-store --pkg --out dist
+        env:
+          TRIIB_PRODUCTION: '1'
+      - name: Check the build
+        run: |
+          build=$(plutil -extract CFBundleVersion raw dist/triib.app/Contents/Info.plist)
+          [ "$build" = "$TRIIB_BUILD" ]
+          lipo dist/triib.app/Contents/MacOS/triib -verify_arch arm64 x86_64
+          if [ "$SIGNING" = true ]; then
+            codesign -dvv dist/triib.app 2>&1 | grep -Fx "Authority=$TRIIB_SIGN_IDENTITY"
+            pkgutil --check-signature dist/*.pkg | tee signature.txt
+            grep -F "1. $TRIIB_INSTALLER_IDENTITY" signature.txt
+          fi
+          xcrun altool --help >altool.txt 2>&1 || true
+          grep -q -- --upload-app altool.txt
+      - if: env.SIGNING == 'true'
+        name: Have Apple validate it
+        run: |
+          xcrun altool --validate-app -f dist/*.pkg -t macos \
+            --apiKey "$API_KEY_ID" --apiIssuer "$API_ISSUER"
+        env:
+          API_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
+          API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
+      - if: env.UNTIL != 'check'
+        name: Upload it
+        run: |
+          xcrun altool --upload-app -f dist/*.pkg -t macos \
+            --apiKey "$API_KEY_ID" --apiIssuer "$API_ISSUER"
+        env:
+          API_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
+          API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
+      - if: always() && env.SIGNING == 'true'
+        name: Remove the signing files
+        run: |
+          security delete-keychain "$RUNNER_TEMP/store.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/store.provisionprofile" "$RUNNER_TEMP/store.p12"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-app-store
+          path: dist/*.pkg
+
+  # Apart from the upload, so that it can be run again alone, as when App
+  # Store Connect takes long over the build.
+  submit:
+    needs: upload
+    if: github.event_name == 'release' || inputs.until == 'submit'
+    environment: release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Submit it to App Review
+        run: |
+          trap 'rm -f "$ASC_KEY_FILE"' EXIT
+          (umask 077 && printf '%s' "$API_KEY" | base64 --decode >"$ASC_KEY_FILE")
+          scripts/app-store-submit.py submit --version "$VERSION" --build "$BUILD"
+        env:
+          API_KEY: ${{ secrets.APP_STORE_API_KEY }}
+          ASC_KEY_FILE: ${{ runner.temp }}/asc.p8
+          ASC_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
+          ASC_ISSUER: ${{ vars.APPLE_API_ISSUER }}
+          VERSION: ${{ needs.upload.outputs.version }}
+          BUILD: ${{ needs.upload.outputs.build }}

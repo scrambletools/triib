@@ -275,6 +275,46 @@ upload of a version needs a higher `TRIIB_BUILD`.
 stage network made up for them (`store_pictures.rs`), at the 2880 by 1800
 pixels it takes.
 
+### Updates on the App Store
+
+Publishing a release sends it to the App Store too: the Mac App Store
+workflow (`mac-app-store.yml`) builds that edition from the tag, signs
+it for the store, has Apple validate it, uploads it, and submits it to
+App Review with `scripts/app-store-submit.py`, to go out once approved.
+The packages for macOS on GitHub and triib.run stay as they are, and do
+not wait for Apple. Until the variable `MAC_APP_STORE` is `true` a
+release sends nothing.
+
+- What's New is `packaging/macos/whats-new.txt`: its first line names
+  the version it is for, the text below is what the App Store shows. It
+  must not mention other systems, nor what that edition lacks. For a
+  version it does not name, the App Store shows "Fixes and
+  improvements."
+- The description, screenshots and answers carry over from the version
+  before. So the first version is submitted in App Store Connect, its
+  build uploaded by running the workflow by hand with `upload`.
+- A version still waiting for review is taken back and replaced. While
+  one is in review, the workflow stops: run its failed job again later.
+- Run by hand with `check`, it builds and signs, and has Apple validate
+  the package, without uploading it.
+
+It runs in the environment `release` too, takes `APPLE_API_ISSUER` from
+[macOS signing](#macos-signing), and reads:
+
+| Name | Kind | Holds |
+|---|---|---|
+| `MAC_APP_STORE` | variable | `true` to send releases to the App Store |
+| `APP_STORE_APP_IDENTITY` | variable | `Apple Distribution: <team name> (<team ID>)`, exactly as the certificate names it |
+| `APP_STORE_INSTALLER_IDENTITY` | variable | `3rd Party Mac Developer Installer: <team name> (<team ID>)`, from the Mac Installer Distribution certificate |
+| `APP_STORE_API_KEY_ID` | variable | The ID of an App Store Connect API key with the App Manager role, as the notary key's Developer role does not submit versions |
+| `APP_STORE_P12` | secret | Both certificates with their private keys, one .p12 file in base64 |
+| `APP_STORE_P12_PASSWORD` | secret | Its password |
+| `APP_STORE_PROFILE` | secret | The Mac App Store Connect provisioning profile of `run.triib`, in base64 |
+| `APP_STORE_API_KEY` | secret | The API key's .p8 file in base64 |
+
+The certificates and the profile last a year; a renewed certificate needs
+a new profile.
+
 ## macOS signing
 
 Releases carry Scramble Tools' Developer ID signatures and are
