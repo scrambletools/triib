@@ -11,21 +11,21 @@ jobs:
       - uses: actions/checkout@v5
       - shell: pwsh
         run: |
-          gh release download v1.8.0 --pattern '*.msi' --dir packages
-          if ($LASTEXITCODE -ne 0) { throw "no MSIs" }
-          $date = gh release view v1.8.0 --json publishedAt --jq '.publishedAt[:10]'
-          packaging\windows\winget.ps1 -Version 1.8.0 -Packages packages -Out manifests -Date $date
-          gh api -X GET search/issues --jq .total_count -f q="repo:microsoft/winget-pkgs is:pr is:open in:title ScrambleTools.triib 1.8.0"
-          if ($LASTEXITCODE -ne 0) { throw "search failed" }
-          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          Get-AuthenticodeSignature wingetcreate.exe | Format-List Status, SignerCertificate
-          .\wingetcreate.exe info
-          if ($LASTEXITCODE -ne 0) { throw "wingetcreate does not run" }
-          # As the App would install it: silently, for the user, by winget.
+          foreach ($v in '1.7.0', '1.8.0') {
+            gh release download "v$v" --pattern '*.msi' --dir packages
+            packaging\windows\winget.ps1 -Version $v -Packages packages -Out "m$v" -Date 2026-12-28 | Out-Null
+          }
           winget settings --enable LocalManifestFiles
-          winget install --manifest manifests --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-          if ($LASTEXITCODE -ne 0) { throw "winget could not install it" }
+          function Show {
+            foreach ($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
+              Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object DisplayName -eq triib | ForEach-Object { "$($_.PSPath) $($_.DisplayVersion)" }
+            }
+          }
+          winget install --manifest m1.7.0 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          "installed: $LASTEXITCODE"; Show
+          winget upgrade --manifest m1.8.0 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          "upgraded: $LASTEXITCODE"; Show
           & "$env:LOCALAPPDATA\Programs\triib\triib-cli.exe" --version
-          winget list --name triib --accept-source-agreements --disable-interactivity
+          exit 0
         env:
           GH_TOKEN: ${{ github.token }}
