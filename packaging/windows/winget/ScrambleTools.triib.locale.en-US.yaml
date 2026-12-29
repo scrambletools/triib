@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+PackageIdentifier: ScrambleTools.triib
+PackageVersion: {VERSION}
+PackageLocale: en-US
+Publisher: Scramble Tools
+PublisherUrl: https://github.com/scrambletools
+PublisherSupportUrl: https://github.com/scrambletools/triib/issues
+PackageName: triib
+PackageUrl: https://triib.run
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/scrambletools/triib/blob/v{VERSION}/LICENSE-MIT
+ShortDescription: Discover, connect and set up AVB and Milan devices
+Description: |-
+  triib needs Npcap, from https://npcap.com, to reach the network.
+
+  triib is a lightweight ATDECC (IEEE 1722.1) controller with Milan and AVB Lite support. It finds the AVB devices on a network, reads what they offer and lets you connect and set them up. triib-cli does the same from a terminal.
+Moniker: triib
+Tags:
+- atdecc
+- audio
+- avb
+- avdecc
+- ieee1722
+- milan
+- network
+- tsn
+ReleaseNotesUrl: https://github.com/scrambletools/triib/releases/tag/v{VERSION}
+InstallationNotes: triib needs Npcap to reach the network. Install it from https://npcap.com.
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0

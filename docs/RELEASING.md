@@ -13,6 +13,9 @@ Everything a release ships is built from this repository:
 | `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian and RPM packages, made with nfpm, which grant `avb-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
 | `packaging/arch/triib/` | AUR package, whose install script does the same |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
+| `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
+| `scripts/store-submit.py` | Submits the MSIs to the Microsoft Store |
+| `.github/workflows/windows-stores.yml` | Runs both when a release is published, as [winget and the Microsoft Store](#winget-and-the-microsoft-store) says |
 | `packaging/macos/` | triib.app and its installer package, made by `bundle.sh --pkg` around `distribution.xml`, signed and notarized as [macOS signing](#macos-signing) says, with the capture access helper |
 | `.github/workflows/release.yml` | Builds all of them for a tag and drafts the GitHub release once the installer tests pass |
 | `packaging/tests/` | The installer tests: each package installed, upgraded, run and removed in a clean system, as [Installer tests](#installer-tests) says |
@@ -111,7 +114,7 @@ row.
 
 | Install | How it updates |
 |---|---|
-| MSI, zip | The helper installs the new one once triib quits, then starts it |
+| MSI, also from winget or the Microsoft Store, and zip | The helper installs the new one once triib quits, then starts it |
 | macOS `.pkg` | The same, through Apple's `installer` behind one password prompt, once `pkgutil` finds the package signed by Scramble Tools LLC and notarized |
 | .deb, .rpm | The same, through pkexec; then `systemctl --user try-restart 'avb-endpointd@*.service'` moves this computer's entities onto the new avb-endpointd |
 | Arch | A notice with the command that builds the latest release's `PKGBUILD` |
@@ -168,6 +171,10 @@ A release with the updater can only update to a later one. Anyone on
    can keep serving that copy though the release's deploy reports success
    (actions/deploy-pages#383). Run `gh workflow run site.yml --ref main`
    again, which replaces it.
+   Publishing also submits the MSIs to winget and the Microsoft Store.
+   Check that the Windows stores workflow's jobs passed without a
+   warning; one published with a workflow's own token needs
+   `gh workflow run windows-stores.yml -f version=X.Y.Z -f check=false`.
 5. AUR: in a clone of `ssh://aur@aur.archlinux.org/triib.git`, replace
    `PKGBUILD` with the one from the release and copy
    `packaging/arch/triib/triib.install`, run
@@ -232,6 +239,59 @@ match; the azure/login step prints the subject a run presents. The
 subject changes when the repository moves to another organization, as
 it did from scrambletoolsllc in December 2026, and the credential must
 change with it.
+
+## winget and the Microsoft Store
+
+Publishing a release runs `.github/workflows/windows-stores.yml`, which
+submits its x64 and ARM64 MSIs to both, by their URLs in the release.
+Prereleases are left out. Until each is set up, its job submits nothing
+and ends with a warning. Run by hand it checks a published version
+without submitting, or submits it when "Check only" is off:
+
+    gh workflow run windows-stores.yml -f version=X.Y.Z -f only=winget
+    gh workflow run windows-stores.yml -f version=X.Y.Z -f only=store -f check=false
+
+**winget.** The package is `ScrambleTools.triib`. The workflow fills in
+the manifests in `packaging/windows/winget/`, and Microsoft's
+wingetcreate opens a pull request with them in microsoft/winget-pkgs,
+where Microsoft's checks and moderators take it from there. The first
+version goes the same way as later ones. It needs the secret
+`WINGET_TOKEN` in the environment `release`: a classic personal access
+token with only the `public_repo` scope, as wingetcreate takes no
+fine-grained one. The pull requests come from that token's account, which
+has to accept Microsoft's contributor agreement on the first. When a
+pull request asks for a change to the manifests, make it in the
+templates too, or the next version undoes it.
+
+**Microsoft Store.** The Store lists the same MSIs and downloads them from
+the release. `scripts/store-submit.py` gives each package of the listing
+the new version's URL and submits it for certification, leaving the
+description and everything else as Partner Center has it. The Store does
+not update an MSI people have installed; triib's Check for Updates does.
+Setting it up, once:
+
+1. Open a company developer account in Partner Center, signed in with a
+   work account of the Entra tenant in `AZURE_TENANT_ID`, so the two are
+   connected. It is free; Microsoft verifies the company.
+2. Reserve the name triib as an MSI or EXE app, and make the first
+   submission by hand, as the API can't. Add two packages of type MSI, with
+   the release's URLs of `triib-X.Y.Z-x64.msi` and
+   `triib-X.Y.Z-arm64.msi` and the installer parameters `/qn`. Declare that
+   triib depends on a non-Microsoft driver, explain Npcap in the
+   certification notes, and begin the description with it: the Store's
+   policy 10.2.4 generally allows no such driver, but considers those
+   certified by Microsoft case by case.
+3. In Partner Center, under Account settings, Users, add the Entra
+   application of `AZURE_CLIENT_ID` with the Manager role. The workflow
+   signs in as it does for [signing](#windows-code-signing), so no secret
+   is needed.
+4. Once the first submission is live, set the repository variables
+   `MSSTORE_PRODUCT_ID`, the app's Partner Center ID, and
+   `MSSTORE_SELLER_ID`, from Account settings, and try the check above.
+
+Only one submission can be in certification at a time. When a release
+comes before the last one is through, the job fails and says so; run it
+again by hand once Partner Center shows that one published.
 
 ## The App Store edition
 

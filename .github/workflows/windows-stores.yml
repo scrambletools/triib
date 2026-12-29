@@ -1,0 +1,110 @@
+name: Windows stores
+
+# Submits a published release's MSIs to winget and the Microsoft Store,
+# whose copies then come from the release's own files. Each needs setting
+# up once, as docs/RELEASING.md says under "winget and the Microsoft
+# Store"; until then its job says so and submits nothing.
+#
+# By hand it does the same for a release already published, such as after
+# a submission failed. "Check only" submits nothing.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version, such as 1.8.0
+        required: true
+      only:
+        description: Where to
+        type: choice
+        options: [both, winget, store]
+        default: both
+      check:
+        description: Check only
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version || github.event.release.tag_name }}
+
+jobs:
+  winget:
+    # wingetcreate, Microsoft's tool that opens the pull request in
+    # microsoft/winget-pkgs, runs on Windows only.
+    if: ${{ !github.event.release.prerelease && inputs.only != 'store' }}
+    runs-on: windows-2025
+    environment: release
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Manifests
+        run: |
+          $version = $env:VERSION -replace '^v', ''
+          "VERSION=$version" >>$env:GITHUB_ENV
+          gh release download "v$version" --pattern '*.msi' --dir packages
+          if ($LASTEXITCODE -ne 0) { throw "no MSIs in release v$version" }
+          $date = gh release view "v$version" --json publishedAt --jq '.publishedAt[:10]'
+          packaging\windows\winget.ps1 -Version $version -Packages packages -Out manifests -Date $date
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winget-manifests
+          path: manifests/
+      # wingetcreate reads the token from the environment, which keeps it
+      # out of the log.
+      - name: Submit
+        if: ${{ !inputs.check }}
+        run: |
+          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) {
+            Write-Host "::warning::Not submitted to winget: the environment release has no secret WINGET_TOKEN"
+            exit 0
+          }
+          $open = gh api -X GET search/issues --jq .total_count `
+            -f q="repo:microsoft/winget-pkgs is:pr is:open in:title ScrambleTools.triib $env:VERSION"
+          if ($LASTEXITCODE -ne 0) { throw "could not look for an open pull request" }
+          if ([int] $open -gt 0) {
+            Write-Host "winget already has a pull request open for $env:VERSION"
+            exit 0
+          }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          $signature = Get-AuthenticodeSignature wingetcreate.exe
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            throw "wingetcreate.exe is not signed by Microsoft"
+          }
+          .\wingetcreate.exe submit --no-open manifests
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate could not submit the manifests" }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+
+  store:
+    # Signs in to Azure as the release workflow's Windows job does, with
+    # GitHub's OpenID Connect token as the environment "release".
+    if: ${{ !github.event.release.prerelease && inputs.only != 'winget' }}
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Submit
+        run: |
+          if [ -z "$MSSTORE_PRODUCT_ID" ] || [ -z "$MSSTORE_SELLER_ID" ]; then
+            echo "::warning::Not submitted to the Microsoft Store: the variables MSSTORE_PRODUCT_ID and MSSTORE_SELLER_ID are not set"
+            exit 0
+          fi
+          scripts/store-submit.py "${VERSION#v}" $CHECK
+        env:
+          CHECK: ${{ inputs.check && '--dry-run' || '' }}
+          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          MSSTORE_SELLER_ID: ${{ vars.MSSTORE_SELLER_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
