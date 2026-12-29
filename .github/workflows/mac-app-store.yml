@@ -1,15 +1,15 @@
 name: Mac App Store
 
-# Sends each release to the Mac App Store as it is published, beside the
-# packages it has for macOS (docs/RELEASING.md, "Updates on the App
-# Store"): built, signed for the store, uploaded, and submitted to App
-# Review. Once approved it waits for a person to release it in App Store
-# Connect; nothing here does. Off until the repository variable
-# MAC_APP_STORE is "true".
+# Prepares each release for the Mac App Store as it is published, beside
+# the packages it has for macOS (docs/RELEASING.md, "Updates on the App
+# Store"): built, signed for the store, uploaded, and made a version in
+# App Store Connect. The owner submits that version to App Review, and
+# releases it once approved, in App Store Connect; nothing here does
+# either. Off until the repository variable MAC_APP_STORE is "true".
 #
 # By hand it can stop earlier: "check" builds and signs, and has Apple
 # validate the package where the signing is set up; "upload" also uploads
-# it, as for the first version, which is submitted in App Store Connect.
+# it, as for the first version, which is made in App Store Connect.
 on:
   release:
     types: [published]
@@ -18,7 +18,7 @@ on:
       until:
         description: How far to go
         type: choice
-        options: [check, upload, submit]
+        options: [check, upload, prepare]
         default: check
 
 # One at a time, so each build's number is above the last one's.
@@ -27,7 +27,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  UNTIL: ${{ inputs.until || 'submit' }}
+  UNTIL: ${{ inputs.until || 'prepare' }}
   # App Store Connect wants each build's number above every earlier one's.
   TRIIB_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
 
@@ -59,7 +59,7 @@ jobs:
             exit 1
           fi
           echo "version=$version" >>"$GITHUB_OUTPUT"
-          scripts/app-store-submit.py whats-new --version "$version"
+          scripts/app-store-prepare.py whats-new --version "$version"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -148,18 +148,18 @@ jobs:
 
   # Apart from the upload, so that it can be run again alone, as when App
   # Store Connect takes long over the build.
-  submit:
+  prepare:
     needs: upload
-    if: github.event_name == 'release' || inputs.until == 'submit'
+    if: github.event_name == 'release' || inputs.until == 'prepare'
     environment: release
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - name: Submit it to App Review
+      - name: Prepare the version
         run: |
           trap 'rm -f "$ASC_KEY_FILE"' EXIT
           (umask 077 && printf '%s' "$API_KEY" | base64 --decode >"$ASC_KEY_FILE")
-          scripts/app-store-submit.py submit --bundle-id run.triib \
+          scripts/app-store-prepare.py prepare --bundle-id run.triib \
             --version "$VERSION" --build "$BUILD"
         env:
           API_KEY: ${{ secrets.APP_STORE_API_KEY }}

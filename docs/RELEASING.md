@@ -352,17 +352,24 @@ pixels it takes.
 
 ### Updates on the App Store
 
-Publishing a release sends it to the App Store too: the Mac App Store
-workflow (`mac-app-store.yml`) builds that edition from the tag, signs
-it for the store, has Apple validate it, uploads it, and submits it to
-App Review with `scripts/app-store-submit.py`.
-**An approved version does not go out by itself.** It waits in App Store
-Connect as "Pending Developer Release" until the owner presses Release
-This Version there. Publishing the release on GitHub is not that
-approval, and no script or workflow may give it.
-The packages for macOS on GitHub and triib.run stay as they are, and do
-not wait for Apple. Until the variable `MAC_APP_STORE` is `true` a
-release sends nothing.
+Publishing a release prepares it for the App Store too: the Mac App
+Store workflow (`mac-app-store.yml`) builds that edition from the tag,
+signs it for the store, has Apple validate it, uploads it, and makes the
+version in App Store Connect with `scripts/app-store-prepare.py`. The
+packages for macOS on GitHub and triib.run stay as they are, and do not
+wait for Apple. Until the variable `MAC_APP_STORE` is `true` a release
+sends nothing.
+
+**Two steps are the owner's alone**, both in App Store Connect, for each
+version:
+
+1. Submitting it to App Review, once it is prepared: Add for Review, then
+   Submit for Review.
+2. Releasing it, once approved: it waits as "Pending Developer Release"
+   until Release This Version is pressed.
+
+Publishing the release on GitHub is neither approval, and no script or
+workflow may take either step.
 
 - What's New is `packaging/macos/whats-new.txt`: its first line names
   the version it is for, the text below is what the App Store shows. It
@@ -370,12 +377,13 @@ release sends nothing.
   version it does not name, the App Store shows "Fixes and
   improvements."
 - The description, screenshots and answers carry over from the version
-  before. So the first version is submitted in App Store Connect, its
-  build uploaded by running the workflow by hand with `upload`.
-- For the first version, choose "Manually release this version" too.
-- A version still waiting for review is taken back and replaced. While
-  one is in review, or approved and not yet released, the workflow
-  stops: run its failed job again later.
+  before. So the first version is made in App Store Connect, its build
+  uploaded by running the workflow by hand with `upload`. Choose
+  "Manually release this version" for it too.
+- A version prepared and not yet submitted is replaced by the next one.
+  While one waits for review, is in review, or is approved and not yet
+  released, the workflow stops and changes nothing: run its failed job
+  again later.
 - Run by hand with `check`, it builds and signs, and has Apple validate
   the package, without uploading it.
 
@@ -387,7 +395,7 @@ It runs in the environment `release` too, takes `APPLE_API_ISSUER` from
 | `MAC_APP_STORE` | variable | `true` to send releases to the App Store |
 | `APP_STORE_APP_IDENTITY` | variable | `Apple Distribution: <team name> (<team ID>)`, exactly as the certificate names it |
 | `APP_STORE_INSTALLER_IDENTITY` | variable | `3rd Party Mac Developer Installer: <team name> (<team ID>)`, from the Mac Installer Distribution certificate |
-| `APP_STORE_API_KEY_ID` | variable | The ID of an App Store Connect API key with the App Manager role, as the notary key's Developer role does not submit versions |
+| `APP_STORE_API_KEY_ID` | variable | The ID of an App Store Connect API key with the App Manager role, as the notary key's Developer role does not make versions |
 | `APP_STORE_P12` | secret | Both certificates with their private keys, one .p12 file in base64 |
 | `APP_STORE_P12_PASSWORD` | secret | Its password |
 | `APP_STORE_PROFILE` | secret | The Mac App Store Connect provisioning profile of `run.triib`, in base64 |
@@ -396,7 +404,7 @@ It runs in the environment `release` too, takes `APPLE_API_ISSUER` from
 The two certificates, their password and the API key belong to the team,
 so its other Mac apps can use the same ones, kept as secrets and
 variables of the GitHub organization. The profile is triib's own, and so
-is `MAC_APP_STORE`. `scripts/app-store-submit.py` takes the app's bundle
+is `MAC_APP_STORE`. `scripts/app-store-prepare.py` takes the app's bundle
 ID, version and notes, and works for any of them.
 
 The certificates and the profile last a year; a renewed certificate needs

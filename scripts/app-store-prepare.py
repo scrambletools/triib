@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Sends an uploaded build of a Mac app to App Review as an update.
+"""Prepares an uploaded build of a Mac app as an App Store update.
 
-    app-store-submit.py submit --bundle-id ID --version X.Y.Z --build BUILD
-                        [--notes FILE]
-    app-store-submit.py whats-new --version X.Y.Z [--notes FILE]
+    app-store-prepare.py prepare --bundle-id ID --version X.Y.Z --build BUILD
+                         [--notes FILE]
+    app-store-prepare.py whats-new --version X.Y.Z [--notes FILE]
 
-submit waits for App Store Connect to process the build, makes the
-version (or renames the one being prepared), writes its What's New, and
-submits it to App Review. An approved version does not go out: it waits
-until a person releases it in App Store Connect, and nothing here can.
+prepare waits for App Store Connect to process the build, makes the
+version (or renames the one being prepared), writes its What's New and
+gives it the build. There it stops: submitting it to App Review is the
+owner's decision, made in App Store Connect, and so is releasing it once
+approved. Nothing here can do either.
+
 Everything else, such as the description and screenshots, carries over
-from the version before, so the first version has to be submitted by hand; without one on
-the App Store this stops. A version still waiting for review is taken
-back and replaced; one in review, or approved and waiting to be
-released, is left, and this stops.
+from the version before, so the first version has to be made by hand;
+without one on the App Store this stops. It also stops, changing nothing,
+while another version waits for review, is in review, or is approved and
+waits to be released.
 
 What's New is the text in packaging/macos/whats-new.txt below its first
 line, which names the version it is for; for any other version it is
@@ -152,31 +154,7 @@ def processed(app, version, build):
     sys.exit("App Store Connect has not processed the build in an hour.")
 
 
-def withdraw(app, version):
-    """Takes back a version that waits for review, so it can change."""
-    for submission in call(
-        "GET",
-        f"apps/{app}/reviewSubmissions",
-        **{"filter[platform]": PLATFORM, "filter[state]": "WAITING_FOR_REVIEW"},
-    ):
-        call(
-            "PATCH",
-            f"reviewSubmissions/{submission['id']}",
-            {
-                "type": "reviewSubmissions",
-                "id": submission["id"],
-                "attributes": {"canceled": True},
-            },
-        )
-    for _ in range(20):
-        now = call("GET", f"appStoreVersions/{version}")
-        if state(now) in EDITABLE:
-            return
-        time.sleep(POLL)
-    sys.exit("The version waiting for review could not be taken back.")
-
-
-def submit(arguments, text):
+def prepare(arguments, text):
     apps = call("GET", "apps", **{"filter[bundleId]": arguments.bundle_id})
     # The filter also matches ids that only begin with it.
     apps = [app for app in apps if app["attributes"]["bundleId"] == arguments.bundle_id]
@@ -187,13 +165,13 @@ def submit(arguments, text):
         "GET", f"apps/{app}/appStoreVersions", **{"filter[platform]": PLATFORM, "limit": 50}
     )
     if not any(state(version) in RELEASED for version in versions):
-        sys.exit("No version is on the App Store yet. Submit the first one by hand.")
+        sys.exit("No version is on the App Store yet. Make the first one by hand.")
     same = [v for v in versions if v["attributes"]["versionString"] == arguments.version]
     if any(state(version) in RELEASED for version in same):
         sys.exit(f"{arguments.version} is on the App Store already.")
     pending = [v for v in versions if state(v) not in RELEASED]
     for version in pending:
-        if state(version) not in EDITABLE | {"WAITING_FOR_REVIEW"}:
+        if state(version) not in EDITABLE:
             name = version["attributes"]["versionString"]
             sys.exit(f"{name} is {state(version)}: run this again once that is over.")
 
@@ -201,8 +179,6 @@ def submit(arguments, text):
     attributes = {"versionString": arguments.version, "releaseType": "MANUAL"}
     if pending:
         identifier = pending[0]["id"]
-        if state(pending[0]) == "WAITING_FOR_REVIEW":
-            withdraw(app, identifier)
         call(
             "PATCH",
             f"appStoreVersions/{identifier}",
@@ -235,71 +211,31 @@ def submit(arguments, text):
     )
 
     # Going out is a person's decision, so one that would do so by itself
-    # is not submitted.
+    # is not left ready to submit.
     version = call("GET", f"appStoreVersions/{identifier}")
     if version["attributes"].get("releaseType") != "MANUAL":
-        sys.exit("The version is not set to wait for its release by hand: not submitted.")
+        sys.exit("The version is not set to wait for its release by hand: do not submit it.")
 
-    # One left open by an earlier try is used again.
-    waiting = call(
-        "GET",
-        f"apps/{app}/reviewSubmissions",
-        **{"filter[platform]": PLATFORM, "filter[state]": "READY_FOR_REVIEW"},
-    )
-    submission = (
-        waiting[0]
-        if waiting
-        else call(
-            "POST",
-            "reviewSubmissions",
-            {
-                "type": "reviewSubmissions",
-                "attributes": {"platform": PLATFORM},
-                "relationships": {"app": link("apps", app)},
-            },
-        )
-    )["id"]
-    if not call("GET", f"reviewSubmissions/{submission}/items"):
-        call(
-            "POST",
-            "reviewSubmissionItems",
-            {
-                "type": "reviewSubmissionItems",
-                "relationships": {
-                    "reviewSubmission": link("reviewSubmissions", submission),
-                    "appStoreVersion": link("appStoreVersions", identifier),
-                },
-            },
-        )
-    call(
-        "PATCH",
-        f"reviewSubmissions/{submission}",
-        {
-            "type": "reviewSubmissions",
-            "id": submission,
-            "attributes": {"submitted": True},
-        },
-    )
-    print(f"{arguments.bundle_id} {arguments.version} ({arguments.build}) is submitted to App Review.")
-    print("Once approved, it waits to be released in App Store Connect.")
+    print(f"{arguments.bundle_id} {arguments.version} ({arguments.build}) is prepared.")
+    print("It is not submitted: that is done in App Store Connect.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("submit", "whats-new"):
+    for name in ("prepare", "whats-new"):
         command = commands.add_parser(name)
         command.add_argument("--version", required=True)
         command.add_argument("--notes", default="packaging/macos/whats-new.txt")
-        if name == "submit":
+        if name == "prepare":
             command.add_argument("--build", required=True)
             command.add_argument("--bundle-id", required=True)
     arguments = parser.parse_args()
     with open(arguments.notes, encoding="utf-8") as file:
         text = whats_new(file.read(), arguments.version)
     print(text, flush=True)
-    if arguments.command == "submit":
-        submit(arguments, text)
+    if arguments.command == "prepare":
+        prepare(arguments, text)
 
 
 main()
