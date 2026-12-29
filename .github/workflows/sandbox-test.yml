@@ -1,0 +1,13 @@
+name: Sandbox test
+on:
+  push:
+    branches: [app-store-sandbox-test]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash sandbox-test/run.sh
