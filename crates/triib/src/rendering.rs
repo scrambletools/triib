@@ -50,11 +50,19 @@ pub fn fall_back(message: &str) -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
     };
-    std::process::Command::new(exe)
-        .args(std::env::args_os().skip(1))
-        .env(BACKEND, SOFTWARE)
-        .spawn()
-        .is_ok()
+    // macOS ends an app in its sandbox that another one in it starts, so
+    // there Launch Services starts triib, which finds the marker.
+    let mut command = if triib_store::paths::APP_STORE {
+        let mut open = std::process::Command::new("/usr/bin/open");
+        open.args(["-n", "-b", crate::app::APP_ID]);
+        open
+    } else {
+        std::process::Command::new(exe)
+    };
+    if !triib_store::paths::APP_STORE {
+        command.args(std::env::args_os().skip(1));
+    }
+    command.env(BACKEND, SOFTWARE).spawn().is_ok()
 }
 
 /// For trying the fallback in a development build: with

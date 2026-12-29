@@ -6,6 +6,7 @@
 # Tools' Developer ID signatures and is notarized (docs/RELEASING.md).
 #
 #   packaging/macos/bundle.sh [--pkg] [--out DIR] [--arch arm64|x86_64]
+#   packaging/macos/bundle.sh --app-store [--pkg] [--out DIR]
 #
 # The app is built for this Mac's architecture unless --arch names the
 # other: arm64 for Apple Silicon, x86_64 for Intel. The package installs
@@ -18,6 +19,17 @@
 # The installer's first page says so and why (welcome.html), and as it
 # opens, it warns when the Mac has no AVB Ethernet port
 # (distribution.xml).
+#
+# --app-store builds the edition for the Mac App Store instead, for both
+# architectures in one app: in Apple's sandbox, as app-store.entitlements
+# opens it, on an Ethernet channel rather than the BPF devices, without
+# triib-cli and the video preview. TRIIB_PROFILE, its provisioning
+# profile, goes into the app, which then names the team as the profile
+# does and asks for the channel's entitlement; macOS ends an app that asks
+# for it without a profile, so one signed ad hoc runs but reaches no
+# network. TRIIB_BUILD numbers the build, which the App Store wants higher
+# for each upload of a version; the version by default. Its package, from
+# --pkg, holds only the app.
 #
 # TRIIB_PRODUCTION=1 makes a release build, as in CI; without it the app
 # is the development build, with its own settings and cache.
@@ -41,10 +53,12 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 here="$root/packaging/macos"
 out="$root/target/macos"
 pkg=false
+store=false
 arch=$(uname -m)
 while [ $# -gt 0 ]; do
     case "$1" in
         --pkg) pkg=true ;;
+        --app-store) store=true ;;
         --out) out=$2; shift ;;
         --arch) arch=$2; shift ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
@@ -64,31 +78,45 @@ else
     name=triib-dev; id=run.triib.dev
 fi
 
-# Built for the other architecture, the programs go under its own target
-# folder, so this Mac's build stays where it was.
-build=(cargo build --release --locked -p triib -p triib-cli --manifest-path "$root/Cargo.toml")
-if [ -n "${FFMPEG_DIR:-}" ]; then
-    build+=(--features triib/video-preview)
-fi
-if [ "$arch" = "$(uname -m)" ]; then
-    "${build[@]}"
-    built="$root/target/release"
+if $store; then
+    # Apart from other builds, whose features differ.
+    built="$root/target/app-store"
+    slices=()
+    for triple in aarch64-apple-darwin x86_64-apple-darwin; do
+        cargo build --release --locked -p triib --features triib/app-store --target "$triple" \
+            --manifest-path "$root/Cargo.toml" --target-dir "$built"
+        slices+=("$built/$triple/release/triib")
+    done
+    lipo -create "${slices[@]}" -output "$built/triib"
+    programs=("$built/triib")
 else
-    "${build[@]}" --target "$triple"
-    built="$root/target/$triple/release"
+    # Built for the other architecture, the programs go under its own target
+    # folder, so this Mac's build stays where it was.
+    build=(cargo build --release --locked -p triib -p triib-cli --manifest-path "$root/Cargo.toml")
+    if [ -n "${FFMPEG_DIR:-}" ]; then
+        build+=(--features triib/video-preview)
+    fi
+    if [ "$arch" = "$(uname -m)" ]; then
+        "${build[@]}"
+        built="$root/target/release"
+    else
+        "${build[@]}" --target "$triple"
+        built="$root/target/$triple/release"
+    fi
+    programs=("$built/triib" "$built/triib-cli")
 fi
 
 app="$out/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/licenses/fonts"
-cp "$built/triib" "$built/triib-cli" "$app/Contents/MacOS/"
+cp "${programs[@]}" "$app/Contents/MacOS/"
 cp "$root/LICENSE-MIT" "$root/LICENSE-APACHE" "$app/Contents/Resources/licenses/"
 cp "$root"/packaging/licenses/* "$app/Contents/Resources/licenses/fonts/"
 
 # FFmpeg's libraries in Frameworks, each named as triib was linked
 # against it and found there through the app's rpath.
 frameworks="$app/Contents/Frameworks"
-if [ -n "${FFMPEG_DIR:-}" ]; then
+if [ -n "${FFMPEG_DIR:-}" ] && ! $store; then
     mkdir -p "$frameworks" "$app/Contents/Resources/licenses/ffmpeg"
     cp "$FFMPEG_DIR"/share/licenses/ffmpeg/* "$app/Contents/Resources/licenses/ffmpeg/"
     carried=""
@@ -130,6 +158,17 @@ if [ -e "$(png 512)" ]; then
     icon_entry="<key>CFBundleIconFile</key><string>triib</string>"
 fi
 
+build=$version
+copyright="MIT OR Apache-2.0"
+usage='<key>NSAudioCaptureUsageDescription</key><string>triib plays what apps send to an audio device, such as this Mac'"'"'s own AVB streams, through an output you pick, when you ask it to listen.</string>
+    <key>NSMicrophoneUsageDescription</key><string>triib plays an audio input, such as this Mac'"'"'s own AVB streams, through an output you pick, when you ask it to listen.</string>'
+if $store; then
+    build=${TRIIB_BUILD:-$version}
+    copyright="Copyright © 2026 Scramble Tools LLC"
+    # Its only encryption is what macOS and HTTPS have.
+    usage='<key>NSLocalNetworkUsageDescription</key><string>triib finds the AVB devices on your network, and shows and changes how they are connected.</string>
+    <key>ITSAppUsesNonExemptEncryption</key><false/>'
+fi
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -142,16 +181,31 @@ cat > "$app/Contents/Info.plist" <<PLIST
     $icon_entry
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
-    <key>CFBundleVersion</key><string>$version</string>
+    <key>CFBundleVersion</key><string>$build</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSAudioCaptureUsageDescription</key><string>triib plays what apps send to an audio device, such as this Mac's own AVB streams, through an output you pick, when you ask it to listen.</string>
-    <key>NSMicrophoneUsageDescription</key><string>triib plays an audio input, such as this Mac's own AVB streams, through an output you pick, when you ask it to listen.</string>
-    <key>NSHumanReadableCopyright</key><string>MIT OR Apache-2.0</string>
+    $usage
+    <key>NSHumanReadableCopyright</key><string>$copyright</string>
 </dict>
 </plist>
 PLIST
+if $store; then
+    # What Xcode writes about how an app was built, which the App Store
+    # reads.
+    sdk=$(xcrun --sdk macosx --show-sdk-version)
+    xcode=$(xcodebuild -version | awk 'NR == 1 {split($2, v, "."); printf "%02d%d%d", v[1], v[2], v[3]}')
+    for entry in "BuildMachineOSBuild=$(sw_vers -buildVersion)" DTPlatformName=macosx \
+        "DTPlatformVersion=$sdk" "DTSDKName=macosx$sdk" \
+        "DTSDKBuild=$(xcrun --sdk macosx --show-sdk-build-version)" "DTXcode=$xcode" \
+        "DTXcodeBuild=$(xcodebuild -version | awk 'NR == 2 {print $3}')"; do
+        plutil -insert "${entry%%=*}" -string "${entry#*=}" "$app/Contents/Info.plist"
+    done
+    plutil -insert CFBundleSupportedPlatforms -json '["MacOSX"]' "$app/Contents/Info.plist"
+    if [ -n "${TRIIB_PROFILE:-}" ]; then
+        cp "$TRIIB_PROFILE" "$app/Contents/embedded.provisionprofile"
+    fi
+fi
 plutil -lint "$app/Contents/Info.plist" >/dev/null
 
 # Extended attributes would go into the package as AppleDouble files.
@@ -173,7 +227,9 @@ if [ -d "$frameworks" ]; then
         codesign "${sign[@]}" "$library"
     done
 fi
-codesign "${sign[@]}" --identifier "$id.cli" "$app/Contents/MacOS/triib-cli"
+if ! $store; then
+    codesign "${sign[@]}" --identifier "$id.cli" "$app/Contents/MacOS/triib-cli"
+fi
 # Signed without a team, ad hoc or locally, triib would refuse FFmpeg's libraries.
 entitlements="$here/triib.entitlements"
 team=""
@@ -185,11 +241,38 @@ if [ "$team" = "not set" ]; then
     cp "$here/triib.entitlements" "$entitlements"
     /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$entitlements"
 fi
+if $store; then
+    entitlements=$(mktemp -d)/triib.entitlements
+    cp "$here/app-store.entitlements" "$entitlements"
+    if [ -n "${TRIIB_PROFILE:-}" ]; then
+        # The App Store asks for the team and the app's id as the profile
+        # has them.
+        profile=$(mktemp)
+        security cms -D -i "$TRIIB_PROFILE" >"$profile"
+        team=$(plutil -extract TeamIdentifier.0 raw "$profile")
+        buddy() { /usr/libexec/PlistBuddy -c "$1" "$entitlements"; }
+        buddy "Add :com.apple.application-identifier string $team.$id"
+        buddy "Add :com.apple.developer.team-identifier string $team"
+        buddy "Add :com.apple.developer.networking.custom-protocol bool true"
+    fi
+fi
 codesign "${sign[@]}" --entitlements "$entitlements" "$app"
 codesign --verify --strict "$app"
 echo "$app"
 
-if $pkg; then
+if $pkg && $store; then
+    package="$out/$name-$version-app-store.pkg"
+    rm -f "$package"
+    product=(--component "$app" /Applications)
+    if [ -n "${TRIIB_INSTALLER_IDENTITY:-}" ]; then
+        product+=(--sign "$TRIIB_INSTALLER_IDENTITY")
+        if [ -n "${TRIIB_SIGN_KEYCHAIN:-}" ]; then
+            product+=(--keychain "$TRIIB_SIGN_KEYCHAIN")
+        fi
+    fi
+    productbuild "${product[@]}" "$package" >/dev/null
+    echo "$package"
+elif $pkg; then
     payload=$(mktemp -d)
     mkdir -p "$payload/Applications" "$payload/Library/LaunchDaemons" \
         "$payload/Library/Application Support/triib"

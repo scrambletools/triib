@@ -3354,10 +3354,10 @@ checksum = "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d"
 
 [[package]]
 name = "raw-ether"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d66ef1a3463d64480a3365492192b67212ac859bb16dde19e727eeb0b1c64be"
+version = "0.2.2"
+source = "git+https://github.com/scrambletools/gptp?branch=ethernet-channel#fd8835897a04cb471753b059153f771e49140609"
 dependencies = [
+ "block2 0.6.2",
  "libc",
  "windows-sys 0.61.2",
 ]
@@ -4470,6 +4470,7 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-foundation 0.3.2",
  "png",
+ "raw-ether",
  "rfd",
  "rmcp",
  "rust-embed",
@@ -5382,7 +5383,7 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winit"
 version = "0.30.13"
-source = "git+https://github.com/scrambletools/scramble-ui?rev=b9e8848bdaedadaf6f27d9e36722872de95cb0bd#b9e8848bdaedadaf6f27d9e36722872de95cb0bd"
+source = "git+https://github.com/scrambletools/scramble-ui?rev=ccc437c5238a1331278dba28af6aa1282d33b77a#ccc437c5238a1331278dba28af6aa1282d33b77a"
 dependencies = [
  "ahash",
  "android-activity",

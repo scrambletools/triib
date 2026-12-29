@@ -25,6 +25,14 @@ impl Storage {
         self as usize
     }
 
+    /// The setting's name.
+    #[cfg(target_os = "macos")]
+    pub fn key(self) -> &'static str {
+        match self {
+            Storage::Presets => "presets",
+        }
+    }
+
     pub fn label(self) -> String {
         match self {
             Storage::Presets => fl!("settings-storage-presets"),

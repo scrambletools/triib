@@ -1224,6 +1224,9 @@ mac-entity-note = macOS runs this entity. While one of its streams is connected,
 mac-open-audio-midi-setup = Open Audio MIDI Setup
 # $interface is a network interface, such as en0.
 mac-avb-off = AVB is off on { $interface }, so this Mac has no AVB entity of its own. Turn it on in Audio MIDI Setup's Network Device Browser.
+# The Mac App Store's triib, which takes AVB's control messages from
+# macOS while it is open. $interface is a network interface, such as en0.
+mac-avb-held = While triib is open, this Mac's own AVB on { $interface } doesn't answer other controllers.
 # A Mac's AVB entity receiving a stream while it keeps its own clock,
 # which leaves silent gaps in what it plays. $clock is a clock source's
 # name, such as Mac System Clock.

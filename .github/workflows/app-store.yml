@@ -1,0 +1,59 @@
+name: App Store
+
+# The Mac App Store's edition (docs/RELEASING.md, "The App Store
+# edition"), signed ad hoc, to be tried: it does not go with a release.
+on:
+  push:
+    branches: [app-store]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-directories: target/app-store
+      - name: Clippy
+        run: cargo clippy -p triib --features app-store --all-targets --locked -- -D warnings
+      - name: App and package
+        run: packaging/macos/bundle.sh --app-store --pkg --out dist
+        env:
+          TRIIB_PRODUCTION: '1'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-store
+          path: dist/*.pkg
+
+  install:
+    name: install (${{ matrix.runner }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-store
+          path: packages
+      - name: Install and run in the sandbox
+        run: packaging/tests/macos/test-app-store.sh packages/*.pkg
+        env:
+          TRIIB_TEST_KEEP: ${{ runner.temp }}/kept
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: install-${{ matrix.runner }}
+          path: ${{ runner.temp }}/kept
+          if-no-files-found: ignore

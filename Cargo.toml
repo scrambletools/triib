@@ -18,6 +18,8 @@ avb-mrp = { version = "0.2.0", default-features = false }
 avb-net = { version = "0.1.7", default-features = false }
 avb-stream = "0.8.0"
 gptp = "0.3"
+# What avb-net opens sockets with, for its ethernet-channel feature.
+raw-ether = "0.2"
 # This computer's entities run in avb-endpointd, shared with plaa.
 avb-endpointd = "0.8.0"
 triib-store = { path = "crates/triib-store", version = "1.8.0" }
@@ -46,4 +48,8 @@ strip = true
 iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
 iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
 iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
-winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
+# A later copy than the rest, for its macOS part without private functions,
+# which the Mac App Store refuses.
+winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "ccc437c5238a1331278dba28af6aa1282d33b77a" }
+# Until a release with the ethernet-channel feature is on crates.io.
+raw-ether = { git = "https://github.com/scrambletools/gptp", branch = "ethernet-channel" }

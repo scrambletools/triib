@@ -662,7 +662,7 @@ impl Triib {
         } else {
             crate::monitor::Status::off()
         };
-        if listen.enabled && !cfg!(test) {
+        if listen.enabled && !cfg!(test) && !triib_store::paths::APP_STORE {
             self.monitor = Some(crate::monitor::Supervisor::start(listen, |status| {
                 crate::post(External::Monitor(status));
             }));
@@ -671,6 +671,10 @@ impl Triib {
 
     /// Asks macOS again whether it runs AVB on the interface.
     fn refresh_avb(&mut self) {
+        // In the sandbox macOS says nothing of it.
+        if triib_store::paths::APP_STORE {
+            return;
+        }
         self.avb_enabled = self
             .settings
             .interface
@@ -1495,6 +1499,10 @@ impl Triib {
                 );
             }
             Message::StorageChosen(storage, Ok(Some(folder))) => {
+                #[cfg(target_os = "macos")]
+                if triib_store::paths::APP_STORE {
+                    crate::sandbox_macos::keep(storage.key(), &folder);
+                }
                 self.set_storage(storage, &folder);
             }
             Message::StorageChosen(_, Ok(None)) => {}

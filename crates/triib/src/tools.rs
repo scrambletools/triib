@@ -1311,6 +1311,7 @@ pub fn list() -> Value {
     Value::Array(
         TOOLS
             .iter()
+            .filter(|tool| offered(tool.name))
             .map(|tool| {
                 json!({
                     "name": tool.name,
@@ -1335,7 +1336,13 @@ fn annotations(kind: Kind) -> Value {
 
 /// The tool named `name`.
 pub fn find(name: &str) -> Option<&'static Tool> {
-    TOOLS.iter().find(|tool| tool.name == name)
+    TOOLS.iter().find(|tool| tool.name == name && offered(name))
+}
+
+/// Whether this triib has the tool: the App Store's does not listen.
+fn offered(name: &str) -> bool {
+    !triib_store::paths::APP_STORE
+        || !["list_audio_devices", "audio_monitor", "set_audio_monitor"].contains(&name)
 }
 
 impl Tool {

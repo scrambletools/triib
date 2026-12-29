@@ -233,6 +233,40 @@ subject changes when the repository moves to another organization, as
 it did from scrambletoolsllc in December 2026, and the credential must
 change with it.
 
+## The App Store edition
+
+`packaging/macos/bundle.sh --app-store` builds triib for the Mac App
+Store, one app for Apple Silicon and Intel. The `app-store` feature
+(`triib_store::paths::APP_STORE`) makes it differ from triib.run's:
+
+- It runs in Apple's sandbox, as `packaging/macos/app-store.entitlements`
+  opens it: the network, Downloads, and files and folders the person
+  chooses. A folder chosen in Settings is kept by a security-scoped
+  bookmark (`sandbox_macos.rs`).
+- It reaches ATDECC through an Ethernet channel of Apple's Network
+  framework (raw-ether's `ethernet-channel` feature), not the BPF
+  devices, so nothing is installed beside the app. It takes the
+  entitlement `com.apple.developer.networking.custom-protocol`, which
+  the app ID has with the Custom Network Protocol capability, and which
+  its provisioning profile then carries.
+- While it is open, the channel takes AVB's control messages from macOS on
+  that interface, so the Mac's own AVB entity answers no other
+  controller; triib says so in the Entities view. The entity is not
+  shown, and neither is Listen.
+- It does not listen for gPTP, so the network map lacks this Mac's place.
+- It has no video preview, no triib-cli, and no check for new versions,
+  which the App Store brings.
+
+The App Store workflow builds it signed ad hoc, without the entitlement,
+as macOS ends an app that has it without a profile. That one finds no
+devices, and `packaging/tests/macos/test-app-store.sh` checks the rest.
+To try it on a network, or for the App Store, `bundle.sh` signs it with
+the identity in `TRIIB_SIGN_IDENTITY` (Apple Development, or Apple
+Distribution), takes the provisioning profile of that kind for
+`run.triib` in `TRIIB_PROFILE`, and signs the package with the Mac
+Installer Distribution identity in `TRIIB_INSTALLER_IDENTITY`. Each
+upload of a version needs a higher `TRIIB_BUILD`.
+
 ## macOS signing
 
 Releases carry Scramble Tools' Developer ID signatures and are

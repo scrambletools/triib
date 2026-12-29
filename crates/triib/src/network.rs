@@ -649,8 +649,15 @@ fn run(
     let mut notifying: HashSet<EntityId> = HashSet::new();
     let mut uploads = Uploads::new(generation);
     let mut logs = Logs::new(generation);
-    // Without it the network view only lacks this computer's place.
-    let mut gptp = match NeighborListener::open(interface) {
+    // Without it the network view only lacks this computer's place. An
+    // Ethernet channel for gPTP could keep it from macOS, whose clock runs
+    // on it, so the App Store's triib opens none.
+    let listener = if triib_store::paths::APP_STORE {
+        Err(io::ErrorKind::Unsupported.into())
+    } else {
+        NeighborListener::open(interface)
+    };
+    let mut gptp = match listener {
         Ok(listener) => Some(listener),
         Err(error) => {
             report(generation, ReportKind::CannotListen(error.to_string()));

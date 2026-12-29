@@ -37,6 +37,8 @@ mod network;
 mod presets;
 mod preview;
 mod rendering;
+#[cfg(target_os = "macos")]
+mod sandbox_macos;
 mod settings;
 mod settings_view;
 mod storage;
@@ -96,7 +98,9 @@ pub fn post(event: External) {
 const INTERFACE_POLL: std::time::Duration = std::time::Duration::from_secs(2);
 
 fn main() -> iced::Result {
-    if let Some(code) = scramble_ui::update::run_helper(&update::APP) {
+    if !triib_store::paths::APP_STORE
+        && let Some(code) = scramble_ui::update::run_helper(&update::APP)
+    {
         std::process::exit(code);
     }
     crash::install();
@@ -140,13 +144,17 @@ fn main() -> iced::Result {
     if let Some(dir) = omarchy_dir.clone() {
         omarchy::watch(dir, || post(External::OmarchyThemeChanged));
     }
+    #[cfg(target_os = "macos")]
+    if triib_store::paths::APP_STORE {
+        sandbox_macos::restore();
+    }
     watch_interfaces();
     serve_control();
     #[cfg(target_os = "macos")]
     menu_macos::set_handler();
     if host::SUPPORTED {
         watch_endpoints();
-    } else {
+    } else if !triib_store::paths::APP_STORE {
         watch_audio_devices();
     }
 
