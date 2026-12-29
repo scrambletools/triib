@@ -30,7 +30,8 @@ while read -r binary; do
     if otool -L "$binary" | grep PrivateFrameworks; then found=1; fi
     LC_ALL=C strings -a "$binary" >"$work/strings"
     if grep -E 'PrivateFrameworks|TimeSync\.framework|CGS(MainConnectionID|SetWindow)' "$work/strings"; then found=1; fi
-    echo "methods with a leading underscore:"
-    LC_ALL=C grep -E '^_[a-z][A-Za-z]+:([A-Za-z]+:)*$' "$work/strings" | sort -u || true
+    if LC_ALL=C grep -aoE '_wantsKeyDownForEvent:|busyButClickableCursor|_(help|zoom|move|wait|window)[A-Za-z]*Cursor' "$binary" | sort -u; then found=1; fi
+    echo "other names like private methods, to look over:"
+    LC_ALL=C grep -aoE '(^|[^A-Za-z0-9_$.])_[a-z][A-Za-z]*:([A-Za-z]+:)*' "$binary" | LC_ALL=C grep -aoE '_[a-z][A-Za-z:]*$' | sort -u || true
 done < <(find "$app/Contents" -type f \( -perm -u+x -o -name '*.dylib' \))
 exit $found

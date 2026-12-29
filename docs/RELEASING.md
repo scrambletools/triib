@@ -384,6 +384,10 @@ workflow may take either step.
   While one waits for review, is in review, or is approved and not yet
   released, the workflow stops and changes nothing: run its failed job
   again later.
+- `packaging/tests/macos/private-apis.sh` stops the workflow when the app
+  uses private Apple APIs, which App Review refuses. winit's
+  `_wantsKeyDownForEvent:` and ten undocumented cursors are to be settled
+  before the first submission, with its `macos-public-api` feature.
 - Run by hand with `check`, it builds and signs, and has Apple validate
   the package, without uploading it.
 
