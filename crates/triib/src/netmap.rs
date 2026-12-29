@@ -837,15 +837,19 @@ fn topology_of(triib: &Triib) -> Topology {
                 ours: clock.grandmaster_is_us,
             })
         });
-    let host = (matches!(triib.network_state, NetworkState::Running { .. }) && !shown_by_entities)
-        .then(|| match Plugged::of(&triib.peers, entity) {
-            _ if triib.cannot_listen.is_some() => HostReport::CannotListen,
-            Plugged::Bridge(bridge) => HostReport::Heard(bridge.clock, bridge.port, bridge.synced),
-            Plugged::Shared(endpoints) => {
-                HostReport::Shared(endpoints.iter().map(|peer| peer.clock).collect(), clock)
-            }
-            Plugged::Unheard => HostReport::Unheard,
-        });
+    // The App Store's triib never listens for gPTP, so this computer's
+    // place is no problem of the network's to show, and it is left out.
+    let placed = matches!(triib.network_state, NetworkState::Running { .. })
+        && !triib_store::paths::APP_STORE
+        && !shown_by_entities;
+    let host = placed.then(|| match Plugged::of(&triib.peers, entity) {
+        _ if triib.cannot_listen.is_some() => HostReport::CannotListen,
+        Plugged::Bridge(bridge) => HostReport::Heard(bridge.clock, bridge.port, bridge.synced),
+        Plugged::Shared(endpoints) => {
+            HostReport::Shared(endpoints.iter().map(|peer| peer.clock).collect(), clock)
+        }
+        Plugged::Unheard => HostReport::Unheard,
+    });
     let mut topology = Topology::build(&reports, host);
     // An entity this computer runs, which triib cannot read from here.
     for node in &mut topology.nodes {
