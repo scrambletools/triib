@@ -1,0 +1,31 @@
+name: Try winget manifests
+on:
+  push:
+    branches: [try-winget]
+permissions:
+  contents: read
+jobs:
+  winget:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+      - shell: pwsh
+        run: |
+          gh release download v1.8.0 --pattern '*.msi' --dir packages
+          if ($LASTEXITCODE -ne 0) { throw "no MSIs" }
+          $date = gh release view v1.8.0 --json publishedAt --jq '.publishedAt[:10]'
+          packaging\windows\winget.ps1 -Version 1.8.0 -Packages packages -Out manifests -Date $date
+          gh api -X GET search/issues --jq .total_count -f q="repo:microsoft/winget-pkgs is:pr is:open in:title ScrambleTools.triib 1.8.0"
+          if ($LASTEXITCODE -ne 0) { throw "search failed" }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          Get-AuthenticodeSignature wingetcreate.exe | Format-List Status, SignerCertificate
+          .\wingetcreate.exe info
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate does not run" }
+          # As the App would install it: silently, for the user, by winget.
+          winget settings --enable LocalManifestFiles
+          winget install --manifest manifests --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget could not install it" }
+          & "$env:LOCALAPPDATA\Programs\triib\triib-cli.exe" --version
+          winget list --name triib --accept-source-agreements --disable-interactivity
+        env:
+          GH_TOKEN: ${{ github.token }}
