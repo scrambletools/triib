@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+PackageIdentifier: ScrambleTools.triib
+PackageVersion: {VERSION}
+Platform:
+- Windows.Desktop
+InstallerType: wix
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+UpgradeBehavior: install
+Commands:
+- triib-cli
+ReleaseDate: {DATE}
+Installers:
+- Architecture: x64
+  InstallerUrl: {URL}/triib-{VERSION}-x64.msi
+  InstallerSha256: {X64_SHA256}
+  ProductCode: '{X64_PRODUCT}'
+  AppsAndFeaturesEntries:
+  - ProductCode: '{X64_PRODUCT}'
+    UpgradeCode: '{X64_UPGRADE}'
+- Architecture: arm64
+  InstallerUrl: {URL}/triib-{VERSION}-arm64.msi
+  InstallerSha256: {ARM64_SHA256}
+  ProductCode: '{ARM64_PRODUCT}'
+  AppsAndFeaturesEntries:
+  - ProductCode: '{ARM64_PRODUCT}'
+    UpgradeCode: '{ARM64_UPGRADE}'
+ManifestType: installer
+ManifestVersion: 1.12.0
