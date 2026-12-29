@@ -30,7 +30,7 @@ jobs:
     # Built on an older system so the packages run on newer ones too:
     # Ubuntu 24.04, as PipeWire's Rust bindings need its headers, so the
     # packages need glibc 2.39. The
-    # Debian and RPM packages grant avb-netraw, which opens the others'
+    # Debian, RPM and Arch packages grant avb-netraw, which opens the others'
     # raw sockets, CAP_NET_RAW as they install; a plain archive cannot, so
     # it says how in the README. No AppImage or Flatpak, which cannot carry
     # the capability. GitHub has
@@ -138,7 +138,7 @@ jobs:
           scripts/dist-install.sh ${{ steps.build.outputs.binaries }} stage /usr
           endpointd/scripts/dist-install.sh ${{ steps.build.outputs.endpointd }} stage /usr
           gptp/scripts/dist-install.sh ${{ steps.build.outputs.gptpd }} stage /usr
-      - name: Debian and RPM packages
+      - name: Debian, RPM and Arch packages
         run: |
           curl -sSLf -o nfpm.deb \
             "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_$(dpkg --print-architecture).deb"
@@ -147,6 +147,7 @@ jobs:
           export VERSION=${{ steps.version.outputs.version }}
           ARCH=${{ matrix.deb }} nfpm package -f packaging/nfpm.yaml -p deb -t dist/
           ARCH=${{ matrix.arch }} nfpm package -f packaging/nfpm.yaml -p rpm -t dist/
+          ARCH=${{ matrix.arch }} nfpm package -f packaging/nfpm.yaml -p archlinux -t dist/
       - name: Plain archive
         run: |
           tar -C stage -czf dist/triib-${{ steps.version.outputs.version }}-${{ matrix.arch }}-linux.tar.gz usr
@@ -394,6 +395,9 @@ jobs:
   linux-install:
     # Fresh containers of the distributions each package is for. RISC-V
     # runs under QEMU, so its test leaves out raw Ethernet and the window.
+    # Arch's own image is x86_64 only: ARM64's and RISC-V's, of Arch Linux
+    # ARM and Arch Linux RISC-V, are menci/archlinuxarm, built daily.
+    # Fedora's has no RISC-V, whose image is Fedora's RISC-V group's.
     name: linux-install (${{ matrix.image }}, ${{ matrix.arch }})
     needs: linux
     strategy:
@@ -407,7 +411,25 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
           - arch: riscv64
+            image: 'debian:13'
+            runner: ubuntu-24.04
+          - arch: riscv64
             image: 'ubuntu:24.04'
+            runner: ubuntu-24.04
+          - arch: riscv64
+            image: 'ubuntu:26.04'
+            runner: ubuntu-24.04
+          - arch: riscv64
+            image: 'fedorariscv/base:44'
+            runner: ubuntu-24.04
+          - arch: x86_64
+            image: 'archlinux:latest'
+            runner: ubuntu-24.04
+          - arch: aarch64
+            image: 'menci/archlinuxarm:latest'
+            runner: ubuntu-24.04-arm
+          - arch: riscv64
+            image: 'menci/archlinuxarm:latest'
             runner: ubuntu-24.04
           # Raspberry Pi OS, as on a Raspberry Pi 5: Debian 13 with the
           # Pi's archive, holding gptpd's and avb-endpointd's own packages,
@@ -429,7 +451,8 @@ jobs:
       - name: Install, upgrade, run and remove
         run: |
           case $IMAGE in
-          fedora:*) package=$(ls packages/*.rpm) ;;
+          fedora*) package=$(ls packages/*.rpm) ;;
+          *arch*) package=$(ls packages/*.pkg.tar.zst) ;;
           *) package=$(ls packages/*.deb) ;;
           esac
           case $IMAGE in
@@ -464,8 +487,20 @@ jobs:
   arch-install:
     # The PKGBUILD, built from this tree in a fresh Arch container as
     # someone building it would, and its package tested like the others.
+    # Not on RISC-V, where building it under QEMU would take hours.
+    name: arch-install (${{ matrix.arch }})
     if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'linux' }}
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            image: 'archlinux:latest'
+            runner: ubuntu-24.04
+          - arch: aarch64
+            image: 'menci/archlinuxarm:latest'
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
       - name: Build the package
@@ -487,16 +522,16 @@ jobs:
             exit 1
           fi
           git archive --prefix="triib-$pkgver/" -o "triib-$pkgver.tar.gz" HEAD
-          docker run --rm -v "$PWD:/work" -w /work archlinux:latest \
+          docker run --rm -v "$PWD:/work" -w /work ${{ matrix.image }} \
             packaging/tests/linux/build-arch.sh "triib-$pkgver.tar.gz" dist-arch
       - name: Install, run and remove
-        run: packaging/tests/linux/run.sh archlinux:latest dist-arch/triib-[0-9]*.pkg.tar.zst
+        run: packaging/tests/linux/run.sh ${{ matrix.image }} dist-arch/triib-[0-9]*.pkg.tar.zst
         env:
           TRIIB_TEST_SHOTS: shots
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: shots-arch
+          name: shots-arch-${{ matrix.arch }}
           path: shots/
           if-no-files-found: ignore
           retention-days: 7

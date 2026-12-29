@@ -1,4 +1,4 @@
-# Debian and RPM packages, made with nfpm (https://nfpm.goreleaser.com)
+# Debian, RPM and Arch packages, made with nfpm (https://nfpm.goreleaser.com)
 # from a tree staged by triib's scripts/dist-install.sh and, from builds
 # of their releases' tags, avb-endpointd's and gptpd's:
 #
@@ -7,6 +7,7 @@
 #   gptp/scripts/dist-install.sh gptp/target/release stage /usr
 #   VERSION=1.8.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p deb
 #   VERSION=1.8.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p rpm
+#   VERSION=1.8.0 ARCH=x86_64 nfpm package -f packaging/nfpm.yaml -p archlinux
 #
 # avb-endpointd, which runs host entities, and gptpd, which keeps their
 # network's time, go in this package, as no distribution has them, so
@@ -41,6 +42,7 @@ provides:
 conflicts:
   - avb-endpointd
   - gptpd
+# pacman asks before it takes them out.
 # Replaces in a .deb, Obsoletes in an .rpm: apt, dpkg and dnf take
 # gptpd's and avb-endpointd's own packages out for this one, rather than
 # refusing, as on a computer that had them for another app.
@@ -99,6 +101,27 @@ overrides:
     recommends:
       - mesa-vulkan-drivers
       - polkit
+  # As packaging/arch/triib/PKGBUILD has them, but for ffmpeg, as this
+  # package carries its own, so an update of Arch's cannot break it.
+  archlinux:
+    depends:
+      - alsa-lib
+      - ethtool
+      - gcc-libs
+      - glibc
+      - iproute2
+      - libcap
+      - libpipewire
+      - libxkbcommon
+      - rtkit
+      - vulkan-icd-loader
+      - wayland
+
+archlinux:
+  packager: Scramble Tools <https://github.com/scrambletools>
+  # pacman runs postinstall.sh only for a first install.
+  scripts:
+    postupgrade: ./packaging/linux/postinstall.sh
 
 rpm:
   group: Applications/Multimedia
