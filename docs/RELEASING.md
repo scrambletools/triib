@@ -387,9 +387,11 @@ release is neither approval.
   the version it is for, the text below is what the App Store shows. It
   must not mention other systems, nor what that edition lacks.
 - `packaging/tests/macos/private-apis.sh` stops the workflow when the app
-  uses private Apple APIs, which App Review refuses. winit's
-  `_wantsKeyDownForEvent:` and ten undocumented cursors are to be settled
-  before the first submission, with its `macos-public-api` feature.
+  uses private Apple APIs, which App Review refuses. The
+  `app-store` feature turns on winit's `macos-public-api`, which leaves
+  its private methods out. Before the first submission, try the resize
+  cursors on macOS 15, and on macOS 14 or earlier, where they are to be
+  arrows, and Ctrl-Tab and Ctrl-Esc.
 - Run by hand, it builds from the branch given. Where the signing is not
   set up, it signs ad hoc, and names the artifact
   `app-store-package-unsigned`; a tag then builds nothing.

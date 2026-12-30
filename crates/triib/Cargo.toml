@@ -15,7 +15,7 @@ workspace = true
 # Watching a video stream in the inspector, decoded by FFmpeg on Linux and macOS.
 video-preview = ["dep:ffmpeg-next"]
 # The Mac App Store's triib, for packaging/macos/bundle.sh --app-store.
-app-store = ["triib-store/app-store", "dep:raw-ether", "raw-ether/ethernet-channel"]
+app-store = ["triib-store/app-store", "dep:raw-ether", "raw-ether/ethernet-channel", "dep:winit", "winit/macos-public-api"]
 
 [dependencies]
 iced = { version = "0.14", features = ["advanced", "canvas"] }
@@ -69,6 +69,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 libc = "0.2"
 # avb-net's sockets, which the app-store feature makes Ethernet channels.
 raw-ether = { workspace = true, optional = true }
+winit = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 # `triib --mcp` keeps its pipes from the triib it starts.
