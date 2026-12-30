@@ -15,6 +15,7 @@ if command -v apt-get >/dev/null; then
     versions() { dpkg-query -W -f '${Package} ${Version}\n' "$@"; }
 elif command -v dnf >/dev/null; then
     add() { dnf install -y "$@"; }
+    command -v tar >/dev/null || add tar
     has() { rpm -q "$1" >/dev/null; }
     versions() { rpm -q "$@"; }
 else
