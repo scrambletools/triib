@@ -11,8 +11,8 @@ Everything a release ships is built from this repository:
 | `scripts/cross-setup.sh` | Sets up an x86_64 Ubuntu to cross-compile for RISC-V |
 | `scripts/dist-install.sh` | Installs a build of triib and triib-cli and the files above into a system layout; the Linux packages use it, with the avb repository's own `scripts/dist-install.sh` for avb-endpointd |
 | `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian, RPM and Arch packages, made with nfpm, which grant `avb-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
-| `packaging/arch/triib/` | The PKGBUILD, for the AUR, which builds triib from source and whose install script does the same |
-| `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | Turned off: prepared releases for Omarchy's own package repository, as [Omarchy](#omarchy) says |
+| `packaging/arch/triib/` | The PKGBUILD, for Omarchy and anyone building it on Arch, which builds triib from source and whose install script does the same |
+| `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | Prepares a release for the Omarchy Package Repository, for now only when run by hand, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
 | `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
 | `scripts/store-submit.py` | Submits the MSIs to the Microsoft Store |
@@ -179,8 +179,8 @@ A release with the updater can only update to a later one. Anyone on
    the version before it submits them. For a release published with a
    workflow's own token, start it with
    `gh workflow run windows-stores.yml -f version=X.Y.Z`.
-5. AUR: triib is not there yet, so there is nothing to do. See
-   [Omarchy](#omarchy).
+5. Omarchy: nothing yet, as triib is not in its repository and no release
+   prepares it. See [Omarchy](#omarchy).
 
 ## Installer tests
 
@@ -413,19 +413,42 @@ a new profile.
 
 ## Omarchy
 
-triib goes to Omarchy through the AUR, where people who use Omarchy add
-apps after installing it, and not through
-[omarchy-pkgs](https://github.com/omacom/omarchy-pkgs), the repository of
-the software Omarchy ships. triib has no AUR package yet, and a release
-submits nothing there. The release's `PKGBUILD` and `triib.install` are
-what the AUR package would be made of, with the `.SRCINFO` that
-`makepkg --printsrcinfo` writes.
+triib is to reach Omarchy through the Omarchy Package Repository, whose
+recipes are in [omarchy-pkgs](https://github.com/omacom/omarchy-pkgs).
+Omarchy's Install > Package menu installs from it and from Arch's own
+repositories. triib is not in it yet.
 
-The Omarchy workflow (`omarchy.yml`), `scripts/omarchy-recipe.py` and
-`packaging/omarchy/` prepared triib for omarchy-pkgs. They are turned
-off: no release starts the workflow. It can still be run by hand to build
-a release's `PKGBUILD` with Omarchy's tools on x86_64 and ARM64, which
-sends nothing anywhere: `gh workflow run omarchy.yml -f tag=vX.Y.Z`.
+An app gets in, and is updated, by a pull request there, which one of
+their maintainers has to approve for building and then merge. Their
+`AGENTS.md` asks not to submit "unrequested third-party apps without a
+clear Omarchy use case", so they may decline triib. A merged version is
+on their `edge` channel within minutes, and on `rc` and `stable` when
+they next promote those.
+
+The Omarchy workflow (`omarchy.yml`) prepares that pull request. **It is
+switched off: no release starts it.** Run by hand, with
+`gh workflow run omarchy.yml -f tag=vX.Y.Z`, or without a tag for the
+latest release:
+
+1. It takes the release's own `PKGBUILD` and `triib.install`, for x86_64
+   and ARM64, into a copy of omarchy-pkgs (`scripts/omarchy-recipe.py`).
+2. It runs their checks of a recipe, builds the package with their tools
+   on both architectures, triib's tests included, and installs, runs and
+   removes the x86_64 one as the installer tests do.
+3. It leaves the commit as a patch in the run's artifacts. Only where the
+   variable `OMARCHY_FORK` names a fork of omarchy-pkgs, and the secret
+   `OMARCHY_FORK_KEY` holds a deploy key that can write to it, does it
+   push the branch `triib-X.Y.Z` there and link the filled-in form of the
+   pull request. Neither is set.
+
+It never opens a pull request. The owner does, which is the approval to
+publish that version.
+
+The recipe keeps Omarchy's bot from following triib's releases by itself
+(`"sync": false`), as each would go out without that approval, and the
+bot would move only triib's version, not gptpd's and avb-endpointd's
+beside it. The workflow warns when their maintainers turned it on, or
+changed the recipe since the version they have.
 
 ## macOS signing
 

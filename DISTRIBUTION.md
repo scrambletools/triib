@@ -14,4 +14,4 @@ It targets:
 | Linux: Debian, Ubuntu | x86-64, ARM64, RISC-V | [triib.run](https://triib.run) |
 | Linux: Fedora | x86-64, ARM64, RISC-V | [triib.run](https://triib.run) |
 | Linux: Arch | x86-64, ARM64, RISC-V | [triib.run](https://triib.run) |
-| Linux: Omarchy | x86-64, ARM64 | AUR |
+| Linux: Omarchy | x86-64, ARM64 | Omarchy Package Repository |
