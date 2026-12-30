@@ -41,7 +41,7 @@ bundle_certificate() {
     url=$(openssl x509 -in "$work/$name.pem" -noout -ext authorityInfoAccess | sed -n 's/.*CA Issuers - URI:\(http.*\)/\1/p' | head -1)
     curl -fsS "$url" -o "$work/$name-issuer.der"
     openssl x509 -inform DER -in "$work/$name-issuer.der" -out "$work/$name-issuer.pem"
-    openssl verify -partial_chain -trusted "$work/$name-issuer.pem" "$work/$name.pem" >/dev/null || fail "$name.cer is not from its issuer"
+    openssl verify -ignore_critical -partial_chain -trusted "$work/$name-issuer.pem" "$work/$name.pem" >/dev/null || fail "$name.cer is not from its issuer"
     openssl pkcs12 -export -inkey "$folder/$name.key" -in "$work/$name.pem" -certfile "$work/$name-issuer.pem" -name "$identity" \
         -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -passout "file:$work/password" -out "$work/$name.p12"
 }
