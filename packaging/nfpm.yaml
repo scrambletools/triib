@@ -1,22 +1,9 @@
-# Debian, RPM and Arch packages, made with nfpm (https://nfpm.goreleaser.com)
-# from a tree staged by triib's scripts/dist-install.sh and, from builds
-# of their releases' tags, avb-endpointd's and gptpd's:
+# Debian, RPM and Arch packages, made with nfpm (https://nfpm.goreleaser.com):
 #
 #   scripts/dist-install.sh target/release stage /usr
-#   endpointd/scripts/dist-install.sh endpointd/target/release stage /usr
-#   gptp/scripts/dist-install.sh gptp/target/release stage /usr
 #   VERSION=1.8.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p deb
-#   VERSION=1.8.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p rpm
+#   VERSION=1.8.0 ARCH=x86_64 nfpm package -f packaging/nfpm.yaml -p rpm
 #   VERSION=1.8.0 ARCH=x86_64 nfpm package -f packaging/nfpm.yaml -p archlinux
-#
-# avb-endpointd, which runs host entities, and gptpd, which keeps their
-# network's time, go in this package, as no distribution has them, so
-# installing it is all host entities take. It replaces gptpd's own
-# package, which older releases came with. Installing grants triib-netraw
-# and avb-netraw CAP_NET_RAW, makes the gptpd group, and says what it changes on the
-# system and why (packaging/linux). ethtool and iproute2's ip and tc run
-# avb-link@, and RealtimeKit gives host entities' stream threads realtime
-# priority.
 name: triib
 arch: ${ARCH}
 platform: linux
@@ -33,30 +20,13 @@ description: |-
   triib is a lightweight ATDECC (IEEE 1722.1) controller with Milan and
   AVB Lite support: a connection matrix, the network as gPTP shows it,
   device settings, presets and a frame log, with triib-cli for the
-  command line, and avb-endpointd and gptpd for talkers and listeners
-  on this computer.
-
-provides:
-  - avb-endpointd
-  - gptpd
-conflicts:
-  - avb-endpointd
-  - gptpd
-# Replaces in a .deb, Obsoletes in an .rpm: apt, dpkg and dnf take
-# gptpd's and avb-endpointd's own packages out for this one, rather than
-# refusing, as on a computer that had them for another app.
-replaces:
-  - gptpd
-  - avb-endpointd
+  command line. With avb-endpointd and gptpd it runs talkers and
+  listeners on this computer too.
 
 contents:
   - src: ./stage/usr/
     dst: /usr
     type: tree
-  - dst: /etc/gptpd
-    type: dir
-    file_info:
-      mode: 0755
 
 scripts:
   preinstall: ./packaging/linux/preinstall.sh
@@ -77,10 +47,9 @@ overrides:
       - libwayland-client0
       - libxkbcommon0
       - libvulkan1
-      - ethtool
-      - iproute2
-      - rtkit
     recommends:
+      - avb-endpointd (>= 0.8.0)
+      - gptpd
       - mesa-vulkan-drivers
       - polkitd | policykit-1
   rpm:
@@ -92,26 +61,22 @@ overrides:
       - libwayland-client
       - libxkbcommon
       - vulkan-loader
-      - ethtool
-      - iproute
-      # Fedora's tc comes in a package of its own.
+      # For avb-endpointd, whose package leaves out Fedora's tc.
       - iproute-tc
-      - rtkit
     recommends:
+      - avb-endpointd >= 0.8.0
+      - gptpd
       - mesa-vulkan-drivers
       - polkit
   # The PKGBUILD's, without ffmpeg, which this package carries.
   archlinux:
     depends:
       - alsa-lib
-      - ethtool
       - gcc-libs
       - glibc
-      - iproute2
       - libcap
       - libpipewire
       - libxkbcommon
-      - rtkit
       - vulkan-icd-loader
       - wayland
 

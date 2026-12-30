@@ -17,12 +17,8 @@ on:
 env:
   CARGO_TERM_COLOR: always
   NFPM_VERSION: 2.43.0
-  # gptpd's release, from the gptp repository, which keeps the network's
-  # time for host entities. Every Linux package carries it, built from its
-  # tag, as no distribution has gptpd, so one package is all it takes.
+  # The releases of gptpd and avb-endpointd that go out beside the Linux packages.
   GPTPD_VERSION: 0.2.5
-  # avb-endpointd's release, from Linux-AVB-Endpoint, which runs host
-  # entities and goes in triib's Linux packages until it has its own.
   AVB_ENDPOINTD_VERSION: 0.8.0
 
 jobs:
@@ -30,8 +26,8 @@ jobs:
     # Built on an older system so the packages run on newer ones too:
     # Ubuntu 24.04, as PipeWire's Rust bindings need its headers, so the
     # packages need glibc 2.39. The
-    # Debian, RPM and Arch packages grant triib-netraw and avb-netraw, which open
-    # the raw sockets, CAP_NET_RAW as they install; a plain archive cannot, so
+    # packages grant triib-netraw, which opens raw sockets, CAP_NET_RAW as
+    # they install; a plain archive cannot, so
     # it says how in the README. No AppImage or Flatpak, which cannot carry
     # the capability. GitHub has
     # no RISC-V runners, so that build is cross-compiled.
@@ -136,8 +132,8 @@ jobs:
       - name: Stage
         run: |
           scripts/dist-install.sh ${{ steps.build.outputs.binaries }} stage /usr
-          endpointd/scripts/dist-install.sh ${{ steps.build.outputs.endpointd }} stage /usr
-          gptp/scripts/dist-install.sh ${{ steps.build.outputs.gptpd }} stage /usr
+          endpointd/scripts/dist-install.sh ${{ steps.build.outputs.endpointd }} stage-endpointd /usr
+          gptp/scripts/dist-install.sh ${{ steps.build.outputs.gptpd }} stage-gptpd /usr
       - name: Debian, RPM and Arch packages
         run: |
           curl -sSLf -o nfpm.deb \
@@ -148,8 +144,19 @@ jobs:
           ARCH=${{ matrix.deb }} nfpm package -f packaging/nfpm.yaml -p deb -t dist/
           ARCH=${{ matrix.arch }} nfpm package -f packaging/nfpm.yaml -p rpm -t dist/
           ARCH=${{ matrix.arch }} nfpm package -f packaging/nfpm.yaml -p archlinux -t dist/
+          VERSION=$AVB_ENDPOINTD_VERSION ARCH=${{ matrix.arch }} nfpm package -f packaging/arch/daemons/avb-endpointd.yaml -p archlinux -t dist/
+          VERSION=$GPTPD_VERSION ARCH=${{ matrix.arch }} nfpm package -f packaging/arch/daemons/gptpd.yaml -p archlinux -t dist/
+      - name: avb-endpointd's and gptpd's Debian and RPM packages
+        run: |
+          gh release download "avb-endpointd-v$AVB_ENDPOINTD_VERSION" --repo scrambletools/Linux-AVB-Endpoint --dir dist \
+            --pattern "avb-endpointd_*_${{ matrix.deb }}.deb" --pattern "avb-endpointd-*.${{ matrix.arch }}.rpm"
+          gh release download "v$GPTPD_VERSION" --repo scrambletools/gptp --dir dist \
+            --pattern "gptpd_*_${{ matrix.deb }}.deb" --pattern "gptpd-*.${{ matrix.arch }}.rpm"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Plain archive
         run: |
+          cp -r stage-endpointd/. stage-gptpd/. stage/
           tar -C stage -czf dist/triib-${{ steps.version.outputs.version }}-${{ matrix.arch }}-linux.tar.gz usr
       - name: FFmpeg's source, which the packages' libraries are built from
         if: matrix.arch == 'x86_64'
@@ -429,8 +436,7 @@ jobs:
             image: 'menci/archlinuxarm:latest'
             runner: ubuntu-24.04
           # Raspberry Pi OS, as on a Raspberry Pi 5: Debian 13 with the
-          # Pi's archive, holding gptpd's and avb-endpointd's own packages,
-          # as another app's users have them, for triib to replace.
+          # Pi's archive, and triib without the daemons.
           - arch: aarch64
             image: 'raspios:trixie'
             runner: ubuntu-24.04-arm
@@ -448,25 +454,21 @@ jobs:
       - name: Install, upgrade, run and remove
         run: |
           case $IMAGE in
-          fedora*) package=$(ls packages/*.rpm) ;;
-          *arch*) package=$(ls packages/*.pkg.tar.zst) ;;
-          *) package=$(ls packages/*.deb) ;;
+          fedora*) kind=rpm ;;
+          *arch*) kind=pkg.tar.zst ;;
+          *) kind=deb ;;
           esac
-          case $IMAGE in
-          raspios:*)
-            # gptpd's and avb-endpointd's own packages, of the releases
-            # triib carries, in place of an older triib.
-            deb=${package##*_}
-            gh release download "v$GPTPD_VERSION" --repo scrambletools/gptp \
-              --pattern "gptpd_${GPTPD_VERSION}-*_$deb" --dir own
-            gh release download "avb-endpointd-v$AVB_ENDPOINTD_VERSION" \
-              --repo scrambletools/Linux-AVB-Endpoint \
-              --pattern "avb-endpointd_${AVB_ENDPOINTD_VERSION}-*_$deb" --dir own
-            packaging/tests/linux/run.sh "$IMAGE" "$package" - own/*.deb
-            ;;
-          *)
-            previous=$(packaging/tests/previous-release.sh "$package" previous)
-            packaging/tests/linux/run.sh "$IMAGE" "$package" "${previous:--}"
+          package=$(ls packages/triib[-_]*."$kind")
+          previous=$(packaging/tests/previous-release.sh "$package" previous)
+          daemons=(packages/{avb-endpointd,gptpd}[-_]*."$kind")
+          case $IMAGE in raspios:*) daemons=() ;; esac
+          packaging/tests/linux/run.sh "$IMAGE" "$package" "${previous:--}" "${daemons[@]}"
+          case $IMAGE in raspios:*) ;; *)
+            version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+            mkdir downloads
+            cp packages/*."$kind" downloads/
+            packaging/linux/downloads.sh downloads "$version"
+            packaging/tests/linux/run-install.sh "$IMAGE" downloads/triib-*.tar
             ;;
           esac
         env:
@@ -505,16 +507,6 @@ jobs:
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           if [ "$pkgver" != "$version" ]; then
             echo "The PKGBUILD's pkgver $pkgver is not version $version in Cargo.toml" >&2
-            exit 1
-          fi
-          gptpd=$(sed -n 's/^_gptpd=//p' packaging/arch/triib/PKGBUILD)
-          if [ "$gptpd" != "$GPTPD_VERSION" ]; then
-            echo "The PKGBUILD builds gptpd $gptpd, not GPTPD_VERSION $GPTPD_VERSION" >&2
-            exit 1
-          fi
-          endpointd=$(sed -n 's/^_avb_endpointd=//p' packaging/arch/triib/PKGBUILD)
-          if [ "$endpointd" != "$AVB_ENDPOINTD_VERSION" ]; then
-            echo "The PKGBUILD builds avb-endpointd $endpointd, not AVB_ENDPOINTD_VERSION $AVB_ENDPOINTD_VERSION" >&2
             exit 1
           fi
           git archive --prefix="triib-$pkgver/" -o "triib-$pkgver.tar.gz" HEAD
@@ -618,8 +610,7 @@ jobs:
 
   aur:
     # The AUR package builds from GitHub's source archive of the tag; its
-    # checksum is only known once the tag exists. gptpd's, the second
-    # source, is in the PKGBUILD already.
+    # checksum is only known once the tag exists.
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     steps:
@@ -682,7 +673,8 @@ jobs:
           targets=()
           for arch in x86_64 aarch64 riscv64; do
             case $arch in x86_64) deb=amd64 ;; aarch64) deb=arm64 ;; riscv64) deb=riscv64 ;; esac
-            targets+=("linux-$arch-deb=triib_$version-1_$deb.deb" "linux-$arch-rpm=triib-$version-1.$arch.rpm")
+            targets+=("linux-$arch-deb=triib_$version-1_$deb.deb,avb-endpointd_$AVB_ENDPOINTD_VERSION-1_$deb.deb,gptpd_$GPTPD_VERSION-1_$deb.deb"
+              "linux-$arch-rpm=triib-$version-1.$arch.rpm,avb-endpointd-$AVB_ENDPOINTD_VERSION-1.$arch.rpm,gptpd-$GPTPD_VERSION-1.$arch.rpm")
           done
           for arch in x86_64 aarch64; do
             case $arch in x86_64) windows=x64 mac=x86_64 ;; aarch64) windows=arm64 mac=arm64 ;; esac
@@ -696,10 +688,9 @@ jobs:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
       - name: Sums and notes
         run: |
-          # No gptpd packages beside triib's: each carries gptpd, and
-          # replaces gptpd's own package where an older release put it.
-          (cd upload && sha256sum * >SHA256SUMS)
           version=${GITHUB_REF_NAME#v}
+          packaging/linux/downloads.sh upload "$version"
+          (cd upload && sha256sum * >SHA256SUMS)
           # This version's section of the changelog, without its heading.
           touch notes.md
           if [ -f CHANGELOG.md ]; then
