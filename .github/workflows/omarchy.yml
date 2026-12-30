@@ -53,7 +53,7 @@ jobs:
             fetch "v$has" previous
             previous=(--previous previous)
           fi
-          kind=$(scripts/omarchy-recipe.py add --package "$PACKAGE" --recipe recipe --pkgs pkgs "${previous[@]}")
+          kind=$(scripts/omarchy-recipe.py add --package "$PACKAGE" --recipe recipe --pkgs pkgs --rebuild-on ffmpeg "${previous[@]}")
           {
             echo "version=${TAG#v}"
             echo "kind=$kind"

@@ -4,7 +4,7 @@ recipes of Omarchy's package repository, and writes the link that opens
 the filled-in form of the pull request with it.
 
     omarchy-recipe.py add --package NAME --recipe DIR --pkgs CHECKOUT
-                          [--previous DIR]
+                          [--previous DIR] [--rebuild-on DEPENDENCY...]
     omarchy-recipe.py current --package NAME --pkgs CHECKOUT
     omarchy-recipe.py link --package NAME --recipe DIR --about FILE
                           --head OWNER:REPO:BRANCH [--new] [--tested TEXT]
@@ -13,7 +13,8 @@ add copies the PKGBUILD in DIR, and the install script it names, to
 pkgbuilds/NAME, for the architectures Omarchy has. The first time it also
 writes .omarchy/package.json, which keeps Omarchy's bot from following
 the app's releases by itself: with "sync": false a version reaches
-Omarchy only by a pull request that a person opens. After that Omarchy's
+Omarchy only by a pull request that a person opens. --rebuild-on has the
+bot rebuild that same version when a dependency it links to moves. After that Omarchy's
 own package.json stays. It stops when Omarchy has this version or a later
 one, and warns when its maintainers changed the recipe since --previous,
 the released recipe of the version they have, as add would undo that.
@@ -87,6 +88,8 @@ def warn_changes(previous, target):
     for name, text in files(previous).items():
         path = target / name
         theirs = path.read_text() if path.exists() else ""
+        # Their bot's rebuilds move pkgrel.
+        theirs = re.sub(r"^pkgrel=.*$", f"pkgrel={field(text, 'pkgrel')}", theirs, flags=re.M)
         diff = list(difflib.unified_diff(
             text.splitlines(), theirs.splitlines(), f"released/{name}", f"omarchy/{name}", lineterm=""))
         if diff:
@@ -112,7 +115,10 @@ def add(args):
         (target / name).write_text(text)
     metadata = target / ".omarchy" / "package.json"
     if not metadata.exists():
-        metadata.write_text(json.dumps({"source": "local", "sync": False}, indent=2) + "\n")
+        values = {"source": "local", "sync": False}
+        if args.rebuild_on:
+            values["rebuild_on"] = args.rebuild_on
+        metadata.write_text(json.dumps(values, indent=2) + "\n")
     elif json.loads(metadata.read_text()).get("sync") is not False:
         print("::warning::Omarchy's package.json lets its bot follow releases by itself, "
               "without anyone's approval of a version", file=sys.stderr)
@@ -145,6 +151,7 @@ def main():
             command.add_argument("--recipe", type=Path, required=True)
         if name == "add":
             command.add_argument("--previous", type=Path)
+            command.add_argument("--rebuild-on", nargs="+")
         if name == "link":
             command.add_argument("--about", type=Path, required=True)
             command.add_argument("--head", required=True)

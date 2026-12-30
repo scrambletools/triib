@@ -445,15 +445,19 @@ latest release:
 
 Omarchy's package carries neither avb-endpointd nor gptpd: they are
 optional dependencies, and this computer's own entities stay off until
-avb-endpointd is installed, and keep gPTP time once gptpd is. triib runs without them only in releases after
-1.8.0, so earlier tags have no recipe for Omarchy.
+avb-endpointd is installed, and keep gPTP time once gptpd is. triib runs
+without them only in releases after 1.8.0, so earlier tags have no recipe
+for Omarchy.
 
 It never opens a pull request. The owner does, which is the approval to
 publish that version.
 
 The recipe keeps Omarchy's bot from following triib's releases by itself
-(`"sync": false`), as each would go out without that approval. The workflow warns when their maintainers turned it on, or
-changed the recipe since the version they have.
+(`"sync": false`), as each would go out without that approval.
+`"rebuild_on": ["ffmpeg"]` still lets it rebuild the version Omarchy has
+when FFmpeg moves, as triib links to its libraries. The workflow warns
+when their maintainers turned syncing on, or changed the recipe since
+the version they have.
 
 ## macOS signing
 
