@@ -8,19 +8,17 @@ on:
     - cron: "47 */6 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write # the record, on the branch cla-signatures
-  pull-requests: write # the comment that asks
-  statuses: write # the check on the pull request
+permissions: {}
 
 jobs:
   pulls:
     if: github.event_name != 'issue_comment' || github.event.issue.pull_request
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
     outputs:
       numbers: ${{ steps.list.outputs.numbers }}
     steps:
-      # A comment has its own pull request checked, and the schedule every open one.
       - id: list
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,11 +37,14 @@ jobs:
     needs: pulls
     if: needs.pulls.outputs.numbers != '[]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # the record, on the branch cla-signatures
+      pull-requests: write
+      statuses: write
     strategy:
       fail-fast: false
       matrix:
         number: ${{ fromJSON(needs.pulls.outputs.numbers) }}
-    # Each run reads the whole pull request, so a waiting run that a newer one replaces loses nothing.
     concurrency:
       group: cla-${{ matrix.number }}
       cancel-in-progress: false
@@ -54,10 +55,10 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ matrix.number }}
           DOCUMENT: ${{ github.server_url }}/${{ github.repository }}/blob/HEAD/CLA.md
-          # For a new version of CLA.md, raise this and reword the sentence in both: everyone is then asked again.
+          # Raise with each new version of CLA.md, and reword the sentence in both.
           VERSION: "1"
           SENTENCE: I have read the Contributor License Agreement and I agree to it.
-          # Account numbers that need no agreement: Scramble Tools, Dependabot.
+          # Scramble Tools and Dependabot.
           EXEMPT: "162384439 49699333"
         run: |
           set -euo pipefail
@@ -66,6 +67,7 @@ jobs:
           pull=$(gh api "repos/$REPO/pulls/$PR")
           head=$(jq -r .head.sha <<<"$pull")
           opener=$(jq -r .user.id <<<"$pull")
+          login=$(jq -r .user.login <<<"$pull")
 
           status() {
             now=$(gh api "repos/$REPO/commits/$head/status" --jq '.statuses[] | select(.context == "cla") | .state + " " + .description')
@@ -78,16 +80,22 @@ jobs:
           }
 
           # GitHub lists at most 250 commits of a pull request.
-          if [ "$(jq .commits <<<"$pull")" -gt 250 ]; then
+          count=$(jq .commits <<<"$pull")
+          if [ "$count" -gt 250 ]; then
             status failure "Too many commits to check"
             exit 0
           fi
           commits=$(gh api --paginate "repos/$REPO/pulls/$PR/commits?per_page=100" | jq -s add)
           comments=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" | jq -s add)
 
-          # Names the exact text of CLA.md in each record.
+          # A push since the first request: another run has to check what is there now.
+          current=$(jq --arg head "$head" 'any(.sha == $head)' <<<"$commits")
+          if [ "$current" != true ]; then
+            echo "::error::The pull request changed during the check"
+            exit 1
+          fi
+
           document=$(gh api "repos/$REPO/contents/CLA.md" --jq .sha)
-          # The first comment in which each person posted the sentence and nothing else.
           accepted=$(jq --arg sentence "$SENTENCE" \
             'map(select((.body // "" | gsub("^[>\\s]+|\\s+$"; "")) == $sentence and .user.id != null)) | group_by(.user.id) | map(min_by(.id))' <<<"$comments")
 
@@ -103,6 +111,15 @@ jobs:
               -f message="Record an acceptance of CLA version $VERSION" -f content="$(base64 -w0 <<<"$2")" >/dev/null
           }
 
+          # Lists go through variables and standard input, so that a failure stops
+          # the check instead of leaving a list empty, which would pass.
+          people=$(jq -r --argjson opener "$opener" --arg login "$login" \
+            '[{id: $opener, login: $login}, .[].author] | map(select(.id != null)) | unique_by(.id)[] | "\(.id) \(.login)"' <<<"$commits")
+          unlinked=$(jq '[.[] | select(.author.id == null)] | length' <<<"$commits")
+          # A signature vouches for the committer alone, except GitHub's own.
+          unverified=$(jq -r '.[] | select(.author.id != null and (.commit.verification.verified == true
+            and (.committer.id == .author.id or .committer.login == "web-flow") | not)) | .author.id' <<<"$commits")
+
           missing=
           names=
           while read -r id login; do
@@ -116,20 +133,19 @@ jobs:
             fi
             missing="$missing $id"
             names="$names @$login"
-          done < <(jq -rn --argjson pull "$pull" --argjson commits "$commits" \
-            '[$pull.user, $commits[].author] | map(select(.id != null)) | unique_by(.id)[] | "\(.id) \(.login)"')
+          done <<<"$people"
 
-          if [ "$(jq '[.[] | select(.author.id == null)] | length' <<<"$commits")" -gt 0 ]; then
+          if [ "$unlinked" -gt 0 ]; then
             missing="$missing unlinked"
           fi
-          # Anyone can put an exempt address on a commit, so in an outsider's pull request only a verified one counts.
+          # Anyone can name an exempt account as a commit's author.
           if ! exempt "$opener"; then
             while read -r id; do
               if exempt "$id"; then
                 missing="$missing unverified"
                 break
               fi
-            done < <(jq -r '.[] | select(.author.id != null and .commit.verification.verified != true) | .author.id' <<<"$commits")
+            done <<<"$unverified"
           fi
 
           if [ -z "$missing" ]; then
@@ -142,7 +158,6 @@ jobs:
             status failure "A maintainer needs to check who wrote the commits"
           fi
 
-          # Ask again only when someone or something new is missing.
           asked=" $(jq -r --arg start "<!-- cla v$VERSION " \
             '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($start))) | .body | split("\n")[0] | ltrimstr($start) | rtrimstr(" -->")' <<<"$comments" | tr '\n' ' ') "
           new=
