@@ -69,7 +69,7 @@ dependency.
 | Language | Rust stable, edition 2024, same toolchain floor as prev (1.95) |
 | GUI | iced 0.14, with scramble-ui's vendored patches, as prev, until scramble-ui needs none (see scramble-ui's README) |
 | Design | Material 3 Expressive, with Omarchy's or the system's accent, from `scramble-ui`, the crate prev and triib share |
-| License | MIT OR Apache-2.0 (see Licensing) |
+| License | GPL-3.0-or-later, and a commercial license (see Licensing) |
 | Devices | Milan entities first class; plain 1722.1 entities get what they offer |
 | Virtual endpoints | ATDECC entities running on the local host, each with any number of stream inputs and outputs, audio or CRF; 1.0's talkers and listeners, entities of one stream, folded into them |
 | Controller entity | triib advertises itself as a controller (valid time 62 s, entity model ID `0x8c1f6436c0000001` under the Scramble Tools MA-S `8C-1F-64-36-C`), answers CONTROLLER_AVAILABLE, and registers for unsolicited notifications from each entity it reads |
@@ -271,10 +271,12 @@ Per the AVB Lite profile in avbcommunity/profiles:
 
 ## Licensing
 
-triib is MIT OR Apache-2.0. Things to keep that true:
+triib is GPL-3.0-or-later from the first version after 1.8.0, and also
+offered under a paid commercial license (`COMMERCIAL.md`). Things to keep
+both possible:
 
-- **scramble-ui**, shared with prev, is MIT OR Apache-2.0; prev stays AGPL
-  and uses it.
+- **Shared code**, scramble-ui and the AVB crates, stays MIT OR Apache-2.0.
+- **Contributions** from others go in once they accept `CLA.md`.
 - **Dependencies** are permissive (MIT, Apache, BSD, 0BSD); MPL-2.0 is fine
   as file level copyleft used unmodified. triib's `deny.toml` allows only
   those.
@@ -282,7 +284,8 @@ triib is MIT OR Apache-2.0. Things to keep that true:
   cpal stay dynamically linked; libpcap is BSD.
 - **Npcap** (Windows) is proprietary and may not be redistributed without an
   OEM license: users install it themselves, as with Hive and Wireshark.
-- **Avoid**: GPL or AGPL crates, and statically linked LGPL.
+- **Avoid**: GPL or AGPL crates, which would end the commercial offer, and
+  statically linked LGPL.
 - **Reference code**: la_avdecc (LGPL-3.0) and Hive (GPL) are for
   behavior, never copied; the IEEE and Avnu specifications are the source
   for implementation. Do not paste standard text into code or docs beyond
@@ -292,8 +295,6 @@ triib is MIT OR Apache-2.0. Things to keep that true:
   notice.
 - **Trademarks**: "Milan" and "AVB" belong to Avnu Alliance. Say "Milan
   compatible", never "certified", unless certified.
-- **Why dual**: the Rust convention, and Apache adds an explicit patent
-  grant from contributors, which matters for a protocol implementation.
 
 ## Window layout
 

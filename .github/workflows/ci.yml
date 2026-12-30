@@ -58,3 +58,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: EmbarkStudios/cargo-deny-action@v2
+      - run: python3 scripts/third-party.py --check

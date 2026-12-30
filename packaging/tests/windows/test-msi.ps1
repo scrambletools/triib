@@ -174,7 +174,7 @@ Section "Install $(Split-Path -Leaf $Msi)"
 Invoke-Msiexec @('/i', "`"$Msi`"") (Join-Path $work 'install.log')
 
 Section 'What it installed'
-foreach ($program in @('triib.exe', 'triib-cli.exe')) {
+foreach ($program in @('triib.exe', 'triib-cli.exe', 'LICENSE')) {
     if (-not (Test-Path (Join-Path $folder $program))) { Fail "$folder\$program is missing" }
 }
 $entries = @(Get-Entries)

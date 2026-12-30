@@ -1,4 +1,4 @@
-[triib](https://triib.run) is a desktop app that discovers, connects and sets up AVB (IEEE 1722.1) and Milan audio and video devices on the network. It is written in Rust, open source (MIT or Apache-2.0) and runs natively on Wayland.
+[triib](https://triib.run) is a desktop app that discovers, connects and sets up AVB (IEEE 1722.1) and Milan audio and video devices on the network. It is written in Rust, open source (GPL-3.0-or-later) and runs natively on Wayland.
 
 - The package builds from source, from triib's tagged archive alone.
 - Its install script gives one small helper, `/usr/lib/triib/triib-netraw`, `CAP_NET_RAW`, so that triib itself runs without root, and prints what it changed. It enables no service.

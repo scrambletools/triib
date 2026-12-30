@@ -110,7 +110,7 @@ app="$out/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/licenses/fonts"
 cp "${programs[@]}" "$app/Contents/MacOS/"
-cp "$root/LICENSE-MIT" "$root/LICENSE-APACHE" "$app/Contents/Resources/licenses/"
+cp "$root/LICENSE" "$app/Contents/Resources/licenses/"
 cp "$root"/packaging/licenses/* "$app/Contents/Resources/licenses/fonts/"
 
 # FFmpeg's libraries in Frameworks, each named as triib was linked
@@ -159,7 +159,7 @@ if [ -e "$(png 512)" ]; then
 fi
 
 build=$version
-copyright="MIT OR Apache-2.0"
+copyright="Copyright © 2026 Scramble Tools LLC, GPL-3.0-or-later"
 usage='<key>NSAudioCaptureUsageDescription</key><string>triib plays what apps send to an audio device, such as this Mac'"'"'s own AVB streams, through an output you pick, when you ask it to listen.</string>
     <key>NSMicrophoneUsageDescription</key><string>triib plays an audio input, such as this Mac'"'"'s own AVB streams, through an output you pick, when you ask it to listen.</string>'
 if $store; then

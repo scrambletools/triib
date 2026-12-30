@@ -16,6 +16,12 @@ All notable changes to triib. Versions follow
   avb-endpointd, Add entity is off and says why, and it turns on once
   avb-endpointd is installed, with triib running.
 
+### Changed
+
+- triib is now under the GNU General Public License, version 3 or later,
+  with a paid commercial license for those who cannot use it. Version 1.8.0
+  and earlier stay under the MIT License or the Apache License 2.0.
+
 ### Fixed
 
 - Recalling a preset that changes the streams of this computer's

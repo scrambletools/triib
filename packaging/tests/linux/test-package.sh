@@ -189,8 +189,7 @@ for file in \
     "/usr/share/metainfo/$id.metainfo.xml" \
     "/usr/share/icons/hicolor/512x512/apps/$id.png" \
     "/usr/share/icons/hicolor/scalable/apps/$id.svg" \
-    /usr/share/licenses/triib/LICENSE-MIT \
-    /usr/share/licenses/triib/LICENSE-APACHE \
+    /usr/share/licenses/triib/LICENSE \
     /usr/share/licenses/triib/fonts/OFL.txt \
     /usr/share/avb-endpointd/models/triib.toml \
     /usr/share/avb-endpointd/models/triib.png; do

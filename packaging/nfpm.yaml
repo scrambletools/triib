@@ -27,7 +27,7 @@ priority: optional
 maintainer: Scramble Tools <https://github.com/scrambletools>
 vendor: Scramble Tools
 homepage: https://github.com/scrambletools/triib
-license: MIT OR Apache-2.0
+license: GPL-3.0-or-later
 description: |-
   Discover, connect and set up AVB and Milan devices
   triib is a lightweight ATDECC (IEEE 1722.1) controller with Milan and

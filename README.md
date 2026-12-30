@@ -63,6 +63,8 @@ send and receive raw Ethernet:
 | macOS, with Homebrew | `brew install --cask scrambletools/tap/triib` | the same .pkg; `brew upgrade` brings each release within a day, once the tap's daily check moves to it |
 | Windows | .msi, .zip | nothing itself: install [Npcap](https://npcap.com) first, which the installer and triib point to when it is missing |
 
+Npcap's free edition is [licensed](https://github.com/nmap/npcap/blob/master/LICENSE) for up to five computers.
+
 On macOS, triib reaches the Mac's own AVB entity through Apple's
 AudioVideoBridging framework, as the system never hands that entity the
 commands a program writes to BPF; see [the Mac's own entity](#the-macs-own-entity).
@@ -434,11 +436,23 @@ committing.
 
 ## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT) at your option. Unless you explicitly state
-otherwise, any contribution intentionally submitted for inclusion in triib
-by you, as defined in the Apache-2.0 license, shall be dual licensed as
-above, without any additional terms or conditions.
+triib is free software under the [GNU General Public License, version 3 or
+later](LICENSE). You can use it for anything, including at work, and you can
+change it and share it under the same license.
+
+If the GPL does not suit you, for example because you want to build triib
+into a closed source product, Scramble Tools LLC also offers a
+[commercial license](COMMERCIAL.md). Write to
+[legal@scramble.tools](mailto:legal@scramble.tools).
+
+Version 1.8.0 and earlier were released under the MIT License or the
+Apache License 2.0, at your option, and stay under them.
+
+Contributions are accepted under the [Contributor License
+Agreement](CLA.md). See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The libraries and fonts triib is built from keep their own licenses, listed
+in [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 triib's Debian and RPM packages, Linux archives and macOS app carry
 FFmpeg's libraries for the video preview, under the GNU LGPL 2.1 or

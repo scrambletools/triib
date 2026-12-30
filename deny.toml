@@ -1,6 +1,4 @@
-# Dependency policy: open source and permissive, so triib stays
-# MIT OR Apache-2.0. No GPL, AGPL or LGPL crates; MPL-2.0 is file level and
-# allowed for unmodified use.
+# No GPL, AGPL or LGPL crates: triib is also offered under a commercial license.
 
 [graph]
 all-features = true
@@ -31,6 +29,9 @@ allow = [
 ]
 confidence-threshold = 0.9
 unused-allowed-license = "allow"
+
+[licenses.private]
+ignore = true
 
 [bans]
 multiple-versions = "warn"

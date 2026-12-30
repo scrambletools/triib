@@ -31,7 +31,7 @@ $stage = Join-Path ([System.IO.Path]::GetTempPath()) "triib-$Version-$Arch"
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item (Join-Path $Source 'triib.exe'), (Join-Path $Source 'triib-cli.exe') $stage
-Copy-Item (Join-Path $root 'LICENSE-MIT'), (Join-Path $root 'LICENSE-APACHE'), (Join-Path $root 'README.md') $stage
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'README.md') $stage
 New-Item -ItemType Directory (Join-Path $stage 'fonts') | Out-Null
 Copy-Item (Join-Path $root 'packaging\licenses\*') (Join-Path $stage 'fonts')
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force

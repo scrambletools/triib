@@ -60,9 +60,7 @@ chmod 0644 "$models/triib.toml"
 if [ -f "$icon" ]; then
     install -m644 "$icon" "$models/triib.png"
 fi
-for license in LICENSE-MIT LICENSE-APACHE; do
-    install -Dm644 "$root/$license" "$share/licenses/triib/$license"
-done
+install -Dm644 "$root/LICENSE" "$share/licenses/triib/LICENSE"
 for font_license in OFL.txt LICENSE-MaterialSymbols.txt; do
     install -Dm644 "$root/packaging/licenses/$font_license" \
         "$share/licenses/triib/fonts/$font_license"

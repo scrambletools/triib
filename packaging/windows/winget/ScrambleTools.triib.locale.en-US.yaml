@@ -7,8 +7,8 @@ PublisherUrl: https://github.com/scrambletools
 PublisherSupportUrl: https://github.com/scrambletools/triib/issues
 PackageName: triib
 PackageUrl: https://triib.run
-License: MIT OR Apache-2.0
-LicenseUrl: https://github.com/scrambletools/triib/blob/v{VERSION}/LICENSE-MIT
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/scrambletools/triib/blob/v{VERSION}/LICENSE
 ShortDescription: Discover, connect and set up AVB and Milan devices
 Description: |-
   triib needs Npcap, from https://npcap.com, to reach the network.
