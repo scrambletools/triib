@@ -57,7 +57,8 @@ send and receive raw Ethernet:
 
 | System | Package | What it sets up |
 |---|---|---|
-| Linux | .deb, .rpm, .pkg.tar.zst, PKGBUILD | `CAP_NET_RAW` for `/usr/lib/triib/triib-netraw`, which opens raw sockets for `triib` and `triib-cli`, and `/usr/lib/avb-endpointd/avb-netraw`, which does for `avb-endpointd`; gptpd, with its unit and group, for host entities |
+| Linux | .tar for Debian and Ubuntu, Fedora or Arch: unpack it and run `sh install.sh` in it | `CAP_NET_RAW` for `/usr/lib/triib/triib-netraw`, which opens raw sockets for `triib` and `triib-cli`; the avb-endpointd and gptpd packages, for host entities, which foon and plaa share |
+| Linux | .deb, .rpm, .pkg.tar.zst, PKGBUILD | the same, without avb-endpointd and gptpd, whose packages are beside it in the release |
 | Linux | .tar.gz | nothing: once it is unpacked into / (`sudo tar -C / -xzf`), run `sudo setcap cap_net_raw+ep /usr/lib/triib/triib-netraw`, the same for `/usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers gptpd.conf` |
 | macOS (Apple Silicon and Intel) | .pkg | access to `/dev/bpf*` for the user installing it, at every start, as Wireshark's ChmodBPF does; `triib-cli` in /usr/local/bin |
 | macOS, with Homebrew | `brew install --cask scrambletools/tap/triib` | the same .pkg; `brew upgrade` brings each release within a day, once the tap's daily check moves to it |
@@ -103,8 +104,8 @@ an entity there: the entities run from each desktop login after, whether
 triib is open or not, and systemd starts the daemon again should it
 stop. They are listed in `~/.config/avb-endpointd/<interface>.toml`; the
 first daemon on an interface takes the entities an older triib listed
-for it. Until avb-endpointd has packages of its own, triib's Linux
-packages carry it. triib opens with the host entities listed for its
+for it. triib's Linux downloads bring
+avb-endpointd's own package. triib opens with the host entities listed for its
 interface back on the network, starting the daemon where it does not
 run. Each is a Milan
 entity with any number of streams each way, which controllers,
