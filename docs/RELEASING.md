@@ -145,7 +145,9 @@ A release with the updater can only update to a later one. Anyone on
    `<release>` to the metainfo. `AVB_ENDPOINTD_VERSION`
    and `GPTPD_VERSION` in `.github/workflows/release.yml` name the
    releases of both that go out beside triib's packages; each must be
-   published.
+   published. Never ship either older than the newest one in the current
+   releases of triib, plaa and foon, as apt refuses an install that would
+   go back.
 2. Write the version's section in `CHANGELOG.md`, as `## [X.Y.Z]`; the
    release notes are taken from it, or made by GitHub when there is none.
    Changes go under `## [Unreleased]` as they land, which the release
