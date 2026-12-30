@@ -11,7 +11,9 @@ Everything a release ships is built from this repository:
 | `scripts/third-party.py` | Writes `docs/THIRD-PARTY.md` after the dependencies change; CI checks it |
 | `scripts/cross-setup.sh` | Sets up an x86_64 Ubuntu to cross-compile for RISC-V |
 | `scripts/dist-install.sh` | Installs a build of triib and triib-cli and the files above into a system layout; the Linux packages use it, with the avb repository's own `scripts/dist-install.sh` for avb-endpointd |
-| `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian, RPM and Arch packages, made with nfpm, which grant `avb-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
+| `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian, RPM and Arch packages, made with nfpm, which grant `triib-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
+| `packaging/linux/downloads.sh`, `packaging/linux/install.sh` | The archive the website offers for each Linux system and processor |
+| `packaging/arch/daemons/` | avb-endpointd's and gptpd's Arch packages, made with nfpm |
 | `packaging/arch/triib/` | The PKGBUILD, for Omarchy and anyone building it on Arch, which builds triib from source and whose install script does the same |
 | `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | The recipe for the Omarchy Package Repository, and what prepares the first request and changes to it, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
@@ -52,37 +54,32 @@ triib sends and receives raw Ethernet, which each system guards:
   `triib-cli`, and `/usr/lib/avb-endpointd/avb-netraw`, which does for
   `avb-endpointd`. triib runs without avb-endpointd and gptpd, less this
   computer's own entities. The .deb, .rpm and Arch
-  packages set it when they install (`setcap`, from libcap). The tarball
-  cannot; after unpacking, run `sudo setcap cap_net_raw+ep` on
-  `usr/lib/triib/triib-netraw` and `usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers
-  gptpd.conf` for gptpd's group. There is no AppImage or Flatpak,
-  as neither can carry the capability. The packages depend on ALSA's and
-  PipeWire's libraries for audio, PipeWire's for the virtual audio
-  devices of this computer's streams, on RealtimeKit for the stream
-  threads' realtime priority and on ethtool and iproute2 (iproute and
-  iproute-tc on Fedora, which keeps `tc` apart) for `avb-link@`, and
-  recommend polkit, whose rules let the person at the computer start
-  the link units and gptpd. They carry
-  avb-endpointd, which runs the host entities, from the avb repository's
-  release that `AVB_ENDPOINTD_VERSION` in the release workflow and
-  `_avb_endpointd` in the PKGBUILD name, built beside triib: the daemon,
-  `avb-netraw`, the person's `avb-endpointd@.service`, the link units
-  and their polkit rule. No distribution carries gptpd, which runs gPTP
-  for the host entities, so every package carries it too, built from
-  the gptp tag that `GPTPD_VERSION` and `_gptpd` name: the daemon,
-  `gptpd@.service`, its polkit rule and its group, which installing
-  makes. Each package provides avb-endpointd and gptpd and conflicts
-  with their own packages, so installing it is all host entities take;
-  the .deb and .rpm also replace gptpd's own package, which releases up
-  to 1.3.0 came with, so apt and dnf swap it out rather than refuse.
-  avb-endpointd reads the grandmaster's time from
-  gptpd's time file in /run/gptpd, which everyone can read. As they
-  install, the packages say when no wired interface has a PTP hardware
-  clock, which using this computer as an AVB endpoint requires, with the
-  Ethernet cards that have one and that no Wi-Fi card can serve yet.
-  They also say what installing changes on the system and why: the
-  capability, avb-endpointd's user service, RealtimeKit, the link units
-  and their polkit rule, and gptpd's unit, group and rule.
+  packages set it when they install (`setcap`, from libcap).
+
+  avb-endpointd, which runs the host entities, and gptpd, which runs gPTP
+  for them, come as packages of their own, always named `avb-endpointd`
+  and `gptpd`, which foon and plaa share. No distribution has either, so
+  every release has both beside triib's package. The .deb and .rpm ones
+  are the files of the releases that `AVB_ENDPOINTD_VERSION` and
+  `GPTPD_VERSION` in the release workflow name. The Arch ones are built
+  from the same tags with `packaging/arch/daemons/`. Up to 1.8.0 triib's
+  packages carried both and conflicted with their own packages, so
+  installing the three together replaces 1.8.0's copies.
+
+  The website offers one archive for each system and processor,
+  `triib-X.Y.Z-SYSTEM-PROCESSOR.tar.gz`, made by `packaging/linux/downloads.sh`:
+  the three packages and `install.sh`, which installs them with the
+  system's package manager and keeps any that is installed in a newer
+  version. `install.sh` is the same file in triib, foon and plaa, so
+  change it in all three. The single packages stay on the release for the
+  updater. Keep `.sig` files out of the Arch archives, as pacman reads
+  them by itself.
+
+  The tarball carries both daemons and cannot set the capability; after
+  unpacking, run `sudo setcap cap_net_raw+ep` on
+  `usr/lib/triib/triib-netraw` and `usr/lib/avb-endpointd/avb-netraw`,
+  and `sudo systemd-sysusers gptpd.conf` for gptpd's group. There is no
+  AppImage or Flatpak, as neither can carry the capability.
 - **macOS:** read and write access to the BPF devices, `/dev/bpf*`,
   which are root's alone at every start. The installer package puts
   `triib.app` in /Applications, links `triib-cli` into /usr/local/bin,
@@ -145,10 +142,12 @@ A release with the updater can only update to a later one. Anyone on
    versions of the `triib-*` crates under `[workspace.dependencies]`, and
    run `cargo check` so `Cargo.lock` follows; update `pkgver` in
    `packaging/arch/triib/PKGBUILD`, with `pkgrel` back to 1, and add a
-   `<release>` to the metainfo. `GPTPD_VERSION` in
-   `.github/workflows/release.yml` names the gptpd release every Linux
-   package builds in from its tag; it must already be tagged, and the
-   PKGBUILD's `_gptpd` and its source checksum must match it.
+   `<release>` to the metainfo. `AVB_ENDPOINTD_VERSION`
+   and `GPTPD_VERSION` in `.github/workflows/release.yml` name the
+   releases of both that go out beside triib's packages; each must be
+   published. Never ship either older than the newest one in the current
+   releases of triib, plaa and foon, as apt refuses an install that would
+   go back.
 2. Write the version's section in `CHANGELOG.md`, as `## [X.Y.Z]`; the
    release notes are taken from it, or made by GitHub when there is none.
    Changes go under `## [Unreleased]` as they land, which the release
@@ -215,9 +214,10 @@ so the new one upgrades it, and removes triib at the end.
 
 | Package | Where | What |
 |---|---|---|
-| .deb, .rpm | Fresh containers of Debian 13, Ubuntu 24.04 and 26.04 and Fedora 44, x86_64 and ARM64; the same for RISC-V, under QEMU, with Fedora's RISC-V group's image; Raspberry Pi OS (trixie) for ARM64, as Debian 13 with the Pi's archive, holding gptpd's and avb-endpointd's own packages for triib to replace | `packaging/tests/linux/test-package.sh`: installs with the package's dependencies only, then checks its files, `CAP_NET_RAW`, the endpoint check's warning, that every shared library is found, each program's version as a regular user, raw Ethernet as that user, and the window opening and drawing under a headless sway; then that removing leaves nothing |
+| .deb, .rpm | Fresh containers of Debian 13, Ubuntu 24.04 and 26.04 and Fedora 44, x86_64 and ARM64; the same for RISC-V, under QEMU, with Fedora's RISC-V group's image; Raspberry Pi OS (trixie) for ARM64, as Debian 13 with the Pi's archive, without avb-endpointd and gptpd | `packaging/tests/linux/test-package.sh`: installs with the package's dependencies only, then checks its files, `CAP_NET_RAW`, the endpoint check's warning, that every shared library is found, each program's version as a regular user, raw Ethernet as that user, the window opening under X11, with only the libraries the package brings, and the window opening and drawing under a headless sway; then that removing leaves nothing |
 | Arch, ready-made | Fresh containers of Arch Linux, Arch Linux ARM and, under QEMU, Arch Linux RISC-V, the ports' from `menci/archlinuxarm` | The same test |
-| Arch, from the PKGBUILD | Fresh containers of Arch Linux and Arch Linux ARM | `build-arch.sh` builds the PKGBUILD from this tree, gptpd's source included, then the same test, with gptpd's files and its version checked too |
+| Arch, from the PKGBUILD | Fresh containers of Arch Linux and Arch Linux ARM | `build-arch.sh` builds the PKGBUILD from this tree, then the same test, without avb-endpointd and gptpd |
+| The website's Linux archives | The same containers, except Raspberry Pi OS's | `packaging/tests/linux/run-install.sh`: unpacks the archive and runs `install.sh` twice, then checks that the three packages are installed |
 | MSI | GitHub's Windows Server 2025 and Windows 11 ARM runners | `packaging/tests/windows/test-msi.ps1`: checks every DLL the programs import against those Windows itself provides, then installs and checks the files, the entry in Apps, the PATH, the Start menu shortcut, each program and the window; then that uninstalling leaves nothing |
 | MSI, x64 | A Windows Server 2022 container, which has nothing installed | The same, without the window |
 | .pkg | Fresh macOS 15 and 26 runners for Apple Silicon, and macOS 15 for Intel | `packaging/tests/macos/test-pkg.sh`: that the programs are built for the Macs the package installs on, Gatekeeper's verdict on a downloaded copy, that the programs link only macOS's own libraries and run on the oldest macOS the app claims, then installs and checks the app, triib-cli, the BPF launch daemon and access for the user, and the window; then that the uninstall script leaves nothing |
@@ -225,9 +225,9 @@ so the new one upgrades it, and removes triib at the end.
 To run one by hand:
 
 - Linux, with Docker: `packaging/tests/linux/run.sh debian:13
-  dist/triib_X.Y.Z-1_amd64.deb [previous.deb]`. For Raspberry Pi OS:
-  `packaging/tests/linux/run.sh raspios:trixie
-  dist/triib_X.Y.Z-1_arm64.deb - gptpd_*.deb avb-endpointd_*.deb`.
+  dist/triib_X.Y.Z-1_amd64.deb - dist/avb-endpointd_*_amd64.deb
+  dist/gptpd_*_amd64.deb`, with an older package to upgrade from in place
+  of the `-`. For Raspberry Pi OS, the image is `raspios:trixie`.
 - Windows, on a computer without triib installed, as it installs and
   removes it: `powershell -ExecutionPolicy Bypass -File
   packaging\tests\windows\test-msi.ps1 -Msi triib-X.Y.Z-x64.msi`. For a

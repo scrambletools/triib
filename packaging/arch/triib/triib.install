@@ -1,42 +1,13 @@
-# Lets triib, triib-cli and avb-endpointd send and receive raw Ethernet
-# without root, through triib-netraw and avb-netraw, granted CAP_NET_RAW,
-# and has systemd read the units that come with avb-endpointd: its own,
-# and the link units it runs as host entities need them. Says what installing changes on the system and
-# why. Stops the ptp4l units older releases started, as gptpd keeps the
-# network's time now, then says when no interface can carry host
-# entities.
 grant() {
     setcap cap_net_raw+ep usr/lib/triib/triib-netraw
-    setcap cap_net_raw+ep usr/lib/avb-endpointd/avb-netraw
     cat <<'EOF'
-triib: to reach AVB and Milan devices, and to run this computer's own
-entities, this package
-  - gives /usr/lib/triib/triib-netraw and
-    /usr/lib/avb-endpointd/avb-netraw CAP_NET_RAW, so only those small
-    helpers open raw network sockets, and triib, triib-cli and
-    avb-endpointd run without root;
-  - installs avb-endpointd@.service, a user service that runs this
-    computer's entities on an interface once you add one in triib, and
-    at each desktop login after, with or without triib open;
-  - relies on RealtimeKit (rtkit), as PipeWire does, to run host
-    entities' stream threads at realtime priority, so a busy computer
-    doesn't hold up their audio;
-  - installs avb-link@.service, avb-link-reset@.service and a polkit
-    rule that lets you run them. When a host entity starts on an
-    interface, avb-link@ keeps its frames on one transmit queue, with
-    room for about 130 microseconds of the link's traffic, under
-    fq_codel, which sends frames in the order they come. It turns
-    Energy-Efficient Ethernet and PAUSE off, reconnecting the link once
-    if they were on. avb-link-reset@ reconnects a link whose driver
-    leaves PTP time stamps on received frames;
-  - installs gptpd, which keeps the network's time for host entities,
-    with gptpd@.service, a gptpd group whose members may send it
-    commands, and a polkit rule that lets you start it on an interface.
-Nothing on an interface changes until a host entity starts there.
+triib: to reach AVB and Milan devices, this package gives
+/usr/lib/triib/triib-netraw CAP_NET_RAW, so only that small helper opens
+raw network sockets, and triib and triib-cli run without root.
+This computer's own AVB entities also need two packages triib shares with
+other apps, avb-endpointd and gptpd, which triib's downloads bring.
 EOF
     if [ -d /run/systemd/system ]; then
-        systemctl daemon-reload || true
-        # Started, never enabled, so one runs until stopped or a reboot.
         systemctl stop 'triib-ptp4l-gptp@*.service' 'triib-ptp4l-lite@*.service' 2>/dev/null || true
     fi
     usr/lib/triib/endpoint-check || true

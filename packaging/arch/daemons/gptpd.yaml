@@ -1,0 +1,22 @@
+name: gptpd
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+release: 1
+maintainer: Scramble Tools <https://github.com/scrambletools>
+homepage: https://github.com/scrambletools/gptp
+license: MIT OR Apache-2.0
+description: IEEE 802.1AS gPTP daemon that never moves a clock
+depends:
+  - gcc-libs
+  - glibc
+contents:
+  - src: ./stage-gptpd/usr/
+    dst: /usr
+    type: tree
+  - dst: /etc/gptpd
+    type: dir
+    file_info:
+      mode: 0755
+archlinux:
+  packager: Scramble Tools <https://github.com/scrambletools>

@@ -18,17 +18,17 @@ recipe=$(cd "$(dirname "$0")/../../${RECIPE:-arch/triib}" && pwd)
 # A container may not allow pacman's Landlock sandbox.
 grep -q '^DisableSandbox' /etc/pacman.conf || sed -i 's/^\[options\]/&\nDisableSandbox/' /etc/pacman.conf
 pacman -Syu --noconfirm --needed base-devel
-# makepkg runs as a regular user, so the dependencies go in first. gptpd
-# is not among them: the PKGBUILD downloads its source and builds it in.
+# makepkg runs as a regular user, so the dependencies go in first, but
+# avb-endpointd, which no repository has and the build does not need.
 # shellcheck source=/dev/null disable=SC2154
 (. "$recipe/PKGBUILD" &&
-    printf '%s\n' "${depends[@]}" "${makedepends[@]}" |
+    printf '%s\n' "${depends[@]}" "${makedepends[@]}" | grep -v '^avb-endpointd' |
     xargs pacman -S --noconfirm --needed)
 useradd -m builder
 build=$(mktemp -d)
 cp "$recipe/PKGBUILD" "$recipe/triib.install" "$source_archive" "$build/"
 chown -R builder "$build"
 mkdir -p "$out"
-(cd "$build" && runuser -u builder -- makepkg --nocheck --noconfirm)
+(cd "$build" && runuser -u builder -- makepkg --nodeps --nocheck --noconfirm)
 cp "$build"/triib-[0-9]*.pkg.tar.* "$out/"
 ls -l "$out"

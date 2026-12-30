@@ -427,6 +427,9 @@ RELEASE_FILES = {
     "msi": r"triib-{v}-(?P<arch>[^-]+)\.msi",
     "zip": r"triib-{v}-(?P<arch>[^-]+)-windows\.zip",
     "pkg": r"triib-{v}-(?P<arch>[^-]+)\.pkg",
+    "debian": r"triib-{v}-debian-(?P<arch>[^.-]+)\.tar\.gz",
+    "fedora": r"triib-{v}-fedora-(?P<arch>[^.-]+)\.tar\.gz",
+    "archtar": r"triib-{v}-arch-(?P<arch>[^.-]+)\.tar\.gz",
     "deb": r"triib_{v}-\d+_(?P<arch>[^.]+)\.deb",
     "rpm": r"triib-{v}-\d+\.(?P<arch>[^.]+)\.rpm",
     "pacman": r"triib-{v}-\d+-(?P<arch>[^.-]+)\.pkg\.tar\.zst",
@@ -502,6 +505,12 @@ def fill_release(out, release, pkgbuild, shown):
             return ""
         return "<tr>" + body.replace("<span data-release-links></span>", filled) + "</tr>"
 
+    def by_release(match):
+        """Kept until, or since, the release that has files of the kind named."""
+        tag, before, when, kind, after, body = match.groups()
+        return f"<{tag}{before}{after}>{body}</{tag}>" if bool(links(kind)) == (when == "since") else ""
+
+    out = re.sub(r'<(tr|p)([^>]*) data-(until|since)="([a-z]+)"([^>]*)>(.*?)</\1>', by_release, out, flags=re.S)
     out = re.sub(r'<tr data-release="([a-z]+)">(.*?)</tr>', row, out, flags=re.S)
 
     def asset_link(match):

@@ -5,27 +5,25 @@
 # regular user, the window under a headless Wayland compositor, and what
 # removing it leaves behind. run.sh beside it starts the container.
 #
-#   test-package.sh PACKAGE [PREVIOUS [OWN...]]
+#   test-package.sh PACKAGE [PREVIOUS [WITH...]]
 #
 # PACKAGE is a .deb, .rpm or Arch package. PREVIOUS, an older package of
 # the same kind, or - for none, goes in first, so PACKAGE upgrades it.
-# OWN, gptpd's or avb-endpointd's own packages, as another app's users
-# have them, go in next, for PACKAGE, which carries both, to replace.
+# WITH, avb-endpointd's and gptpd's packages, go in with PACKAGE, or it goes without.
 # TRIIB_TEST_EMULATED=1, for an architecture running under QEMU, leaves
 # out raw Ethernet and the window. TRIIB_TEST_SHOTS names a directory for
 # a screenshot of the window. TRIIB_TEST_RASPIOS names the Debian suite
 # whose Raspberry Pi archive goes in first, making Raspberry Pi OS of
 # Debian, where the Pi's versions of packages replace Debian's.
-# TRIIB_TEST_DAEMONS=none is for a package without avb-endpointd and gptpd.
 set -euo pipefail
 
-usage="usage: test-package.sh PACKAGE [PREVIOUS [OWN...]]"
+usage="usage: test-package.sh PACKAGE [PREVIOUS [WITH...]]"
 package=$(readlink -f "${1:?$usage}")
 previous=
 [ "${2:--}" = - ] || previous=$(readlink -f "$2")
-own=()
+with=()
 for file in "${@:3}"; do
-    own+=("$(readlink -f "$file")")
+    with+=("$(readlink -f "$file")")
 done
 raspios=${TRIIB_TEST_RASPIOS:-}
 # The key the Raspberry Pi archive is signed with, as Raspberry Pi OS's
@@ -37,8 +35,7 @@ id=run.triib
 old_id=io.github.scrambletools.triib
 programs=(triib triib-cli)
 helpers=(/usr/lib/triib/triib-netraw)
-daemons=1
-[ "${TRIIB_TEST_DAEMONS:-}" = none ] && daemons=
+daemons=${with[*]}
 if [ -n "$daemons" ]; then
     programs+=(avb-endpointd)
     helpers+=(/usr/lib/avb-endpointd/avb-netraw)
@@ -168,13 +165,8 @@ if [ -n "$previous" ]; then
     section "Install $(basename "$previous"), to upgrade from"
     install_package "$previous"
 fi
-if [ ${#own[@]} -gt 0 ]; then
-    section "Install $(for file in "${own[@]}"; do basename "$file"; done | paste -sd ' '), for triib to replace"
-    install_package "${own[@]}"
-fi
-
 section "Install $(basename "$package")"
-install_package "$package" 2>&1 | tee /tmp/install.log
+install_package "$package" "${with[@]}" 2>&1 | tee /tmp/install.log
 want=$(package_version "$package")
 [ "$(installed_version)" = "$want" ] || fail "installed $(installed_version), not $want"
 version=${want%-*}
@@ -245,8 +237,6 @@ if [ -z "$daemons" ]; then
     done
     echo "neither avb-endpointd nor gptpd"
 else
-    # Every package carries gptpd, as no distribution has it, with its unit,
-    # its polkit rule, and the gptpd group the unit runs it in.
     section gptpd
     for file in /usr/lib/systemd/system/gptpd@.service /usr/share/polkit-1/rules.d/50-gptpd.rules \
         /usr/lib/sysusers.d/gptpd.conf /usr/share/licenses/gptpd/LICENSE-MIT; do
@@ -258,14 +248,11 @@ else
     getent group gptpd >/dev/null || fail "installing made no gptpd group"
     echo "gptpd and its group are there"
 fi
-# gptpd's and avb-endpointd's own packages are gone, their files now
-# triib's.
-for file in "${own[@]}"; do
+for file in "${with[@]}"; do
     name=$(package_name "$file")
-    ! is_installed "$name" || fail "$name's own package is still installed"
     owner=$(owner_of "/usr/bin/$name")
-    [ "$owner" = triib ] || fail "/usr/bin/$name belongs to $owner, not triib"
-    echo "triib replaced $(basename "$file")"
+    [ "$owner" = "$name" ] || fail "/usr/bin/$name belongs to $owner, not $name"
+    echo "/usr/bin/$name belongs to $name's package"
 done
 
 # Releases up to 1.1.1 installed these under the old app ID, and up to
@@ -307,8 +294,7 @@ echo "said so as it installed"
 
 # Installing says what it changes on the system and why.
 section "What installing changes"
-explained=(CAP_NET_RAW)
-[ -z "$daemons" ] || explained+=(avb-endpointd@.service RealtimeKit avb-link@.service gptpd@.service)
+explained=(CAP_NET_RAW avb-endpointd)
 for said in "${explained[@]}"; do
     grep -q "$said" /tmp/install.log || fail "installing did not explain $said"
 done
@@ -318,6 +304,10 @@ section "Shared libraries"
 for program in "${programs[@]}"; do
     missing=$(ldd "/usr/bin/$program" | grep 'not found' || true)
     [ -z "$missing" ] || fail "/usr/bin/$program needs libraries the package does not bring: $missing"
+done
+libraries=$(ldconfig -p)
+for library in $(grep -aoE 'lib(X[A-Za-z0-9-]+|xkb[a-z0-9-]+|wayland-client)\.so\.[0-9]+' /usr/bin/triib | sort -u) libvulkan.so.1; do
+    [[ $libraries == *"$library "* ]] || fail "triib loads $library as it runs, which the package does not bring"
 done
 echo "all found"
 
@@ -355,6 +345,39 @@ if [ -z "$emulated" ]; then
     if [ -n "$interface" ] && [ "$interface" != "no" ]; then
         as_tester triib-cli discover "$interface" 1 || fail "triib-cli could not discover on $interface"
     fi
+
+    section "The window, under X11"
+    case $kind in
+    deb) add_tools xvfb x11-utils procps >/dev/null ;;
+    rpm) add_tools xorg-x11-server-Xvfb xwininfo procps-ng >/dev/null ;;
+    arch) add_tools xorg-server-xvfb xorg-xwininfo procps-ng >/dev/null ;;
+    esac
+    install -d -m 1777 /tmp/.X11-unix
+    as_tester Xvfb :9 -screen 0 1280x800x24 >/tmp/xvfb.log 2>&1 &
+    for _ in $(seq 50); do
+        [ -S /tmp/.X11-unix/X9 ] && break
+        sleep 0.2
+    done
+    as_tester env DISPLAY=:9 triib >/tmp/triib.log 2>&1 &
+    shown=
+    for _ in $(seq 60); do
+        sleep 0.5
+        windows=$(DISPLAY=:9 xwininfo -root -tree || true)
+        if [[ $windows == *"\"$id\""* ]]; then
+            shown=1
+            break
+        fi
+        pgrep -x -u tester triib >/dev/null || break
+    done
+    sleep 3
+    [ -n "$shown" ] && pgrep -x -u tester triib >/dev/null || {
+        cat /tmp/xvfb.log /tmp/triib.log
+        fail "triib's window did not open and stay open under X11"
+    }
+    echo "the window opened"
+    pkill -x -u tester triib || true
+    pkill -x -u tester Xvfb || true
+    while pgrep -x -u tester triib >/dev/null; do sleep 0.2; done
 
     # sway, as its IPC names the windows open, and grim for the picture.
     section "The window, under a headless Wayland compositor"
@@ -419,11 +442,9 @@ fi
 section Remove
 remove_package
 leftovers=()
-for path in /usr/bin/triib /usr/bin/triib-cli /usr/bin/avb-endpointd /usr/lib/triib \
-    /usr/lib/avb-endpointd /usr/lib/systemd/user/avb-endpointd@.service \
-    "/usr/share/applications/$id.desktop" "/usr/share/metainfo/$id.metainfo.xml" \
-    /usr/lib/systemd/system/avb-link@.service /usr/share/polkit-1/rules.d/50-avb-link.rules \
-    /usr/bin/gptpd /usr/lib/systemd/system/gptpd@.service; do
+for path in /usr/bin/triib /usr/bin/triib-cli /usr/lib/triib \
+    /usr/share/avb-endpointd/models/triib.toml \
+    "/usr/share/applications/$id.desktop" "/usr/share/metainfo/$id.metainfo.xml"; do
     [ -e "$path" ] && leftovers+=("$path")
 done
 # Purging a Debian package, or removing with pacman's -n, takes the
@@ -434,5 +455,8 @@ if [ "$kind" != rpm ] && [ -e /etc/triib ]; then
 fi
 [ ${#leftovers[@]} -eq 0 ] || fail "removing left ${leftovers[*]}"
 echo "nothing left"
+for program in ${daemons:+avb-endpointd gptpd}; do
+    "/usr/bin/$program" --version || fail "removing triib took $program, which other apps use"
+done
 
 section "Passed: $(basename "$package")"

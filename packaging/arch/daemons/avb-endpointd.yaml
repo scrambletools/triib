@@ -1,0 +1,30 @@
+name: avb-endpointd
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+release: 1
+maintainer: Scramble Tools <https://github.com/scrambletools>
+homepage: https://github.com/scrambletools/Linux-AVB-Endpoint
+license: MIT OR Apache-2.0
+description: Puts this computer on an AVB or Milan network, for any app
+depends:
+  - alsa-lib
+  - ethtool
+  - gcc-libs
+  - glibc
+  - gptpd
+  - iproute2
+  - libcap
+  - libpipewire
+  - pipewire
+  - rtkit
+contents:
+  - src: ./stage-endpointd/usr/
+    dst: /usr
+    type: tree
+scripts:
+  postinstall: ./endpointd/packaging/linux/postinstall.sh
+archlinux:
+  packager: Scramble Tools <https://github.com/scrambletools>
+  scripts:
+    postupgrade: ./endpointd/packaging/linux/postinstall.sh

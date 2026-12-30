@@ -16,19 +16,30 @@ All notable changes to triib. Versions follow
   avb-endpointd, Add entity is off and says why, and it turns on once
   avb-endpointd is installed, with triib running.
 
+- One Linux download for each system and processor, as
+  triib-X.Y.Z-debian-amd64.tar.gz. It holds the packages of triib,
+  avb-endpointd and gptpd, and install.sh, which installs the three and
+  leaves a newer avb-endpointd or gptpd in place.
+
 ### Changed
 
+- triib's Linux packages no longer carry avb-endpointd and gptpd, which
+  come as packages of their own beside it. triib, foon and plaa now
+  install on one computer, where their packages conflicted before.
 - triib is now under the GNU General Public License, version 3 or later,
   with a paid commercial license for those who cannot use it. Version 1.8.0
   and earlier stay under the MIT License or the Apache License 2.0.
 
 ### Fixed
 
+- The Linux packages bring the X11 libraries triib loads as it starts.
+  Without libXcursor or libxkbcommon-x11, triib stopped at once on an
+  X11 desktop.
 - Recalling a preset that changes the streams of this computer's
   entities no longer takes 20 seconds while another controller reads
   them. What the other controller asked could leave an entity shown as
   still being read (atdecc 0.6.1).
-- The Linux packages carry gptpd 0.2.5, which no longer takes a whole
+- The Linux downloads bring gptpd 0.2.5, which no longer takes a whole
   CPU when a network interface it runs on is set down.
 
 ## [1.8.0] - 2026-12-27

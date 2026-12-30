@@ -2,39 +2,24 @@
 pkgname=triib
 pkgver=1.8.0
 pkgrel=1
-# gptpd, which host entities keep the network's time with, and
-# avb-endpointd, which runs them, go in this package, as no repository
-# has them for makepkg to install, and a split package would give them
-# triib's version. Their own packages can replace them.
-_gptpd=0.2.5
-_avb_endpointd=0.8.0
 pkgdesc='Discover, connect and set up AVB and Milan devices'
 arch=('x86_64' 'aarch64' 'riscv64')
 url='https://github.com/scrambletools/triib'
 license=('GPL-3.0-or-later')
-depends=('alsa-lib' 'ethtool' 'ffmpeg' 'gcc-libs' 'glibc' 'iproute2' 'libcap' 'libpipewire' 'libxkbcommon' 'rtkit' 'vulkan-icd-loader' 'wayland')
+depends=('alsa-lib' 'ffmpeg' 'gcc-libs' 'glibc' 'libcap' 'libpipewire' 'libx11' 'libxcursor' 'libxi' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'wayland')
 makedepends=('cargo' 'clang')
-optdepends=('libx11: running under X11'
-            'libxcursor: running under X11'
-            'libxi: running under X11'
-            'polkit: starting gptpd@INTERFACE without a password')
-provides=("gptpd=$_gptpd" "avb-endpointd=$_avb_endpointd")
-conflicts=('gptpd' 'avb-endpointd')
+optdepends=('avb-endpointd: AVB entities of this computer'
+            'gptpd: gPTP time for the AVB entities of this computer')
 install=triib.install
 # rustc links with lld, which can't read the GCC LTO objects makepkg's lto makes of aws-lc and ring.
 options=('!lto')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
-        "gptp-$_gptpd.tar.gz::https://github.com/scrambletools/gptp/archive/refs/tags/v$_gptpd.tar.gz"
-        "Linux-AVB-Endpoint-avb-endpointd-v$_avb_endpointd.tar.gz::https://github.com/scrambletools/Linux-AVB-Endpoint/archive/refs/tags/avb-endpointd-v$_avb_endpointd.tar.gz")
-sha256sums=('SKIP'
-            'dfc4edda51e5355533cd7c78239f614c558c3f5dfb4faf9be43521c189f432fd'
-            'e3a27f698c5546b7099a76c9d4760cf87c17f967a5dec3a990f30d5f5e464cad')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
 
 prepare() {
     export RUSTUP_TOOLCHAIN=stable
-    for tree in "$pkgname-$pkgver" "gptp-$_gptpd" "Linux-AVB-Endpoint-avb-endpointd-v$_avb_endpointd"; do
-        (cd "$tree" && cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')")
-    done
+    cd "$pkgname-$pkgver"
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
@@ -44,10 +29,6 @@ build() {
     # The installed copy, with its own settings and cache, not a dev build.
     export TRIIB_PRODUCTION=1
     cargo build --frozen --release -p triib -p triib-cli -p triib-netraw --features triib/video-preview
-    cd "$srcdir/gptp-$_gptpd"
-    cargo build --frozen --release -p gptpd
-    cd "$srcdir/Linux-AVB-Endpoint-avb-endpointd-v$_avb_endpointd"
-    cargo build --frozen --release -p avb-endpointd --features daemon -p avb-netraw
 }
 
 check() {
@@ -55,17 +36,9 @@ check() {
     export RUSTUP_TOOLCHAIN=stable
     export CARGO_TARGET_DIR=target
     cargo test --frozen --workspace --features triib/video-preview
-    cd "$srcdir/gptp-$_gptpd"
-    cargo test --frozen --workspace
-    cd "$srcdir/Linux-AVB-Endpoint-avb-endpointd-v$_avb_endpointd"
-    cargo test --frozen -p avb-endpointd --features daemon
 }
 
 package() {
     cd "$pkgname-$pkgver"
-    scripts/dist-install.sh target/release "$pkgdir" /usr
-    cd "$srcdir/gptp-$_gptpd"
-    scripts/dist-install.sh target/release "$pkgdir" /usr
-    cd "$srcdir/Linux-AVB-Endpoint-avb-endpointd-v$_avb_endpointd"
     scripts/dist-install.sh target/release "$pkgdir" /usr
 }

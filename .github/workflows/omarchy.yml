@@ -153,8 +153,6 @@ jobs:
           [ "$(find ../package -type f | wc -l)" = 1 ]
       - if: matrix.arch == 'x86_64'
         name: Install, run and remove
-        env:
-          TRIIB_TEST_DAEMONS: none
         run: packaging/tests/linux/run.sh archlinux:latest package/*.pkg.tar.*
       - uses: actions/upload-artifact@v7
         with:
