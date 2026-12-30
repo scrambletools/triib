@@ -1,17 +1,19 @@
 # Lets triib, triib-cli and avb-endpointd send and receive raw Ethernet
-# without root, through avb-netraw, the one program granted CAP_NET_RAW,
+# without root, through triib-netraw and avb-netraw, granted CAP_NET_RAW,
 # and has systemd read the units that come with avb-endpointd: its own,
 # and the link units it runs as host entities need them. Says what installing changes on the system and
 # why. Stops the ptp4l units older releases started, as gptpd keeps the
 # network's time now, then says when no interface can carry host
 # entities.
 grant() {
+    setcap cap_net_raw+ep usr/lib/triib/triib-netraw
     setcap cap_net_raw+ep usr/lib/avb-endpointd/avb-netraw
     cat <<'EOF'
 triib: to reach AVB and Milan devices, and to run this computer's own
 entities, this package
-  - gives /usr/lib/avb-endpointd/avb-netraw CAP_NET_RAW, so only that
-    small helper opens raw network sockets, and triib, triib-cli and
+  - gives /usr/lib/triib/triib-netraw and
+    /usr/lib/avb-endpointd/avb-netraw CAP_NET_RAW, so only those small
+    helpers open raw network sockets, and triib, triib-cli and
     avb-endpointd run without root;
   - installs avb-endpointd@.service, a user service that runs this
     computer's entities on an interface once you add one in triib, and

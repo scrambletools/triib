@@ -794,6 +794,7 @@ host-add-entity = エンティティを追加
 host-new-entity = ホストのエンティティ { $number }
 host-failed = このコンピューターに追加できませんでした：{ $reason }
 host-needs-clock = このコンピューター自身のエンティティには、PTP ハードウェアクロックを備えた有線インターフェイスが必要です
+host-no-endpointd = このコンピューター自身のエンティティには avb-endpointd が必要ですが、インストールされていません
 host-gptpd-silent = gptpd が応答しないため、このコンピューターのストリームは gPTP 時刻を保てません
 host-starting = 起動中
 host-starting-entity = { $name } を起動中

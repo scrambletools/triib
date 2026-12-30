@@ -912,6 +912,7 @@ host-add-entity = Ongeza huluki
 host-new-entity = Huluki ya mwenyeji { $number }
 host-failed = Haikuweza kuongezwa kwenye kompyuta hii: { $reason }
 host-needs-clock = Huluki za kompyuta hii zinahitaji kiolesura cha waya chenye saa ya maunzi ya PTP
+host-no-endpointd = Huluki za kompyuta hii zinahitaji avb-endpointd, ambayo haijasakinishwa
 host-gptpd-silent = gptpd haijibu, kwa hiyo mitiririko ya kompyuta hii haiwezi kushika muda wa gPTP
 host-starting = Inaanza
 host-starting-entity = Inaanzisha { $name }

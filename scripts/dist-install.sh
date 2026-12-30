@@ -4,12 +4,12 @@
 # any, AppStream metadata and licenses, and the check the packages run as
 # they install for an interface that can carry host entities. Host
 # entities run in avb-endpointd, which installs with its own
-# scripts/dist-install.sh, as do avb-netraw, the one program granted
-# CAP_NET_RAW, which opens triib's raw sockets, and the link units.
+# scripts/dist-install.sh, as do its avb-netraw and the link units.
+# triib-netraw, which opens triib's raw sockets, needs CAP_NET_RAW.
 #
 #   scripts/dist-install.sh BINARY_DIR [DESTDIR] [PREFIX]
 #
-# BINARY_DIR holds the two programs from a release build made with
+# BINARY_DIR holds triib, triib-cli and triib-netraw from a release build made with
 # TRIIB_PRODUCTION=1. DESTDIR is the staging root (empty for a direct
 # install) and PREFIX defaults to /usr. With FFMPEG_DIR set to an FFmpeg
 # from scripts/ffmpeg-build.sh, which the video preview was built
@@ -25,6 +25,7 @@ share="$destdir$prefix/share"
 
 install -Dm755 "$binaries/triib" "$destdir$prefix/bin/triib"
 install -Dm755 "$binaries/triib-cli" "$destdir$prefix/bin/triib-cli"
+install -Dm755 "$binaries/triib-netraw" "$destdir$prefix/lib/triib/triib-netraw"
 install -Dm755 "$root/packaging/linux/endpoint-check" "$destdir$prefix/lib/triib/endpoint-check"
 if [ -n "${FFMPEG_DIR:-}" ]; then
     for library in avcodec avutil swscale; do

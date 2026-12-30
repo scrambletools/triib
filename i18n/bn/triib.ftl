@@ -905,6 +905,7 @@ host-add-entity = Entity যোগ করুন
 host-new-entity = হোস্ট Entity { $number }
 host-failed = এই কম্পিউটারে যোগ করা যায়নি: { $reason }
 host-needs-clock = এই কম্পিউটারের নিজস্ব Entity-এর জন্য PTP hardware clock-সহ তারযুক্ত interface দরকার
+host-no-endpointd = এই কম্পিউটারের নিজস্ব Entity-এর জন্য avb-endpointd দরকার, যা ইনস্টল করা নেই
 host-gptpd-silent = gptpd সাড়া দিচ্ছে না, তাই এই কম্পিউটারের stream gPTP সময় ধরে রাখতে পারে না
 host-starting = শুরু হচ্ছে
 host-starting-entity = { $name } শুরু হচ্ছে

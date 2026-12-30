@@ -794,6 +794,7 @@ host-add-entity = 新增實體
 host-new-entity = 主機實體 { $number }
 host-failed = 無法新增到本機：{ $reason }
 host-needs-clock = 本機自己的實體需要具備 PTP 硬體時鐘的有線介面
+host-no-endpointd = 本機自己的實體需要 avb-endpointd，但尚未安裝
 host-gptpd-silent = gptpd 沒有回應，本機的串流無法保持 gPTP 時間
 host-starting = 正在啟動
 host-starting-entity = 正在啟動 { $name }

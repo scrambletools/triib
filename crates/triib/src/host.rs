@@ -75,6 +75,39 @@ pub fn status() -> Option<DaemonStatus> {
     status::read(&shown()?)
 }
 
+/// Whether avb-endpointd is here to run entities: its unit, where systemd looks for a user's, or itself.
+pub fn installed() -> bool {
+    cfg!(test) || status().is_some() || unit_in(&unit_folders())
+}
+
+fn unit_folders() -> Vec<PathBuf> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let folder = |variable: &str, under: &str| {
+        std::env::var_os(variable)
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .or_else(|| Some(home.as_ref()?.join(under)))
+            .map(|path| path.join("systemd/user"))
+    };
+    [
+        "/etc/systemd/user",
+        "/usr/local/lib/systemd/user",
+        "/usr/lib/systemd/user",
+        "/lib/systemd/user",
+    ]
+    .into_iter()
+    .map(PathBuf::from)
+    .chain(folder("XDG_CONFIG_HOME", ".config"))
+    .chain(folder("XDG_DATA_HOME", ".local/share"))
+    .collect()
+}
+
+fn unit_in(folders: &[PathBuf]) -> bool {
+    folders
+        .iter()
+        .any(|folder| folder.join("avb-endpointd@.service").exists())
+}
+
 /// Where triib kept this computer's entities before avb-endpointd ran
 /// them, as the settings named it.
 pub fn set_old_file(file: Option<PathBuf>) {
@@ -549,6 +582,17 @@ pub fn status_of(status: Option<&DaemonStatus>, entity_id: EntityId) -> Option<&
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_unit_is_found_once_installed() {
+        let folder = std::env::temp_dir().join(format!("triib-unit-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let folders = [folder.clone()];
+        assert!(!unit_in(&folders));
+        std::fs::write(folder.join("avb-endpointd@.service"), "").unwrap();
+        assert!(unit_in(&folders));
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn the_unit_is_named_for_the_interface() {

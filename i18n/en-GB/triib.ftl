@@ -671,6 +671,7 @@ matrix-stream-format-state = { $format }. { $state }.
 
 host-failed = Could not add it to this computer: { $reason }
 host-needs-clock = This computer's own entities need a wired interface with a PTP hardware clock
+host-no-endpointd = This computer's own entities need avb-endpointd, which is not installed
 host-gptpd-silent = gptpd does not answer, so this computer's streams cannot keep gPTP time
 host-starting = Starting
 host-starting-entity = Starting { $name }

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Lets triib, triib-cli and avb-endpointd send and receive raw Ethernet
-# without root, through avb-netraw, the one program granted CAP_NET_RAW,
-# which opens their raw sockets, and has systemd read the units that come
+# without root, through triib-netraw and avb-netraw, granted CAP_NET_RAW,
+# which open their raw sockets, and has systemd read the units that come
 # with avb-endpointd: its own, and the link units it runs as host entities
 # need them, keeping EEE and PAUSE off the link, and makes the gptpd group
 # gptpd@ runs in, as gptpd's own package did. Says what installing changes
@@ -16,10 +16,11 @@ if [ -n "${DPKG_MAINTSCRIPT_PACKAGE:-}" ]; then
     done
     rmdir /etc/triib 2>/dev/null || true
 fi
-program=/usr/lib/avb-endpointd/avb-netraw
-if ! setcap cap_net_raw+ep "$program"; then
-    echo "triib: could not grant $program CAP_NET_RAW; run: sudo setcap cap_net_raw+ep $program" >&2
-fi
+for program in /usr/lib/triib/triib-netraw /usr/lib/avb-endpointd/avb-netraw; do
+    if ! setcap cap_net_raw+ep "$program"; then
+        echo "triib: could not grant $program CAP_NET_RAW; run: sudo setcap cap_net_raw+ep $program" >&2
+    fi
+done
 # systemd-sysusers where there is one, as on any desktop; groupadd where
 # not, as in a container.
 if command -v systemd-sysusers >/dev/null 2>&1; then
@@ -31,8 +32,9 @@ fi
 cat <<'EOF'
 triib: to reach AVB and Milan devices, and to run this computer's own
 entities, this package
-  - gives /usr/lib/avb-endpointd/avb-netraw CAP_NET_RAW, so only that
-    small helper opens raw network sockets, and triib, triib-cli and
+  - gives /usr/lib/triib/triib-netraw and
+    /usr/lib/avb-endpointd/avb-netraw CAP_NET_RAW, so only those small
+    helpers open raw network sockets, and triib, triib-cli and
     avb-endpointd run without root;
   - installs avb-endpointd@.service, a user service that runs this
     computer's entities on an interface once you add one in triib, and

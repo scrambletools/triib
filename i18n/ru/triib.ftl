@@ -1016,6 +1016,7 @@ host-add-entity = Добавить сущность
 host-new-entity = Сущность хоста { $number }
 host-failed = Не удалось добавить на этот компьютер: { $reason }
 host-needs-clock = Собственным сущностям этого компьютера нужен проводной интерфейс с аппаратными часами PTP
+host-no-endpointd = Собственным сущностям этого компьютера нужен avb-endpointd, который не установлен
 host-gptpd-silent = gptpd не отвечает, поэтому потоки этого компьютера не могут держать время gPTP
 host-starting = Запуск
 host-starting-entity = Запуск { $name }

@@ -4509,6 +4509,13 @@ name = "triib-firmware"
 version = "1.8.0"
 
 [[package]]
+name = "triib-netraw"
+version = "1.8.0"
+dependencies = [
+ "avb-net",
+]
+
+[[package]]
 name = "triib-store"
 version = "1.8.0"
 dependencies = [

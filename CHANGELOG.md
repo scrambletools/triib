@@ -10,6 +10,12 @@ All notable changes to triib. Versions follow
 - A ready-made Arch package, .pkg.tar.zst, for x86_64, ARM64 and RISC-V,
   beside the PKGBUILD that builds triib from source.
 
+- On Linux triib works without avb-endpointd and gptpd: it finds,
+  connects and sets up devices through a small helper of its own,
+  triib-netraw. Only this computer's own entities need the two. Without
+  avb-endpointd, Add entity is off and says why, and it turns on once
+  avb-endpointd is installed, with triib running.
+
 ### Fixed
 
 - Recalling a preset that changes the streams of this computer's

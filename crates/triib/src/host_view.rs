@@ -86,8 +86,10 @@ pub fn note(triib: &Triib) -> Option<String> {
         .as_ref()
         .filter(|status| status.foreign_mrp)
         .map(|status| status.interface.clone());
-    if !triib.hosts_endpoints() {
+    if !triib.carries_endpoints() {
         Some(fl!("host-needs-clock"))
+    } else if !triib.endpoints_installed {
+        Some(fl!("host-no-endpointd"))
     } else if let Some(interface) = &triib.endpoints_elsewhere {
         Some(fl!("host-elsewhere", interface = interface.clone()))
     } else if let Some(interface) = foreign {

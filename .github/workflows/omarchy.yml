@@ -15,7 +15,6 @@ permissions:
 
 env:
   PACKAGE: triib
-  RECIPE_FILES: PKGBUILD triib.install
   UPSTREAM: https://github.com/omacom/omarchy-pkgs.git
 
 jobs:
@@ -27,6 +26,8 @@ jobs:
       base: ${{ steps.recipe.outputs.base }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Put the release's recipe into omarchy-pkgs
         id: recipe
         env:
@@ -35,10 +36,12 @@ jobs:
         run: |
           fetch() {
             mkdir -p "$2"
-            for file in $RECIPE_FILES SHA256SUMS; do
-              gh release download "$1" -R "$GITHUB_REPOSITORY" -p "$file" -D "$2"
+            for file in PKGBUILD triib.install; do
+              git show "$1:packaging/omarchy/$file" >"$2/$file"
             done
-            (cd "$2" && sha256sum --check --ignore-missing SHA256SUMS >&2)
+            curl -sSLf -o "$2.tar.gz" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/refs/tags/$1.tar.gz"
+            sum=$(sha256sum "$2.tar.gz" | cut -d' ' -f1)
+            sed -i "s/^pkgver=.*/pkgver=${1#v}/; s/^sha256sums=('SKIP')/sha256sums=('$sum')/" "$2/PKGBUILD"
           }
           [ -n "$TAG" ] || TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
           fetch "$TAG" recipe
@@ -137,6 +140,8 @@ jobs:
           [ "$(find ../package -type f | wc -l)" = 1 ]
       - if: matrix.arch == 'x86_64'
         name: Install, run and remove
+        env:
+          TRIIB_TEST_DAEMONS: none
         run: packaging/tests/linux/run.sh archlinux:latest package/*.pkg.tar.*
       - uses: actions/upload-artifact@v7
         with:

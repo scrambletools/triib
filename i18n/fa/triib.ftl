@@ -905,6 +905,7 @@ host-add-entity = افزودن موجودیت
 host-new-entity = موجودیت میزبان { $number }
 host-failed = افزودن به این رایانه ممکن نشد: { $reason }
 host-needs-clock = موجودیت‌های خود این رایانه به یک واسط سیمی با ساعت سخت‌افزاری PTP نیاز دارند
+host-no-endpointd = موجودیت‌های خود این رایانه به avb-endpointd نیاز دارند که نصب نیست
 host-gptpd-silent = gptpd پاسخ نمی‌دهد، پس جریان‌های این رایانه نمی‌توانند زمان gPTP را نگه دارند
 host-starting = در حال شروع
 host-starting-entity = در حال شروع { $name }

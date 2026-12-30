@@ -30,8 +30,8 @@ jobs:
     # Built on an older system so the packages run on newer ones too:
     # Ubuntu 24.04, as PipeWire's Rust bindings need its headers, so the
     # packages need glibc 2.39. The
-    # Debian, RPM and Arch packages grant avb-netraw, which opens the others'
-    # raw sockets, CAP_NET_RAW as they install; a plain archive cannot, so
+    # Debian, RPM and Arch packages grant triib-netraw and avb-netraw, which open
+    # the raw sockets, CAP_NET_RAW as they install; a plain archive cannot, so
     # it says how in the README. No AppImage or Flatpak, which cannot carry
     # the capability. GitHub has
     # no RISC-V runners, so that build is cross-compiled.
@@ -104,12 +104,12 @@ jobs:
           # triib finds the FFmpeg it carries in /usr/lib/triib.
           rpath="-C link-arg=-Wl,-rpath,/usr/lib/triib"
           if [ -n "$TARGET" ]; then
-            RUSTFLAGS=$rpath cargo build --release --locked -p triib -p triib-cli --features triib/video-preview --target "$TARGET"
+            RUSTFLAGS=$rpath cargo build --release --locked -p triib -p triib-cli -p triib-netraw --features triib/video-preview --target "$TARGET"
             (cd endpointd && cargo build --release --locked -p avb-endpointd --features daemon -p avb-netraw --target "$TARGET")
             (cd gptp && cargo build --release --locked -p gptpd --target "$TARGET")
             release=$TARGET/release
           else
-            RUSTFLAGS=$rpath cargo build --release --locked -p triib -p triib-cli --features triib/video-preview
+            RUSTFLAGS=$rpath cargo build --release --locked -p triib -p triib-cli -p triib-netraw --features triib/video-preview
             (cd endpointd && cargo build --release --locked -p avb-endpointd --features daemon -p avb-netraw)
             (cd gptp && cargo build --release --locked -p gptpd)
             release=release

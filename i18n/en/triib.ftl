@@ -1171,6 +1171,7 @@ host-add-entity = Add entity
 host-new-entity = Host entity { $number }
 host-failed = Could not add it to this computer: { $reason }
 host-needs-clock = This computer's own entities need a wired interface with a PTP hardware clock
+host-no-endpointd = This computer's own entities need avb-endpointd, which is not installed
 host-gptpd-silent = gptpd does not answer, so this computer's streams cannot keep gPTP time
 # What one of this computer's entities, just added, waits on before triib
 # hears it on the network, and what avb-endpointd is setting up. gptpd

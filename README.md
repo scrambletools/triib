@@ -57,8 +57,8 @@ send and receive raw Ethernet:
 
 | System | Package | What it sets up |
 |---|---|---|
-| Linux | .deb, .rpm, .pkg.tar.zst, PKGBUILD | `CAP_NET_RAW` for `/usr/lib/avb-endpointd/avb-netraw`, which opens raw sockets for `triib`, `triib-cli` and `avb-endpointd`; gptpd, with its unit and group, for host entities |
-| Linux | .tar.gz | nothing: once it is unpacked into / (`sudo tar -C / -xzf`), run `sudo setcap cap_net_raw+ep /usr/lib/avb-endpointd/avb-netraw` and `sudo systemd-sysusers gptpd.conf` |
+| Linux | .deb, .rpm, .pkg.tar.zst, PKGBUILD | `CAP_NET_RAW` for `/usr/lib/triib/triib-netraw`, which opens raw sockets for `triib` and `triib-cli`, and `/usr/lib/avb-endpointd/avb-netraw`, which does for `avb-endpointd`; gptpd, with its unit and group, for host entities |
+| Linux | .tar.gz | nothing: once it is unpacked into / (`sudo tar -C / -xzf`), run `sudo setcap cap_net_raw+ep /usr/lib/triib/triib-netraw`, the same for `/usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers gptpd.conf` |
 | macOS (Apple Silicon and Intel) | .pkg | access to `/dev/bpf*` for the user installing it, at every start, as Wireshark's ChmodBPF does; `triib-cli` in /usr/local/bin |
 | macOS, with Homebrew | `brew install --cask scrambletools/tap/triib` | the same .pkg; `brew upgrade` brings each release within a day, once the tap's daily check moves to it |
 | Windows | .msi, .zip | nothing itself: install [Npcap](https://npcap.com) first, which the installer and triib point to when it is missing |
@@ -69,6 +69,13 @@ commands a program writes to BPF; see [the Mac's own entity](#the-macs-own-entit
 [docs/RELEASING.md](docs/RELEASING.md) has the details.
 
 ## Host entities
+
+They are the one part of triib that needs avb-endpointd and gptpd.
+Without them triib still discovers, connects and sets up the devices on
+the network: Add entity is off, the Entities view says that
+avb-endpointd is not installed, and it turns on within seconds of
+installing it. Without gptpd alone the host entities run, and triib says
+that they cannot keep gPTP time.
 
 On Linux, the Entities view adds entities running on the local host,
 which `avb-endpointd` runs, on a wired interface with a PTP hardware clock
@@ -355,17 +362,17 @@ Once the scramble-ui change is pushed, move the pin to its revision and
 build once without the file, so `Cargo.lock` names the revision again.
 
 On Linux, sending and receiving ATDECC frames needs `CAP_NET_RAW`, which
-only `avb-netraw` holds: it opens the raw sockets for triib, triib-cli
-and avb-endpointd and passes them over, so they hold no capability and
+only `triib-netraw` holds: it opens the raw sockets for triib and
+triib-cli and passes them over, so they hold no capability and
 the desktop's portals still answer triib (a program holding one is one
-they may not look into). The packages install it in
-`/usr/lib/avb-endpointd`; triib also takes an older triib's
-`/usr/lib/triib/triib-netraw`. For a build of your own, build it in the
-avb repository and grant it once per build:
+they may not look into). The packages install it in `/usr/lib/triib`;
+where it cannot start, triib takes avb-endpointd's
+`/usr/lib/avb-endpointd/avb-netraw`. For a build of your own, build it
+and grant it once per build:
 
 ```
-cargo build -p avb-netraw
-sudo setcap cap_net_raw+ep target/debug/avb-netraw
+cargo build -p triib-netraw
+sudo setcap cap_net_raw+ep target/debug/triib-netraw
 ```
 
 triib, if already running and offering the command, carries on by

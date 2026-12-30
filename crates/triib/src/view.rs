@@ -4311,7 +4311,7 @@ pub(crate) mod tests {
     fn a_missing_permission_offers_its_command() {
         let mut triib = logging(View::Matrix, false);
         triib.settings.log = false;
-        let command = "sudo setcap cap_net_raw+ep /usr/lib/avb-endpointd/avb-netraw";
+        let command = "sudo setcap cap_net_raw+ep /usr/lib/triib/triib-netraw";
         triib.network_state = NetworkState::Failed(Failure {
             message: fl!("network-permission"),
             remedy: Some(Remedy::Command(command.to_owned())),
@@ -4323,6 +4323,27 @@ pub(crate) mod tests {
             "triib carries on by itself once the command has run.",
         ] {
             assert!(simulator.find(text).is_ok(), "{text}");
+        }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn adding_entities_waits_for_avb_endpointd() {
+        let note = "This computer's own entities need avb-endpointd, which is not installed";
+        let mut triib = logging(View::Entities, false);
+        triib.settings.log = false;
+        for installed in [false, true, false] {
+            let _ = triib.update(Message::External(crate::External::EndpointsInstalled(
+                installed,
+            )));
+            let mut simulator = simulate(&triib, Size::new(1280.0, 800.0));
+            assert_eq!(simulator.find(note).is_ok(), !installed);
+            assert!(simulator.find("Mac mini").is_ok());
+            let _ = simulator.click("Add entity");
+            let added = simulator
+                .into_messages()
+                .any(|message| matches!(message, Message::HostAdded));
+            assert_eq!(added, installed);
         }
     }
 

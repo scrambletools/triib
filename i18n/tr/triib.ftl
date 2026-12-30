@@ -907,6 +907,7 @@ host-add-entity = Varlık ekle
 host-new-entity = Ana bilgisayar varlığı { $number }
 host-failed = Bu bilgisayara eklenemedi: { $reason }
 host-needs-clock = Bu bilgisayarın kendi varlıkları PTP donanım saati olan kablolu bir arayüze ihtiyaç duyar
+host-no-endpointd = Bu bilgisayarın kendi varlıkları avb-endpointd'ye ihtiyaç duyar, ancak kurulu değil
 host-gptpd-silent = gptpd yanıt vermiyor, bu yüzden bu bilgisayarın akışları gPTP zamanını tutamıyor
 host-starting = Başlatılıyor
 host-starting-entity = { $name } başlatılıyor

@@ -1008,6 +1008,7 @@ host-add-entity = Přidat entitu
 host-new-entity = Entita hostitele { $number }
 host-failed = Nepodařilo se přidat do tohoto počítače: { $reason }
 host-needs-clock = Vlastní entity tohoto počítače potřebují kabelové rozhraní s hardwarovými hodinami PTP
+host-no-endpointd = Vlastní entity tohoto počítače potřebují avb-endpointd, který není nainstalován
 host-gptpd-silent = gptpd neodpovídá, takže streamy tohoto počítače nemohou držet čas gPTP
 host-starting = Spouštění
 host-starting-entity = Spouští se { $name }

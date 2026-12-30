@@ -119,6 +119,7 @@ pub struct Triib {
     pub monitor_status: crate::monitor::Status,
     /// The interface another person's or root's avb-endpointd holds.
     pub endpoints_elsewhere: Option<String>,
+    pub endpoints_installed: bool,
     /// This computer's entities added this session that triib has yet to
     /// hear.
     pub starting: Vec<crate::host::Starting>,
@@ -441,6 +442,7 @@ impl Triib {
             monitor: None,
             monitor_status: crate::monitor::Status::off(),
             endpoints_elsewhere: None,
+            endpoints_installed: crate::host::installed(),
             starting: Vec::new(),
             audio_devices: (Vec::new(), Vec::new()),
             meter_levels: crate::meters::Levels::default(),
@@ -526,6 +528,7 @@ impl Triib {
             monitor: None,
             monitor_status: crate::monitor::Status::off(),
             endpoints_elsewhere: None,
+            endpoints_installed: crate::host::installed(),
             starting: Vec::new(),
             audio_devices: (Vec::new(), Vec::new()),
             meter_levels: crate::meters::Levels::default(),
@@ -609,10 +612,14 @@ impl Triib {
         self.theme.clone()
     }
 
-    /// The chosen interface, when it is present.
+    /// Whether this computer can run its own talkers and listeners on the chosen interface now.
+    pub fn hosts_endpoints(&self) -> bool {
+        self.carries_endpoints() && self.endpoints_installed
+    }
+
     /// Whether the chosen interface can carry this computer's own talkers
     /// and listeners: wired, with a PTP hardware clock.
-    pub fn hosts_endpoints(&self) -> bool {
+    pub fn carries_endpoints(&self) -> bool {
         crate::host::SUPPORTED
             && self.interface().is_some_and(|interface| {
                 interface.physical && !interface.wireless && interface.hardware_clock.is_some()
@@ -1263,6 +1270,9 @@ impl Triib {
                     Some(interface) => crate::presets::moved_to(preset, interface.mac),
                     None => preset.clone(),
                 };
+                if preset.host.is_some() && self.carries_endpoints() && !self.endpoints_installed {
+                    self.notice = Some(crate::fl!("host-no-endpointd"));
+                }
                 // This computer's endpoints first: when they start again,
                 // the rest waits for them.
                 if let Some(host) = &preset.host
@@ -1412,6 +1422,9 @@ impl Triib {
             }
             Message::External(External::EndpointsElsewhere(interface)) => {
                 self.endpoints_elsewhere = interface;
+            }
+            Message::External(External::EndpointsInstalled(installed)) => {
+                self.endpoints_installed = installed;
             }
             Message::External(External::AudioDevices(inputs, outputs)) => {
                 self.audio_devices = (inputs, outputs);

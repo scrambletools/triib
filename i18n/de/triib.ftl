@@ -915,6 +915,7 @@ host-add-entity = Entität hinzufügen
 host-new-entity = Host-Entität { $number }
 host-failed = Konnte nicht zu diesem Computer hinzugefügt werden: { $reason }
 host-needs-clock = Die eigenen Entitäten dieses Computers brauchen eine kabelgebundene Schnittstelle mit PTP-Hardware-Clock
+host-no-endpointd = Die eigenen Entitäten dieses Computers brauchen avb-endpointd, das nicht installiert ist
 host-gptpd-silent = gptpd antwortet nicht, daher können die Streams dieses Computers die gPTP-Zeit nicht halten
 host-starting = Wird gestartet
 host-starting-entity = { $name } wird gestartet

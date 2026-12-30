@@ -791,6 +791,7 @@ host-add-entity = เพิ่มเอนทิตี
 host-new-entity = เอนทิตีของโฮสต์ { $number }
 host-failed = ไม่สามารถเพิ่มลงในคอมพิวเตอร์เครื่องนี้: { $reason }
 host-needs-clock = เอนทิตีของคอมพิวเตอร์เครื่องนี้ต้องใช้อินเทอร์เฟซแบบมีสายที่มีคล็อกฮาร์ดแวร์ PTP
+host-no-endpointd = เอนทิตีของคอมพิวเตอร์เครื่องนี้ต้องใช้ avb-endpointd ซึ่งไม่ได้ติดตั้ง
 host-gptpd-silent = gptpd ไม่ตอบ สตรีมของคอมพิวเตอร์เครื่องนี้จึงรักษาเวลา gPTP ไม่ได้
 host-starting = กำลังเริ่ม
 host-starting-entity = กำลังเริ่ม { $name }

@@ -43,7 +43,7 @@ build() {
     export CARGO_TARGET_DIR=target
     # The installed copy, with its own settings and cache, not a dev build.
     export TRIIB_PRODUCTION=1
-    cargo build --frozen --release -p triib -p triib-cli --features triib/video-preview
+    cargo build --frozen --release -p triib -p triib-cli -p triib-netraw --features triib/video-preview
     cd "$srcdir/gptp-$_gptpd"
     cargo build --frozen --release -p gptpd
     cd "$srcdir/Linux-AVB-Endpoint-avb-endpointd-v$_avb_endpointd"

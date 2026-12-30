@@ -1,0 +1,19 @@
+grant() {
+    setcap cap_net_raw+ep usr/lib/triib/triib-netraw
+    cat <<'EOF'
+triib: to reach AVB and Milan devices, this package gives
+/usr/lib/triib/triib-netraw CAP_NET_RAW, so only that small helper opens
+raw network sockets, and triib and triib-cli run without root. This
+computer can have AVB entities of its own once avb-endpointd and gptpd
+are installed too.
+EOF
+    usr/lib/triib/endpoint-check || true
+}
+
+post_install() {
+    grant
+}
+
+post_upgrade() {
+    grant
+}

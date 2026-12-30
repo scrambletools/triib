@@ -170,9 +170,9 @@ offered per interface where it reports a PTP hardware clock and a wired
 link.
 
 On Linux the app, `triib-cli` and `avb-endpointd` hold no capability:
-`avb-netraw`, the one program the packages grant `CAP_NET_RAW`, opens
-their raw sockets and passes them over (`avb_net::broker`), as plaa's
-helper does for it. A program holding a capability is one other programs
+`triib-netraw`, for the first two, and `avb-netraw`, for the daemon,
+which the packages grant `CAP_NET_RAW`, open their raw sockets and pass
+them over (`avb_net::broker`), as plaa's helper does for it. A program holding a capability is one other programs
 may not look into, so the desktop portal would refuse it dialogs, which
 triib once worked around by asking from a copy of itself without one.
 gptpd's time file and status socket are readable by everyone. gptpd runs
