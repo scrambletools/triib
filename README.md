@@ -302,6 +302,7 @@ cargo run -p triib-cli -- describe <interface> [entity-id]
 cargo run -p triib-cli -- network <interface>
 cargo run -p triib-cli -- name <interface> <entity-id> <entity|group|type:index> <name>
 cargo run -p triib-cli -- format <interface> <entity-id> <stream-input:N|stream-output:N> <hex>
+cargo run -p triib-cli -- size <interface> <entity-id> <stream-input:N|stream-output:N> <width>x<height>
 cargo run -p triib-cli -- rate <interface> <entity-id> <audio-unit> <hertz>
 cargo run -p triib-cli -- clock <interface> <entity-id> <clock-domain> <clock-source>
 cargo run -p triib-cli -- clocks <interface>

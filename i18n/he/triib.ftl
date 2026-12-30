@@ -193,6 +193,7 @@ clock-source-numbered = מקור { $index }
 rate-pull = משיכה { $pull }
 
 stream-format = פורמט
+stream-picture-size = גודל התמונה
 stream-id = ID של הזרם
 stream-destination = יעד
 stream-max-transit = זמן מעבר מרבי
@@ -313,6 +314,8 @@ outcome-rename = לא ניתן היה לשנות את השם של { $what } ל-"
 outcome-rename-group = לא ניתן היה לשנות את שם הקבוצה של { $entity } ל-"{ $name }": { $reason }.
 outcome-format-streaming = לא ניתן היה לשנות את הפורמט של { $stream }: הוא משדר. נתקו אותו קודם.
 outcome-format = לא ניתן היה לשנות את הפורמט של { $stream }: { $reason }.
+outcome-picture-size-streaming = לא ניתן היה לשנות את גודל התמונה של { $stream }: הוא משדר. נתקו אותו קודם.
+outcome-picture-size = לא ניתן היה לשנות את גודל התמונה של { $stream }: { $reason }.
 outcome-max-transit-time = לא ניתן היה לשנות את זמן המעבר המרבי של { $stream }: { $reason }.
 outcome-max-transit-time-streaming = לא ניתן היה לשנות את זמן המעבר המרבי של { $stream }: הוא משדר. נתקו אותו קודם.
 outcome-sampling-rate = לא ניתן היה לשנות את קצב הדגימה של { $entity }: { $reason }.

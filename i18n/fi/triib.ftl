@@ -194,6 +194,7 @@ clock-source-numbered = Lähde { $index }
 rate-pull = pull { $pull }
 
 stream-format = Muoto
+stream-picture-size = Kuvakoko
 stream-id = Striimin ID
 stream-destination = Kohde
 stream-max-transit = Suurin läpikulkuaika
@@ -315,6 +316,8 @@ outcome-rename = Kohteen { $what } uudeksi nimeksi ei voitu asettaa ”{ $name }
 outcome-rename-group = Entiteetin { $entity } ryhmän uudeksi nimeksi ei voitu asettaa ”{ $name }”: { $reason }.
 outcome-format-streaming = Striimin { $stream } muotoa ei voitu muuttaa: se on käynnissä. Katkaise sen yhteys ensin.
 outcome-format = Striimin { $stream } muotoa ei voitu muuttaa: { $reason }.
+outcome-picture-size-streaming = Striimin { $stream } kuvakokoa ei voitu muuttaa: se on käynnissä. Katkaise sen yhteys ensin.
+outcome-picture-size = Striimin { $stream } kuvakokoa ei voitu muuttaa: { $reason }.
 outcome-max-transit-time = Striimin { $stream } suurinta läpikulkuaikaa ei voitu muuttaa: { $reason }.
 outcome-max-transit-time-streaming = Striimin { $stream } suurinta läpikulkuaikaa ei voitu muuttaa: se on käynnissä. Katkaise sen yhteys ensin.
 outcome-sampling-rate = Entiteetin { $entity } näytteenottotaajuutta ei voitu muuttaa: { $reason }.

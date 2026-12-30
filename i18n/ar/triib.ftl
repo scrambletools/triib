@@ -196,6 +196,7 @@ clock-source-numbered = المصدر { $index }
 rate-pull = سحب { $pull }
 
 stream-format = التنسيق
+stream-picture-size = حجم الصورة
 stream-id = ID التدفق
 stream-destination = الوجهة
 stream-max-transit = أقصى زمن عبور
@@ -331,6 +332,8 @@ outcome-rename = تعذّرت إعادة تسمية { $what } إلى «{ $name }
 outcome-rename-group = تعذّرت إعادة تسمية مجموعة { $entity } إلى «{ $name }»: { $reason }.
 outcome-format-streaming = تعذّر تغيير تنسيق { $stream }: إنه قيد البث. افصله أولًا.
 outcome-format = تعذّر تغيير تنسيق { $stream }: { $reason }.
+outcome-picture-size-streaming = تعذّر تغيير حجم صورة { $stream }: إنه قيد البث. افصله أولًا.
+outcome-picture-size = تعذّر تغيير حجم صورة { $stream }: { $reason }.
 outcome-max-transit-time = تعذّر تغيير أقصى زمن عبور { $stream }: { $reason }.
 outcome-max-transit-time-streaming = تعذّر تغيير أقصى زمن عبور { $stream }: إنه قيد البث. افصله أولًا.
 outcome-sampling-rate = تعذّر تغيير معدل أخذ العينات في { $entity }: { $reason }.

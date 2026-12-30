@@ -142,6 +142,14 @@ pub enum Action {
         index: u16,
         format: StreamFormat,
     },
+    /// Change a video stream's picture size at one of its VIDEO_CLUSTERs.
+    SetPictureSize {
+        entity: EntityId,
+        descriptor_type: DescriptorType,
+        index: u16,
+        cluster: u16,
+        size: (u16, u16),
+    },
     /// Change an audio unit's sampling rate.
     SetSamplingRate {
         entity: EntityId,
@@ -481,7 +489,7 @@ fn refresh(driver: &mut Driver, watch: &Watch, notifying: &HashSet<EntityId>, as
 }
 
 /// Reads again what the window shows of `entity`: its name, its streams'
-/// formats, sampling rates and clock sources.
+/// formats and picture sizes, sampling rates and clock sources.
 fn read_again(controller: &mut Controller, now: Instant, entity: EntityId) {
     let Some(model) = controller.model(entity) else {
         return;
@@ -489,6 +497,7 @@ fn read_again(controller: &mut Controller, now: Instant, entity: EntityId) {
     let descriptors: Vec<(DescriptorType, u16)> = [
         DescriptorType::STREAM_INPUT,
         DescriptorType::STREAM_OUTPUT,
+        DescriptorType::VIDEO_CLUSTER,
         DescriptorType::AUDIO_UNIT,
         DescriptorType::CLOCK_DOMAIN,
     ]
@@ -1317,6 +1326,12 @@ fn act(controller: &mut Controller, now: Instant, action: Action) -> CommandId {
             index,
             format,
         } => controller.set_stream_format(now, entity, descriptor_type, index, format),
+        Action::SetPictureSize {
+            entity,
+            cluster,
+            size,
+            ..
+        } => controller.set_frame_size(now, entity, cluster, size),
         Action::SetSamplingRate { entity, unit, rate } => {
             controller.set_sampling_rate(now, entity, DescriptorType::AUDIO_UNIT, unit, rate)
         }
@@ -1350,23 +1365,37 @@ fn act(controller: &mut Controller, now: Instant, action: Action) -> CommandId {
     }
 }
 
-/// A stream format set by stopping the stream, which would not take it
-/// while it ran, setting it and starting the stream again.
+/// A stream format or picture size set by stopping the stream, which would
+/// not take it while it ran, setting it and starting the stream again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Restart {
     entity: EntityId,
     descriptor_type: DescriptorType,
     index: u16,
-    format: StreamFormat,
+    action: Action,
 }
 
 impl Restart {
-    fn action(self) -> Action {
-        Action::SetStreamFormat {
-            entity: self.entity,
-            descriptor_type: self.descriptor_type,
-            index: self.index,
-            format: self.format,
+    fn of(action: Action) -> Option<Self> {
+        match action {
+            Action::SetStreamFormat {
+                entity,
+                descriptor_type,
+                index,
+                ..
+            }
+            | Action::SetPictureSize {
+                entity,
+                descriptor_type,
+                index,
+                ..
+            } => Some(Self {
+                entity,
+                descriptor_type,
+                index,
+                action,
+            }),
+            _ => None,
         }
     }
 }
@@ -1378,9 +1407,9 @@ enum Step {
     Act(Action),
     /// Stopping the stream.
     Stop(Restart),
-    /// Setting the format while it is stopped.
+    /// Setting the format or picture size while it is stopped.
     Set(Restart),
-    /// Starting it again, with how setting the format went.
+    /// Starting it again, with how setting it went.
     Start(Restart, Outcome),
 }
 
@@ -1397,24 +1426,16 @@ const RUNNING: Outcome = Outcome::Refused(Refusal::Aem(AemStatus::STREAM_IS_RUNN
 /// What follows `step` finishing with `outcome`.
 fn after(step: Step, outcome: Outcome) -> Then {
     match step {
-        Step::Act(Action::SetStreamFormat {
-            entity,
-            descriptor_type,
-            index,
-            format,
-        }) if outcome == RUNNING => Then::Send(Step::Stop(Restart {
-            entity,
-            descriptor_type,
-            index,
-            format,
-        })),
-        Step::Act(action) => Then::Finished(action, outcome),
+        Step::Act(action) => match Restart::of(action) {
+            Some(restart) if outcome == RUNNING => Then::Send(Step::Stop(restart)),
+            _ => Then::Finished(action, outcome),
+        },
         Step::Stop(restart) if outcome == Outcome::Done => Then::Send(Step::Set(restart)),
-        // It goes on as it was, so the format is still refused.
-        Step::Stop(restart) => Then::Finished(restart.action(), RUNNING),
-        // Started again whether or not it took the format.
+        // It goes on as it was, so the change is still refused.
+        Step::Stop(restart) => Then::Finished(restart.action, RUNNING),
+        // Started again whether or not it took the change.
         Step::Set(restart) => Then::Send(Step::Start(restart, outcome)),
-        Step::Start(restart, set) => Then::Finished(restart.action(), set),
+        Step::Start(restart, set) => Then::Finished(restart.action, set),
     }
 }
 
@@ -1436,7 +1457,7 @@ fn send(controller: &mut Controller, now: Instant, step: Step) -> CommandId {
         Step::Stop(restart) => {
             controller.stop_streaming(now, restart.entity, restart.descriptor_type, restart.index)
         }
-        Step::Set(restart) => act(controller, now, restart.action()),
+        Step::Set(restart) => act(controller, now, restart.action),
         Step::Start(restart, _) => {
             controller.start_streaming(now, restart.entity, restart.descriptor_type, restart.index)
         }
@@ -1564,13 +1585,7 @@ mod tests {
             index: 0,
             format: StreamFormat(0x0205_0220_0040_0800),
         };
-        let restart = Restart {
-            entity: AMP,
-            descriptor_type: DescriptorType::STREAM_OUTPUT,
-            index: 0,
-            format: StreamFormat(0x0205_0220_0040_0800),
-        };
-        assert_eq!(restart.action(), action);
+        let restart = Restart::of(action).unwrap();
         assert_eq!(
             after(Step::Act(action), Outcome::Done),
             Then::Finished(action, Outcome::Done)
@@ -1603,22 +1618,34 @@ mod tests {
     /// refusals finish as they are.
     #[test]
     fn a_stream_that_will_not_stop_keeps_its_format() {
-        let restart = Restart {
+        let format = Action::SetStreamFormat {
             entity: AMP,
             descriptor_type: DescriptorType::STREAM_INPUT,
             index: 1,
             format: StreamFormat(0x0205_0220_0040_0800),
         };
+        let restart = Restart::of(format).unwrap();
         let not_implemented = Outcome::Refused(Refusal::Aem(AemStatus::NOT_IMPLEMENTED));
         assert_eq!(
             after(Step::Stop(restart), not_implemented),
-            Then::Finished(restart.action(), RUNNING)
+            Then::Finished(format, RUNNING)
         );
         assert_eq!(
-            after(Step::Act(restart.action()), not_implemented),
-            Then::Finished(restart.action(), not_implemented)
+            after(Step::Act(format), not_implemented),
+            Then::Finished(format, not_implemented)
         );
-        // Only a format is worth stopping a stream for.
+        let size = Action::SetPictureSize {
+            entity: AMP,
+            descriptor_type: DescriptorType::STREAM_OUTPUT,
+            index: 2,
+            cluster: 1,
+            size: (1280, 720),
+        };
+        assert_eq!(
+            after(Step::Act(size), RUNNING),
+            Then::Send(Step::Stop(Restart::of(size).unwrap()))
+        );
+        // No other change is worth stopping a stream for.
         let rate = Action::SetSamplingRate {
             entity: AMP,
             unit: 0,

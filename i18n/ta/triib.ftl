@@ -192,6 +192,7 @@ clock-source-numbered = Source { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = பட அளவு
 stream-id = Stream ID
 stream-destination = இலக்கு
 stream-max-transit = அதிகபட்ச transit time
@@ -307,6 +308,8 @@ outcome-rename = { $what }-இன் பெயரை “{ $name }” என ம�
 outcome-rename-group = { $entity }-இன் குழுவின் பெயரை “{ $name }” என மாற்ற முடியவில்லை: { $reason }.
 outcome-format-streaming = { $stream }-இன் format-ஐ மாற்ற முடியவில்லை: அது stream செய்துகொண்டிருக்கிறது. முதலில் அதைத் துண்டி.
 outcome-format = { $stream }-இன் format-ஐ மாற்ற முடியவில்லை: { $reason }.
+outcome-picture-size-streaming = { $stream }-இன் பட அளவை மாற்ற முடியவில்லை: அது stream செய்துகொண்டிருக்கிறது. முதலில் அதைத் துண்டி.
+outcome-picture-size = { $stream }-இன் பட அளவை மாற்ற முடியவில்லை: { $reason }.
 outcome-max-transit-time = { $stream }-இன் அதிகபட்ச transit time-ஐ மாற்ற முடியவில்லை: { $reason }.
 outcome-max-transit-time-streaming = { $stream }-இன் அதிகபட்ச transit time-ஐ மாற்ற முடியவில்லை: அது stream செய்துகொண்டிருக்கிறது. முதலில் அதைத் துண்டி.
 outcome-sampling-rate = { $entity }-இன் sampling rate-ஐ மாற்ற முடியவில்லை: { $reason }.

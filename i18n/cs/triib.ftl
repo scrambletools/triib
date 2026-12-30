@@ -194,6 +194,7 @@ clock-source-numbered = Zdroj { $index }
 rate-pull = pull { $pull }
 
 stream-format = Formát
+stream-picture-size = Velikost obrazu
 stream-id = ID streamu
 stream-destination = Cíl
 stream-max-transit = Max. doba průchodu
@@ -319,6 +320,8 @@ outcome-rename = Nepodařilo se přejmenovat { $what } na „{ $name }“: { $re
 outcome-rename-group = Nepodařilo se přejmenovat skupinu entity { $entity } na „{ $name }“: { $reason }.
 outcome-format-streaming = Nepodařilo se změnit formát streamu { $stream }: právě se vysílá. Nejprve stream odpojte.
 outcome-format = Nepodařilo se změnit formát streamu { $stream }: { $reason }.
+outcome-picture-size-streaming = Nepodařilo se změnit velikost obrazu streamu { $stream }: právě se vysílá. Nejprve stream odpojte.
+outcome-picture-size = Nepodařilo se změnit velikost obrazu streamu { $stream }: { $reason }.
 outcome-max-transit-time = Nepodařilo se změnit max. dobu průchodu streamu { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Nepodařilo se změnit max. dobu průchodu streamu { $stream }: právě se vysílá. Nejprve stream odpojte.
 outcome-sampling-rate = Nepodařilo se změnit vzorkovací frekvenci entity { $entity }: { $reason }.

@@ -194,6 +194,7 @@ clock-source-numbered = Джерело { $index }
 rate-pull = pull { $pull }
 
 stream-format = Формат
+stream-picture-size = Розмір зображення
 stream-id = ID потоку
 stream-destination = Призначення
 stream-max-transit = Макс. час проходження
@@ -319,6 +320,8 @@ outcome-rename = Не вдалося перейменувати { $what } на �
 outcome-rename-group = Не вдалося перейменувати групу сутності { $entity } на «{ $name }»: { $reason }.
 outcome-format-streaming = Не вдалося змінити формат потоку { $stream }: триває передавання. Спершу відключіть потік.
 outcome-format = Не вдалося змінити формат потоку { $stream }: { $reason }.
+outcome-picture-size-streaming = Не вдалося змінити розмір зображення потоку { $stream }: триває передавання. Спершу відключіть потік.
+outcome-picture-size = Не вдалося змінити розмір зображення потоку { $stream }: { $reason }.
 outcome-max-transit-time = Не вдалося змінити макс. час проходження потоку { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Не вдалося змінити макс. час проходження потоку { $stream }: триває передавання. Спершу відключіть потік.
 outcome-sampling-rate = Не вдалося змінити частоту дискретизації сутності { $entity }: { $reason }.

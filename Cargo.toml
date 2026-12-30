@@ -14,7 +14,7 @@ repository = "https://github.com/scrambletools/triib"
 # The AVB crates, shared with other apps, from crates.io. A git-ignored
 # .cargo/avb-local.toml can point them at a local checkout while changing
 # both (see the README).
-atdecc = { version = "0.6.1", default-features = false }
+atdecc = { version = "0.6.2", default-features = false }
 avb-mrp = { version = "0.2.0", default-features = false }
 avb-net = { version = "0.1.7", default-features = false }
 avb-stream = "0.8.0"
@@ -52,3 +52,7 @@ iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e
 # A later copy than the rest, for its macOS part without private functions,
 # which the Mac App Store refuses.
 winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "ccc437c5238a1331278dba28af6aa1282d33b77a" }
+# Until atdecc 0.6.2 is on crates.io.
+atdecc = { git = "https://github.com/scrambletools/avb", rev = "400c55b7832f30f17097d79b9a2011e238ea9611" }
+avb-mrp = { git = "https://github.com/scrambletools/avb", rev = "400c55b7832f30f17097d79b9a2011e238ea9611" }
+avb-net = { git = "https://github.com/scrambletools/avb", rev = "400c55b7832f30f17097d79b9a2011e238ea9611" }

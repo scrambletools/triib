@@ -178,6 +178,9 @@ fn aem_target(aem: &AemPdu<'_>) -> Option<(DescriptorType, u16)> {
         | AemCommandType::GET_NAME
         | AemCommandType::SET_STREAM_FORMAT
         | AemCommandType::GET_STREAM_FORMAT
+        | AemCommandType::SET_VIDEO_FORMAT
+        | AemCommandType::GET_VIDEO_FORMAT
+        | AemCommandType::GET_VIDEO_MAP
         | AemCommandType::SET_STREAM_INFO
         | AemCommandType::GET_STREAM_INFO
         | AemCommandType::SET_SAMPLING_RATE
@@ -925,7 +928,7 @@ pub(crate) mod tests {
         assert_eq!(
             line.summary,
             "CVU SRP: talker advertise, stream 0xd111e597f5448000 to 91:e0:f0:00:6a:20, \
-             VLAN 2, 17 Mb/s"
+             VLAN 2, 17.1 Mb/s"
         );
         assert_eq!(line.entity, Some(EntityId(0xd111_e597_f544_8000)));
         assert!(line.warnings.is_empty());

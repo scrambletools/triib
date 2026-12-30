@@ -194,6 +194,7 @@ clock-source-numbered = Kaynak { $index }
 rate-pull = pull { $pull }
 
 stream-format = Biçim
+stream-picture-size = Görüntü boyutu
 stream-id = Akış ID'si
 stream-destination = Hedef
 stream-max-transit = Azami geçiş süresi
@@ -309,6 +310,8 @@ outcome-rename = { $what } “{ $name }” olarak yeniden adlandırılamadı: { 
 outcome-rename-group = { $entity } varlığının grubu “{ $name }” olarak yeniden adlandırılamadı: { $reason }.
 outcome-format-streaming = { $stream } akışının biçimi değiştirilemedi: akış sürüyor. Önce bağlantısını kesin.
 outcome-format = { $stream } akışının biçimi değiştirilemedi: { $reason }.
+outcome-picture-size-streaming = { $stream } akışının görüntü boyutu değiştirilemedi: akış sürüyor. Önce bağlantısını kesin.
+outcome-picture-size = { $stream } akışının görüntü boyutu değiştirilemedi: { $reason }.
 outcome-max-transit-time = { $stream } akışının azami geçiş süresi değiştirilemedi: { $reason }.
 outcome-max-transit-time-streaming = { $stream } akışının azami geçiş süresi değiştirilemedi: akış sürüyor. Önce bağlantısını kesin.
 outcome-sampling-rate = { $entity } varlığının örnekleme hızı değiştirilemedi: { $reason }.

@@ -24,6 +24,7 @@ use crate::control::{Call, Error, code};
 use crate::describe;
 use crate::netmap::Status;
 use crate::network::{Action, Name, NameTarget, Remedy};
+use crate::video::PictureSize;
 use atdecc::upload::Stage;
 
 /// What a tool does, which MCP's hints tell clients.
@@ -324,6 +325,21 @@ struct SetFormat {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+struct SetSize {
+    /// The entity's ID.
+    entity_id: String,
+    /// Whether the stream is an input or an output.
+    direction: Direction,
+    /// The stream's index, from 0.
+    index: u16,
+    /// The picture's width in pixels.
+    width: u16,
+    /// The picture's height in pixels.
+    height: u16,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 struct StreamOf {
     /// The entity's ID.
     entity_id: String,
@@ -594,6 +610,53 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                         },
                         index: input.index,
                         format,
+                    },
+                )
+            },
+        ),
+        tool(
+            "set_picture_size",
+            "Set an H.264 stream's picture size",
+            Kind::Change,
+            "Sets the picture size of a stream now in H.264 (SET_VIDEO_FORMAT) to one of \
+             the picture_sizes describe_entity lists for it. A stream that refuses while it \
+             runs is stopped, set and started again. MJPEG and raw video take their size \
+             from the format, by set_stream_format. Answers once the entity has.",
+            |app, input: SetSize, answer| {
+                let entity = match entity_id(&input.entity_id) {
+                    Ok(entity) => entity,
+                    Err(error) => return reply(&answer, Err(error)),
+                };
+                let side = matches!(input.direction, Direction::Input);
+                let size = (input.width, input.height);
+                let found = app.models.get(&entity).and_then(|model| {
+                    let stream = model
+                        .streams(side)
+                        .find(|found| found.index == input.index)?;
+                    let cluster = crate::video::size_cluster(model, &stream)?;
+                    cluster
+                        .frame_sizes()
+                        .any(|listed| listed == size)
+                        .then_some((stream.descriptor_type, cluster.index))
+                });
+                let Some((descriptor_type, cluster)) = found else {
+                    return reply(
+                        &answer,
+                        Err(Error::new(
+                            code::INVALID_PARAMS,
+                            "describe_entity lists no such picture size for that stream",
+                        )),
+                    );
+                };
+                act(
+                    app,
+                    answer,
+                    Action::SetPictureSize {
+                        entity,
+                        descriptor_type,
+                        index: input.index,
+                        cluster,
+                        size,
                     },
                 )
             },
@@ -1383,6 +1446,7 @@ fn act(app: &mut Triib, answer: Answer, action: Action) -> Task<Message> {
         Action::Connect { listener, .. } | Action::Disconnect { listener } => listener.0,
         Action::Identify(entity)
         | Action::SetStreamFormat { entity, .. }
+        | Action::SetPictureSize { entity, .. }
         | Action::SetSamplingRate { entity, .. }
         | Action::SetClockSource { entity, .. } => entity,
         Action::Rename { target, .. } => target.entity,
@@ -1439,6 +1503,17 @@ fn done(app: &Triib, action: Action) -> String {
             "{} now uses {format} ({:#018x}).",
             app.stream_name(entity, descriptor_type, index),
             format.0
+        ),
+        Action::SetPictureSize {
+            entity,
+            descriptor_type,
+            index,
+            size,
+            ..
+        } => format!(
+            "{} now uses {}.",
+            app.stream_name(entity, descriptor_type, index),
+            PictureSize(size)
         ),
         Action::SetSamplingRate { entity, rate, .. } => format!(
             "{} now runs at {} Hz.",
@@ -1595,9 +1670,14 @@ fn describe(app: &Triib, entity: EntityId) -> Result<Value, Error> {
                     .map(|(talker, output)| {
                         json!({ "talker_entity_id": talker.to_string(), "output": output })
                     });
+                let video = crate::video::size_cluster(model, &stream);
+                let size = |size| PictureSize(size).to_string();
                 json!({
                     "index": stream.index,
                     "name": model.name_of(stream.descriptor_type, stream.index),
+                    "picture_size": video.map(|video| size(video.current_frame_size)),
+                    "picture_sizes": video
+                        .map(|video| video.frame_sizes().map(size).collect::<Vec<_>>()),
                     "format": format(stream.current_format),
                     "formats": stream.formats().map(format).collect::<Vec<_>>(),
                     "bound_to": bound,
@@ -2270,6 +2350,37 @@ mod tests {
         assert!(refused.contains("set_stream_format"), "{refused}");
         assert!(refused.matches("0x").count() >= 2, "{refused}");
         assert!(formats_differ(&app, (talker, output), (listener, input)).is_some());
+    }
+
+    #[test]
+    fn an_h264_streams_picture_sizes_are_listed_and_checked() {
+        let (mut app, _) = taking_firmware();
+        let (camera, model) = crate::view::tests::h264_camera();
+        let entity = camera.entity_id();
+        app.entities.insert(entity, camera);
+        app.models.insert(entity, model);
+        let id = entity.to_string();
+        let told = call(&mut app, "describe_entity", json!({ "entity_id": id })).unwrap();
+        let output = &told["structuredContent"]["stream_outputs"][0];
+        assert_eq!(output["picture_size"], "1920×1080");
+        assert_eq!(output["picture_sizes"], json!(["1920×1080", "1280×720"]));
+        let refused = call(
+            &mut app,
+            "set_picture_size",
+            json!({
+                "entity_id": id,
+                "direction": "output",
+                "index": 0,
+                "width": 640,
+                "height": 480,
+            }),
+        );
+        assert!(
+            refused
+                .unwrap_err()
+                .message
+                .contains("no such picture size")
+        );
     }
 
     /// The firmware images an entity takes are listed, with how an update

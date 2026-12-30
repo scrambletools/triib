@@ -194,6 +194,7 @@ clock-source-numbered = Forrás { $index }
 rate-pull = pull { $pull }
 
 stream-format = Formátum
+stream-picture-size = Képméret
 stream-id = Stream-ID
 stream-destination = Cél
 stream-max-transit = Max. átfutási idő
@@ -309,6 +310,8 @@ outcome-rename = Az átnevezés nem sikerült ({ $what } → „{ $name }”): {
 outcome-rename-group = A csoport átnevezése nem sikerült ({ $entity } → „{ $name }”): { $reason }.
 outcome-format-streaming = A formátum nem módosítható ({ $stream }): a stream fut. Előbb válassza le.
 outcome-format = A formátum módosítása nem sikerült ({ $stream }): { $reason }.
+outcome-picture-size-streaming = A képméret nem módosítható ({ $stream }): a stream fut. Előbb válassza le.
+outcome-picture-size = A képméret módosítása nem sikerült ({ $stream }): { $reason }.
 outcome-max-transit-time = A max. átfutási idő módosítása nem sikerült ({ $stream }): { $reason }.
 outcome-max-transit-time-streaming = A max. átfutási idő módosítása nem sikerült ({ $stream }): a stream fut. Előbb válassza le.
 outcome-sampling-rate = A mintavételi frekvencia módosítása nem sikerült ({ $entity }): { $reason }.

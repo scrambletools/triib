@@ -197,6 +197,7 @@ clock-source-numbered = Fonte { $index }
 rate-pull = pull { $pull }
 
 stream-format = Formato
+stream-picture-size = Tamanho da imagem
 stream-id = ID do fluxo
 stream-destination = Destino
 stream-max-transit = Tempo de trânsito máx.
@@ -326,6 +327,8 @@ outcome-rename = Não foi possível renomear { $what } para “{ $name }”: { $
 outcome-rename-group = Não foi possível renomear o grupo de { $entity } para “{ $name }”: { $reason }.
 outcome-format-streaming = Não foi possível alterar o formato de { $stream }: ele está transmitindo. Desconecte-o primeiro.
 outcome-format = Não foi possível alterar o formato de { $stream }: { $reason }.
+outcome-picture-size-streaming = Não foi possível alterar o tamanho da imagem de { $stream }: ele está transmitindo. Desconecte-o primeiro.
+outcome-picture-size = Não foi possível alterar o tamanho da imagem de { $stream }: { $reason }.
 outcome-max-transit-time = Não foi possível alterar o tempo de trânsito máx. de { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Não foi possível alterar o tempo de trânsito máx. de { $stream }: ele está transmitindo. Desconecte-o primeiro.
 outcome-sampling-rate = Não foi possível alterar a taxa de amostragem de { $entity }: { $reason }.

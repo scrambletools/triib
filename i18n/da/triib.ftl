@@ -194,6 +194,7 @@ clock-source-numbered = Kilde { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = Billedstørrelse
 stream-id = Stream-ID
 stream-destination = Destination
 stream-max-transit = Maks. transittid
@@ -309,6 +310,8 @@ outcome-rename = Kunne ikke omdøbe { $what } til »{ $name }«: { $reason }.
 outcome-rename-group = Kunne ikke omdøbe gruppen for { $entity } til »{ $name }«: { $reason }.
 outcome-format-streaming = Kunne ikke ændre formatet for { $stream }: den streamer. Frakobl den først.
 outcome-format = Kunne ikke ændre formatet for { $stream }: { $reason }.
+outcome-picture-size-streaming = Kunne ikke ændre billedstørrelsen for { $stream }: den streamer. Frakobl den først.
+outcome-picture-size = Kunne ikke ændre billedstørrelsen for { $stream }: { $reason }.
 outcome-max-transit-time = Kunne ikke ændre maks. transittid for { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Kunne ikke ændre maks. transittid for { $stream }: den streamer. Frakobl den først.
 outcome-sampling-rate = Kunne ikke ændre samplingfrekvensen for { $entity }: { $reason }.

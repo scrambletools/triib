@@ -194,6 +194,7 @@ clock-source-numbered = Bron { $index }
 rate-pull = pull { $pull }
 
 stream-format = Formaat
+stream-picture-size = Beeldgrootte
 stream-id = Stream-ID
 stream-destination = Bestemming
 stream-max-transit = Max. doorlooptijd
@@ -309,6 +310,8 @@ outcome-rename = Kon { $what } niet hernoemen naar “{ $name }”: { $reason }.
 outcome-rename-group = Kon de groep van { $entity } niet hernoemen naar “{ $name }”: { $reason }.
 outcome-format-streaming = Kon het formaat van { $stream } niet wijzigen: de stream is actief. Koppel hem eerst los.
 outcome-format = Kon het formaat van { $stream } niet wijzigen: { $reason }.
+outcome-picture-size-streaming = Kon de beeldgrootte van { $stream } niet wijzigen: de stream is actief. Koppel hem eerst los.
+outcome-picture-size = Kon de beeldgrootte van { $stream } niet wijzigen: { $reason }.
 outcome-max-transit-time = Kon de max. doorlooptijd van { $stream } niet wijzigen: { $reason }.
 outcome-max-transit-time-streaming = Kon de max. doorlooptijd van { $stream } niet wijzigen: de stream is actief. Koppel hem eerst los.
 outcome-sampling-rate = Kon de samplefrequentie van { $entity } niet wijzigen: { $reason }.

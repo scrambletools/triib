@@ -192,6 +192,7 @@ clock-source-numbered = منبع { $index }
 rate-pull = کشش { $pull }
 
 stream-format = قالب
+stream-picture-size = اندازهٔ تصویر
 stream-id = ID جریان
 stream-destination = مقصد
 stream-max-transit = بیشینه زمان عبور
@@ -307,6 +308,8 @@ outcome-rename = تغییر نام { $what } به «{ $name }» ممکن نشد:
 outcome-rename-group = تغییر نام گروه { $entity } به «{ $name }» ممکن نشد: { $reason }.
 outcome-format-streaming = تغییر قالب { $stream } ممکن نشد: در حال ارسال جریان است. ابتدا اتصال آن را قطع کنید.
 outcome-format = تغییر قالب { $stream } ممکن نشد: { $reason }.
+outcome-picture-size-streaming = تغییر اندازهٔ تصویر { $stream } ممکن نشد: در حال ارسال جریان است. ابتدا اتصال آن را قطع کنید.
+outcome-picture-size = تغییر اندازهٔ تصویر { $stream } ممکن نشد: { $reason }.
 outcome-max-transit-time = تغییر بیشینه زمان عبور { $stream } ممکن نشد: { $reason }.
 outcome-max-transit-time-streaming = تغییر بیشینه زمان عبور { $stream } ممکن نشد: در حال ارسال جریان است. ابتدا اتصال آن را قطع کنید.
 outcome-sampling-rate = تغییر نرخ نمونه‌برداری { $entity } ممکن نشد: { $reason }.

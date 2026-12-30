@@ -50,6 +50,9 @@ commands:
                                      set a stream's format, the stream as
                                      stream-input:0 or stream-output:0 and the
                                      format in hex, as describe prints them
+  size <interface> <entity-id> <stream> <width>x<height>
+                                     set an H.264 stream's picture size to one
+                                     describe prints for it
   rate <interface> <entity-id> <audio-unit> <hertz>
                                      set an audio unit's sampling rate
   clock <interface> <entity-id> <clock-domain> <clock-source>
@@ -390,7 +393,8 @@ fn main() -> ExitCode {
             set(interface, entity, change).map_err(|error| format!("{interface}: {error}"))
         }
         Some(
-            command @ ("name" | "format" | "rate" | "clock" | "lite-config" | "wireless-config"),
+            command @ ("name" | "format" | "size" | "rate" | "clock" | "lite-config"
+            | "wireless-config"),
         ) => {
             let (Some(interface), Some(Ok(entity)), Some(target), Some(value)) = (
                 argument(1),
@@ -651,6 +655,11 @@ enum Change {
         index: u16,
         format: StreamFormat,
     },
+    Size {
+        descriptor_type: DescriptorType,
+        index: u16,
+        size: (u16, u16),
+    },
     Rate {
         unit: u16,
         hertz: u32,
@@ -742,6 +751,15 @@ impl Change {
                     descriptor_type,
                     index,
                     format: StreamFormat(u64::from_str_radix(hex, 16).ok()?),
+                })
+            }
+            "size" => {
+                let (descriptor_type, index) = descriptor(target)?;
+                let (width, height) = value.split_once(['x', '×'])?;
+                Some(Change::Size {
+                    descriptor_type,
+                    index,
+                    size: (number(width)?, number(height)?),
                 })
             }
             "lite-config" => Some(Change::LiteConfig {
@@ -1408,18 +1426,18 @@ fn finish(
     }
 }
 
-/// Stops a stream that would not take a format while it ran, sets the
-/// format and starts the stream again, giving how setting it went, or
-/// the refusal again when the stream would not stop.
+/// Stops a stream that would not take a change while it ran, makes it with
+/// `set` and starts the stream again, giving how setting it went, or the
+/// refusal again when the stream would not stop.
 fn restart(
     driver: &mut Driver,
     entity: EntityId,
     descriptor_type: DescriptorType,
     index: u16,
-    format: StreamFormat,
+    set: impl FnOnce(&mut Controller, atdecc::Instant) -> CommandId,
     limit: Duration,
 ) -> std::io::Result<Option<Outcome>> {
-    println!("streaming: stopping it to set the format, then starting it again");
+    println!("streaming: stopping it for the change, then starting it again");
     let now = driver.now();
     let stop = driver
         .controller_mut()
@@ -1430,10 +1448,7 @@ fn restart(
         return Ok(Some(RUNNING));
     }
     let now = driver.now();
-    let set =
-        driver
-            .controller_mut()
-            .set_stream_format(now, entity, descriptor_type, index, format);
+    let set = set(driver.controller_mut(), now);
     let outcome = finish(driver, set, limit)?;
     let now = driver.now();
     let start = driver
@@ -1509,6 +1524,22 @@ fn set(interface: &str, entity: EntityId, change: Change) -> std::io::Result<()>
         }
         _ => Vec::new(),
     };
+    let cluster = match change {
+        Change::Size {
+            descriptor_type,
+            index,
+            ..
+        } => {
+            let input = descriptor_type == DescriptorType::STREAM_INPUT;
+            let model = driver.controller().model(entity);
+            let Some(cluster) = model.and_then(|model| model.h264_cluster(input, index)) else {
+                println!("that stream has no H.264 picture size to set");
+                return driver.close();
+            };
+            cluster.index
+        }
+        _ => 0,
+    };
     let now = driver.now();
     let controller = driver.controller_mut();
     let command = match &change {
@@ -1523,6 +1554,7 @@ fn set(interface: &str, entity: EntityId, change: Change) -> std::io::Result<()>
             index,
             format,
         } => controller.set_stream_format(now, entity, *descriptor_type, *index, *format),
+        Change::Size { size, .. } => controller.set_frame_size(now, entity, cluster, *size),
         Change::Rate { unit, hertz } => controller.set_sampling_rate(
             now,
             entity,
@@ -1581,7 +1613,23 @@ fn set(interface: &str, entity: EntityId, change: Change) -> std::io::Result<()>
     } = change
         && outcome == Some(RUNNING)
     {
-        outcome = restart(&mut driver, entity, descriptor_type, index, format, LIMIT)?;
+        let set = |controller: &mut Controller, now| {
+            controller.set_stream_format(now, entity, descriptor_type, index, format)
+        };
+        outcome = restart(&mut driver, entity, descriptor_type, index, set, LIMIT)?;
+        started = Instant::now();
+    }
+    if let Change::Size {
+        descriptor_type,
+        index,
+        size,
+    } = change
+        && outcome == Some(RUNNING)
+    {
+        let set = |controller: &mut Controller, now| {
+            controller.set_frame_size(now, entity, cluster, size)
+        };
+        outcome = restart(&mut driver, entity, descriptor_type, index, set, LIMIT)?;
         started = Instant::now();
     }
     // What the command reads again afterwards.
@@ -1667,6 +1715,12 @@ fn set(interface: &str, entity: EntityId, change: Change) -> std::io::Result<()>
                         "format now {:#018x}, {}",
                         stream.current_format.0, stream.current_format
                     );
+                }
+            }
+            Change::Size { .. } => {
+                if let Some(found) = model.video_cluster(cluster) {
+                    let (width, height) = found.current_frame_size;
+                    println!("picture size now {width}x{height}");
                 }
             }
             Change::Rate { unit, .. } => {
@@ -2430,6 +2484,16 @@ fn print_entity(found: &DiscoveredEntity, model: Option<&EntityModel>) {
                     " "
                 };
                 println!("{:14}{mark} {:#018x}  {format}", "", format.0);
+            }
+            if let Some(cluster) = model.h264_cluster(input, stream.index) {
+                for size in cluster.frame_sizes() {
+                    let mark = if size == cluster.current_frame_size {
+                        "*"
+                    } else {
+                        " "
+                    };
+                    println!("{:14}{mark} H.264 picture size {}x{}", "", size.0, size.1);
+                }
             }
         }
     }

@@ -189,6 +189,7 @@ clock-source-numbered = Sumber { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = Saiz gambar
 stream-id = ID strim
 stream-destination = Destinasi
 stream-max-transit = Masa transit maks.
@@ -289,6 +290,8 @@ outcome-rename = Gagal menamakan semula { $what } kepada "{ $name }": { $reason 
 outcome-rename-group = Gagal menamakan semula kumpulan { $entity } kepada "{ $name }": { $reason }.
 outcome-format-streaming = Gagal menukar format { $stream }: strim sedang berjalan. Putuskan sambungannya dahulu.
 outcome-format = Gagal menukar format { $stream }: { $reason }.
+outcome-picture-size-streaming = Gagal menukar saiz gambar { $stream }: strim sedang berjalan. Putuskan sambungannya dahulu.
+outcome-picture-size = Gagal menukar saiz gambar { $stream }: { $reason }.
 outcome-max-transit-time = Gagal menukar masa transit maks. { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Gagal menukar masa transit maks. { $stream }: strim sedang berjalan. Putuskan sambungannya dahulu.
 outcome-sampling-rate = Gagal menukar kadar pensampelan { $entity }: { $reason }.

@@ -346,6 +346,25 @@ pub fn outcome(triib: &Triib, action: Action, outcome: Outcome) -> Option<String
             stream = triib.stream_name(entity, descriptor_type, index),
             reason = reason
         ),
+        Action::SetPictureSize {
+            entity,
+            descriptor_type,
+            index,
+            ..
+        } if outcome == Outcome::Refused(Refusal::Aem(AemStatus::STREAM_IS_RUNNING)) => fl!(
+            "outcome-picture-size-streaming",
+            stream = triib.stream_name(entity, descriptor_type, index)
+        ),
+        Action::SetPictureSize {
+            entity,
+            descriptor_type,
+            index,
+            ..
+        } => fl!(
+            "outcome-picture-size",
+            stream = triib.stream_name(entity, descriptor_type, index),
+            reason = reason
+        ),
         Action::SetConfiguration { entity, .. }
             if outcome == Outcome::Refused(Refusal::Aem(AemStatus::STREAM_IS_RUNNING)) =>
         {

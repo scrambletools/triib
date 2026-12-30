@@ -194,6 +194,7 @@ clock-source-numbered = Källa { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = Bildstorlek
 stream-id = Stream-ID
 stream-destination = Destination
 stream-max-transit = Max. transittid
@@ -309,6 +310,8 @@ outcome-rename = Kunde inte byta namn på { $what } till ”{ $name }”: { $rea
 outcome-rename-group = Kunde inte byta namn på gruppen för { $entity } till ”{ $name }”: { $reason }.
 outcome-format-streaming = Kunde inte ändra formatet för { $stream }: den streamar. Koppla från den först.
 outcome-format = Kunde inte ändra formatet för { $stream }: { $reason }.
+outcome-picture-size-streaming = Kunde inte ändra bildstorleken för { $stream }: den streamar. Koppla från den först.
+outcome-picture-size = Kunde inte ändra bildstorleken för { $stream }: { $reason }.
 outcome-max-transit-time = Kunde inte ändra max. transittid för { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Kunde inte ändra max. transittid för { $stream }: den streamar. Koppla från den först.
 outcome-sampling-rate = Kunde inte ändra samplingsfrekvensen för { $entity }: { $reason }.

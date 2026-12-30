@@ -192,6 +192,7 @@ clock-source-numbered = ソース { $index }
 rate-pull = プル { $pull }
 
 stream-format = フォーマット
+stream-picture-size = 映像サイズ
 stream-id = ストリーム ID
 stream-destination = 宛先
 stream-max-transit = 最大伝送時間
@@ -292,6 +293,8 @@ outcome-rename = { $what } の名前を「{ $name }」に変更できません�
 outcome-rename-group = { $entity } のグループ名を「{ $name }」に変更できませんでした：{ $reason }。
 outcome-format-streaming = { $stream } はストリーミング中のため、フォーマットを変更できませんでした。先に切断してください。
 outcome-format = { $stream } のフォーマットを変更できませんでした：{ $reason }。
+outcome-picture-size-streaming = { $stream } はストリーミング中のため、映像サイズを変更できませんでした。先に切断してください。
+outcome-picture-size = { $stream } の映像サイズを変更できませんでした：{ $reason }。
 outcome-max-transit-time = { $stream } の最大伝送時間を変更できませんでした：{ $reason }。
 outcome-max-transit-time-streaming = { $stream } はストリーミング中のため、最大伝送時間を変更できませんでした。先に切断してください。
 outcome-sampling-rate = { $entity } のサンプリングレートを変更できませんでした：{ $reason }。

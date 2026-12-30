@@ -8,7 +8,7 @@ use atdecc::descriptor::DescriptorType;
 use atdecc::descriptor::{
     AudioUnitDescriptor, AvbInterfaceDescriptor, ClockDomainDescriptor, ClockSourceDescriptor,
     ConfigurationDescriptor, EntityDescriptor, LocaleDescriptor, SamplingRate, StreamDescriptor,
-    StreamPortDescriptor, StringsDescriptor,
+    StreamPortDescriptor, StringsDescriptor, VideoClusterDescriptor,
 };
 use atdecc::model::{EntityModel, EnumerationState};
 use atdecc::stream_format::StreamFormat;
@@ -29,6 +29,7 @@ use crate::logos::Logo;
 use crate::mapping_view;
 use crate::network::{Action, Failure, NameTarget, Remedy};
 use crate::settings::View;
+use crate::video::PictureSize;
 
 const STATUS_BAR_HEIGHT: f32 = 28.0;
 /// Around each view, the matrix, the entity list and the network map: below
@@ -1038,6 +1039,44 @@ fn format_picker<'a>(
     })
 }
 
+/// An H.264 stream's picture size, with a picker where its cluster lists others.
+fn size_picker<'a>(
+    triib: &'a Triib,
+    entity: EntityId,
+    model: &EntityModel,
+    stream: &StreamDescriptor<'_>,
+) -> Option<Value<'a>> {
+    let video = crate::video::size_cluster(model, stream)?;
+    let (descriptor_type, index, cluster) = (stream.descriptor_type, stream.index, video.index);
+    let changing = triib
+        .changing(|action| {
+            matches!(action, Action::SetPictureSize { entity: pending, cluster: place, .. }
+                if *pending == entity && *place == cluster)
+        })
+        .and_then(|action| match action {
+            Action::SetPictureSize { size, .. } => Some(PictureSize(*size)),
+            _ => None,
+        });
+    let current = PictureSize(video.current_frame_size);
+    let shown = changing.unwrap_or(current);
+    let mut sizes: Vec<PictureSize> = video.frame_sizes().map(PictureSize).collect();
+    if !sizes.contains(&current) {
+        sizes.insert(0, current);
+    }
+    if sizes.len() < 2 {
+        return Some(Value::text(shown.to_string()));
+    }
+    Some(picker(sizes, shown, changing.is_some(), move |size| {
+        Action::SetPictureSize {
+            entity,
+            descriptor_type,
+            index,
+            cluster,
+            size: size.0,
+        }
+    }))
+}
+
 /// A sampling rate in words, such as "48 kHz" or "44.1 kHz".
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Rate(pub(crate) SamplingRate);
@@ -1732,6 +1771,9 @@ fn stream_details<'a>(
         fl!("stream-format"),
         format_picker(triib, entity_id, stream),
     ));
+    if let Some(size) = size_picker(triib, entity_id, model, stream) {
+        items.push(field(fl!("stream-picture-size"), size));
+    }
     if let Some(state) = describe::stream_state(triib, entity_id, model, stream) {
         items.push(property(fl!("host-state"), state));
     }
@@ -1937,10 +1979,11 @@ fn interface_details<'a>(
 
 /// The descriptor types the inspector's tree lists, in the standard's
 /// order.
-const TREE: [DescriptorType; 18] = [
+const TREE: [DescriptorType; 21] = [
     DescriptorType::ENTITY,
     DescriptorType::CONFIGURATION,
     DescriptorType::AUDIO_UNIT,
+    DescriptorType::VIDEO_UNIT,
     DescriptorType::STREAM_INPUT,
     DescriptorType::STREAM_OUTPUT,
     DescriptorType::JACK_INPUT,
@@ -1954,6 +1997,8 @@ const TREE: [DescriptorType; 18] = [
     DescriptorType::STREAM_PORT_OUTPUT,
     DescriptorType::AUDIO_CLUSTER,
     DescriptorType::AUDIO_MAP,
+    DescriptorType::VIDEO_CLUSTER,
+    DescriptorType::VIDEO_MAP,
     DescriptorType::CONTROL,
     DescriptorType::CLOCK_DOMAIN,
 ];
@@ -2054,6 +2099,9 @@ fn descriptor_detail(
         DescriptorType::AUDIO_UNIT => AudioUnitDescriptor::decode(bytes)
             .ok()
             .map(|unit| Rate(unit.current_sampling_rate).to_string()),
+        DescriptorType::VIDEO_CLUSTER => VideoClusterDescriptor::decode(bytes)
+            .ok()
+            .map(|cluster| PictureSize(cluster.current_frame_size).to_string()),
         DescriptorType::STREAM_INPUT | DescriptorType::STREAM_OUTPUT => {
             StreamDescriptor::decode(bytes)
                 .ok()
@@ -2518,22 +2566,50 @@ pub(crate) mod tests {
         firmware: Option<u64>,
         log: bool,
     ) -> (DiscoveredEntity, EntityModel) {
-        use std::time::Duration;
+        let mut entity = host_entity(name, outputs, inputs, None);
+        if let Some(most) = firmware {
+            entity.keep_firmware(most);
+        }
+        if log {
+            entity.keep_log(Instant::ZERO, 16_384, 0x812c_21f8);
+            entity.set_log_reset(4, 3);
+            entity.keep_crash_dump(262_144, vec![0x45; 34_816]);
+        }
+        read_host(entity)
+    }
 
-        use atdecc::entity::{ClockQuality, EndpointModel, Entity, Gptp, StreamModel};
-        use atdecc::{ADP_ACMP_MULTICAST, ClockIdentity, EntityModelId};
+    /// A camera on this computer, sending 1080p H.264 and able to send 720p.
+    pub(crate) fn h264_camera() -> (DiscoveredEntity, EntityModel) {
+        use atdecc::entity::{VideoCluster, VideoClusterFormat};
 
-        const CONTROLLER_MAC: MacAddress = MacAddress([0x02, 0, 0, 0, 0, 1]);
+        const H264: StreamFormat = StreamFormat(0x0302_0100_0000_0000);
+        let mut entity = host_entity("Camera", &["Video"], &[], Some(H264));
+        let sizes = vec![(1920, 1080), (1280, 720)];
+        let cluster = VideoCluster::new(VideoClusterFormat::H264, sizes, vec![30], 40_000_000);
+        entity.set_video_clusters(false, 0, vec![cluster]);
+        read_host(entity)
+    }
+
+    fn host_entity(
+        name: &str,
+        outputs: &[&str],
+        inputs: &[&str],
+        format: Option<StreamFormat>,
+    ) -> atdecc::entity::Entity {
+        use atdecc::entity::{ClockQuality, EndpointModel, Entity, StreamModel};
+        use atdecc::{ClockIdentity, EntityModelId};
+
         let (_, models) = bench();
         let esp = models[&WIRED_ESP]
             .streams(false)
             .next()
             .expect("the ESP's audio output");
-        let formats: Vec<_> = esp.formats().collect();
+        let formats = format.map_or_else(|| esp.formats().collect(), |format| vec![format]);
+        let current_format = format.unwrap_or(esp.current_format);
         let stream = |name: &&str| StreamModel {
             name: (*name).to_owned(),
             formats: formats.clone(),
-            current_format: esp.current_format,
+            current_format,
             channels: esp.current_format.channels().unwrap_or(8),
             unit: 0,
         };
@@ -2561,15 +2637,18 @@ pub(crate) mod tests {
             logo: Some(crate::logos::HOST_LOGO.to_vec()),
             vendor_logo: Some(crate::logos::HOST_VENDOR_LOGO.to_vec()),
         };
-        let mut entity = Entity::new(model, &[]);
-        if let Some(most) = firmware {
-            entity.keep_firmware(most);
-        }
-        if log {
-            entity.keep_log(Instant::ZERO, 16_384, 0x812c_21f8);
-            entity.set_log_reset(4, 3);
-            entity.keep_crash_dump(262_144, vec![0x45; 34_816]);
-        }
+        Entity::new(model, &[])
+    }
+
+    fn read_host(mut entity: atdecc::entity::Entity) -> (DiscoveredEntity, EntityModel) {
+        use std::time::Duration;
+
+        use atdecc::entity::Gptp;
+        use atdecc::{ADP_ACMP_MULTICAST, ClockIdentity};
+
+        const CONTROLLER_MAC: MacAddress = MacAddress([0x02, 0, 0, 0, 0, 1]);
+        let mac = MacAddress(HOST_MAC);
+        let entity_id = avb_endpointd::entity_id(mac, 0);
         let mut controller = Controller::new(Config::new(EntityId(0x9c6b_00ff_fe30_9a2b)));
         let mut now = Instant::ZERO;
         entity.start(now);
@@ -3037,6 +3116,32 @@ pub(crate) mod tests {
     /// Writes pictures of the whole window on the bench, at a phone's width
     /// and a desktop's, to the PNG files the variable `WINDOW_PICTURE`
     /// names, with what each shows added.
+    #[test]
+    fn an_h264_streams_picture_size_can_be_picked() {
+        let (camera, model) = h264_camera();
+        let entity = camera.entity_id();
+        let interface = Interface {
+            name: "enp6s0".to_owned(),
+            mac: MacAddress(HOST_MAC),
+            up: true,
+            speed: None,
+            physical: true,
+            wireless: false,
+            hardware_clock: None,
+        };
+        let triib = Triib::sample(
+            crate::settings::Settings::default(),
+            interface,
+            BTreeMap::from([(entity, camera)]),
+            BTreeMap::from([(entity, model.clone())]),
+        );
+        let stream = model.streams(false).next().unwrap();
+        assert!(size_picker(&triib, entity, &model, &stream).is_some());
+        let (_, models) = bench();
+        let audio = models[&WIRED_ESP].streams(false).next().unwrap();
+        assert!(size_picker(&triib, WIRED_ESP, &models[&WIRED_ESP], &audio).is_none());
+    }
+
     #[test]
     #[ignore = "writes pictures to look at"]
     fn pictures() {

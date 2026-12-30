@@ -194,6 +194,7 @@ clock-source-numbered = Źródło { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = Rozmiar obrazu
 stream-id = ID strumienia
 stream-destination = Cel
 stream-max-transit = Maks. czas przejścia
@@ -319,6 +320,8 @@ outcome-rename = Nie udało się zmienić nazwy { $what } na „{ $name }”: { 
 outcome-rename-group = Nie udało się zmienić nazwy grupy encji { $entity } na „{ $name }”: { $reason }.
 outcome-format-streaming = Nie udało się zmienić formatu strumienia { $stream }: trwa transmisja. Najpierw go rozłącz.
 outcome-format = Nie udało się zmienić formatu strumienia { $stream }: { $reason }.
+outcome-picture-size-streaming = Nie udało się zmienić rozmiaru obrazu strumienia { $stream }: trwa transmisja. Najpierw go rozłącz.
+outcome-picture-size = Nie udało się zmienić rozmiaru obrazu strumienia { $stream }: { $reason }.
 outcome-max-transit-time = Nie udało się zmienić maks. czasu przejścia strumienia { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Nie udało się zmienić maks. czasu przejścia strumienia { $stream }: trwa transmisja. Najpierw go rozłącz.
 outcome-sampling-rate = Nie udało się zmienić częstotliwości próbkowania encji { $entity }: { $reason }.

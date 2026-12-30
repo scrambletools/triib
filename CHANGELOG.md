@@ -7,6 +7,12 @@ All notable changes to triib. Versions follow
 
 ### Added
 
+- An H.264 stream's picture size can be changed: the inspector's Streams
+  tab offers the sizes its camera lists, set with IEEE 1722.1's
+  SET_VIDEO_FORMAT. A stream that is running is stopped, set and started
+  again, as for a format. Presets keep the size, `triib-cli size` sets it
+  and `set_picture_size` does for agents.
+
 - A ready-made Arch package, .pkg.tar.zst, for x86_64, ARM64 and RISC-V,
   beside the PKGBUILD that builds triib from source.
 
@@ -26,6 +32,8 @@ All notable changes to triib. Versions follow
 - triib's Linux packages no longer carry avb-endpointd and gptpd, which
   come as packages of their own beside it. triib, foon and plaa now
   install on one computer, where their packages conflicted before.
+- A stream's bandwidth counts one more octet a frame, and at least a
+  minimum frame, as AVB Core has it.
 - triib is now under the GNU General Public License, version 3 or later,
   with a paid commercial license for those who cannot use it. Version 1.8.0
   and earlier stay under the MIT License or the Apache License 2.0.

@@ -192,6 +192,7 @@ clock-source-numbered = Chanzo { $index }
 rate-pull = pull { $pull }
 
 stream-format = Muundo
+stream-picture-size = Ukubwa wa picha
 stream-id = ID ya mtiririko
 stream-destination = Lengwa
 stream-max-transit = Muda wa juu wa kupita
@@ -307,6 +308,8 @@ outcome-rename = Imeshindwa kubadilisha jina la { $what } kuwa "{ $name }": { $r
 outcome-rename-group = Imeshindwa kubadilisha jina la kikundi cha { $entity } kuwa "{ $name }": { $reason }.
 outcome-format-streaming = Imeshindwa kubadilisha muundo wa { $stream }: unatiririsha. Tenganisha kwanza.
 outcome-format = Imeshindwa kubadilisha muundo wa { $stream }: { $reason }.
+outcome-picture-size-streaming = Imeshindwa kubadilisha ukubwa wa picha wa { $stream }: unatiririsha. Tenganisha kwanza.
+outcome-picture-size = Imeshindwa kubadilisha ukubwa wa picha wa { $stream }: { $reason }.
 outcome-max-transit-time = Imeshindwa kubadilisha muda wa juu wa kupita wa { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Imeshindwa kubadilisha muda wa juu wa kupita wa { $stream }: unatiririsha. Tenganisha kwanza.
 outcome-sampling-rate = Imeshindwa kubadilisha kiwango cha sampuli cha { $entity }: { $reason }.

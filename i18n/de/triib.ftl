@@ -194,6 +194,7 @@ clock-source-numbered = Quelle { $index }
 rate-pull = Pull { $pull }
 
 stream-format = Format
+stream-picture-size = Bildgröße
 stream-id = Stream-ID
 stream-destination = Ziel
 stream-max-transit = Max. Laufzeit
@@ -309,6 +310,8 @@ outcome-rename = { $what } konnte nicht in „{ $name }“ umbenannt werden: { $
 outcome-rename-group = Die Gruppe von { $entity } konnte nicht in „{ $name }“ umbenannt werden: { $reason }.
 outcome-format-streaming = Das Format von { $stream } konnte nicht geändert werden: Der Stream läuft. Zuerst trennen.
 outcome-format = Das Format von { $stream } konnte nicht geändert werden: { $reason }.
+outcome-picture-size-streaming = Die Bildgröße von { $stream } konnte nicht geändert werden: Der Stream läuft. Zuerst trennen.
+outcome-picture-size = Die Bildgröße von { $stream } konnte nicht geändert werden: { $reason }.
 outcome-max-transit-time = Die max. Laufzeit von { $stream } konnte nicht geändert werden: { $reason }.
 outcome-max-transit-time-streaming = Die max. Laufzeit von { $stream } konnte nicht geändert werden: Der Stream läuft. Zuerst trennen.
 outcome-sampling-rate = Die Abtastrate von { $entity } konnte nicht geändert werden: { $reason }.

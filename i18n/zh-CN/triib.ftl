@@ -192,6 +192,7 @@ clock-source-numbered = 时钟源 { $index }
 rate-pull = pull 系数 { $pull }
 
 stream-format = 格式
+stream-picture-size = 画面尺寸
 stream-id = 流 ID
 stream-destination = 目标
 stream-max-transit = 最大传输时间
@@ -292,6 +293,8 @@ outcome-rename = 无法将 { $what } 重命名为“{ $name }”：{ $reason }�
 outcome-rename-group = 无法将 { $entity } 的组重命名为“{ $name }”：{ $reason }。
 outcome-format-streaming = 无法更改 { $stream } 的格式：该流正在传输。请先断开连接。
 outcome-format = 无法更改 { $stream } 的格式：{ $reason }。
+outcome-picture-size-streaming = 无法更改 { $stream } 的画面尺寸：该流正在传输。请先断开连接。
+outcome-picture-size = 无法更改 { $stream } 的画面尺寸：{ $reason }。
 outcome-max-transit-time = 无法更改 { $stream } 的最大传输时间：{ $reason }。
 outcome-max-transit-time-streaming = 无法更改 { $stream } 的最大传输时间：该流正在传输。请先断开连接。
 outcome-sampling-rate = 无法更改 { $entity } 的采样率：{ $reason }。

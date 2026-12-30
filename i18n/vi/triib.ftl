@@ -192,6 +192,7 @@ clock-source-numbered = Nguồn { $index }
 rate-pull = hệ số pull { $pull }
 
 stream-format = Định dạng
+stream-picture-size = Kích thước hình ảnh
 stream-id = ID luồng
 stream-destination = Đích
 stream-max-transit = Thời gian truyền tối đa
@@ -292,6 +293,8 @@ outcome-rename = Không thể đổi tên { $what } thành “{ $name }”: { $r
 outcome-rename-group = Không thể đổi tên nhóm của { $entity } thành “{ $name }”: { $reason }.
 outcome-format-streaming = Không thể đổi định dạng của { $stream }: luồng đang truyền. Hãy ngắt kết nối trước.
 outcome-format = Không thể đổi định dạng của { $stream }: { $reason }.
+outcome-picture-size-streaming = Không thể đổi kích thước hình ảnh của { $stream }: luồng đang truyền. Hãy ngắt kết nối trước.
+outcome-picture-size = Không thể đổi kích thước hình ảnh của { $stream }: { $reason }.
 outcome-max-transit-time = Không thể đổi thời gian truyền tối đa của { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Không thể đổi thời gian truyền tối đa của { $stream }: luồng đang truyền. Hãy ngắt kết nối trước.
 outcome-sampling-rate = Không thể đổi tần số lấy mẫu của { $entity }: { $reason }.

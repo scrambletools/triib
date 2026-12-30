@@ -192,6 +192,7 @@ clock-source-numbered = سورس { $index }
 rate-pull = کھنچاؤ { $pull }
 
 stream-format = فارمیٹ
+stream-picture-size = تصویر کا سائز
 stream-id = اسٹریم ID
 stream-destination = منزل
 stream-max-transit = زیادہ سے زیادہ ٹرانزٹ ٹائم
@@ -307,6 +308,8 @@ outcome-rename = { $what } کا نام بدل کر "{ $name }" نہیں کیا �
 outcome-rename-group = { $entity } کے گروپ کا نام بدل کر "{ $name }" نہیں کیا جا سکا: { $reason }۔
 outcome-format-streaming = { $stream } کا فارمیٹ نہیں بدلا جا سکا: یہ اسٹریمنگ کر رہا ہے۔ پہلے اسے منقطع کریں۔
 outcome-format = { $stream } کا فارمیٹ نہیں بدلا جا سکا: { $reason }۔
+outcome-picture-size-streaming = { $stream } کی تصویر کا سائز نہیں بدلا جا سکا: یہ اسٹریمنگ کر رہا ہے۔ پہلے اسے منقطع کریں۔
+outcome-picture-size = { $stream } کی تصویر کا سائز نہیں بدلا جا سکا: { $reason }۔
 outcome-max-transit-time = { $stream } کا زیادہ سے زیادہ ٹرانزٹ ٹائم نہیں بدلا جا سکا: { $reason }۔
 outcome-max-transit-time-streaming = { $stream } کا زیادہ سے زیادہ ٹرانزٹ ٹائم نہیں بدلا جا سکا: یہ اسٹریمنگ کر رہا ہے۔ پہلے اسے منقطع کریں۔
 outcome-sampling-rate = { $entity } کا سیمپلنگ ریٹ نہیں بدلا جا سکا: { $reason }۔

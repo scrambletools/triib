@@ -192,6 +192,7 @@ clock-source-numbered = Source { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = ছবির আকার
 stream-id = Stream ID
 stream-destination = গন্তব্য
 stream-max-transit = সর্বোচ্চ transit time
@@ -307,6 +308,8 @@ outcome-rename = { $what }-এর নাম বদলে “{ $name }” কর�
 outcome-rename-group = { $entity }-এর গ্রুপের নাম বদলে “{ $name }” করা যায়নি: { $reason }।
 outcome-format-streaming = { $stream }-এর format বদলানো যায়নি: এতে streaming চলছে। আগে এর সংযোগ বিচ্ছিন্ন করুন।
 outcome-format = { $stream }-এর format বদলানো যায়নি: { $reason }।
+outcome-picture-size-streaming = { $stream }-এর ছবির আকার বদলানো যায়নি: এতে streaming চলছে। আগে এর সংযোগ বিচ্ছিন্ন করুন।
+outcome-picture-size = { $stream }-এর ছবির আকার বদলানো যায়নি: { $reason }।
 outcome-max-transit-time = { $stream }-এর সর্বোচ্চ transit time বদলানো যায়নি: { $reason }।
 outcome-max-transit-time-streaming = { $stream }-এর সর্বোচ্চ transit time বদলানো যায়নি: এতে streaming চলছে। আগে এর সংযোগ বিচ্ছিন্ন করুন।
 outcome-sampling-rate = { $entity }-এর sampling rate বদলানো যায়নি: { $reason }।

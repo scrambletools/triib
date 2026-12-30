@@ -256,6 +256,8 @@ rate-pull = pull { $pull }
 
 # The most time a stream output's frames take through the network.
 stream-format = Format
+# An H.264 stream's picture size, as in 1920×1080.
+stream-picture-size = Picture size
 # A stream's ID, as in 0xd111e597f5440000.
 stream-id = Stream ID
 # The MAC address a stream is sent to.
@@ -404,6 +406,8 @@ outcome-rename = Could not rename { $what } to "{ $name }": { $reason }.
 outcome-rename-group = Could not rename { $entity }'s group to "{ $name }": { $reason }.
 outcome-format-streaming = Could not change the format of { $stream }: it is streaming. Disconnect it first.
 outcome-format = Could not change the format of { $stream }: { $reason }.
+outcome-picture-size-streaming = Could not change the picture size of { $stream }: it is streaming. Disconnect it first.
+outcome-picture-size = Could not change the picture size of { $stream }: { $reason }.
 outcome-max-transit-time = Could not change the max transit time of { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Could not change the max transit time of { $stream }: it is streaming. Disconnect it first.
 outcome-sampling-rate = Could not change the sampling rate of { $entity }: { $reason }.

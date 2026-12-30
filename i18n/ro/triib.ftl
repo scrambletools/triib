@@ -196,6 +196,7 @@ clock-source-numbered = Sursa { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = Dimensiunea imaginii
 stream-id = ID-ul fluxului
 stream-destination = Destinație
 stream-max-transit = Timp maxim de tranzit
@@ -316,6 +317,8 @@ outcome-rename = Nu s-a putut redenumi { $what } în „{ $name }”: { $reason 
 outcome-rename-group = Nu s-a putut redenumi grupul entității { $entity } în „{ $name }”: { $reason }.
 outcome-format-streaming = Nu s-a putut schimba formatul pentru { $stream }: fluxul este în transmisie. Deconectează-l mai întâi.
 outcome-format = Nu s-a putut schimba formatul pentru { $stream }: { $reason }.
+outcome-picture-size-streaming = Nu s-a putut schimba dimensiunea imaginii pentru { $stream }: fluxul este în transmisie. Deconectează-l mai întâi.
+outcome-picture-size = Nu s-a putut schimba dimensiunea imaginii pentru { $stream }: { $reason }.
 outcome-max-transit-time = Nu s-a putut schimba timpul maxim de tranzit pentru { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Nu s-a putut schimba timpul maxim de tranzit pentru { $stream }: fluxul este în transmisie. Deconectează-l mai întâi.
 outcome-sampling-rate = Nu s-a putut schimba frecvența de eșantionare pentru { $entity }: { $reason }.

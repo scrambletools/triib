@@ -194,6 +194,7 @@ clock-source-numbered = Πηγή { $index }
 rate-pull = pull { $pull }
 
 stream-format = Μορφή
+stream-picture-size = Μέγεθος εικόνας
 stream-id = ID ροής
 stream-destination = Προορισμός
 stream-max-transit = Μέγ. χρόνος διέλευσης
@@ -312,6 +313,8 @@ outcome-rename = Δεν ήταν δυνατή η μετονομασία του {
 outcome-rename-group = Δεν ήταν δυνατή η μετονομασία της ομάδας της οντότητας { $entity } σε «{ $name }»: { $reason }.
 outcome-format-streaming = Δεν ήταν δυνατή η αλλαγή μορφής της ροής { $stream }: βρίσκεται σε μετάδοση. Αποσυνδέστε την πρώτα.
 outcome-format = Δεν ήταν δυνατή η αλλαγή μορφής της ροής { $stream }: { $reason }.
+outcome-picture-size-streaming = Δεν ήταν δυνατή η αλλαγή του μεγέθους εικόνας της ροής { $stream }: βρίσκεται σε μετάδοση. Αποσυνδέστε την πρώτα.
+outcome-picture-size = Δεν ήταν δυνατή η αλλαγή του μεγέθους εικόνας της ροής { $stream }: { $reason }.
 outcome-max-transit-time = Δεν ήταν δυνατή η αλλαγή του μέγ. χρόνου διέλευσης της ροής { $stream }: { $reason }.
 outcome-max-transit-time-streaming = Δεν ήταν δυνατή η αλλαγή του μέγ. χρόνου διέλευσης της ροής { $stream }: βρίσκεται σε μετάδοση. Αποσυνδέστε την πρώτα.
 outcome-sampling-rate = Δεν ήταν δυνατή η αλλαγή της συχνότητας δειγματοληψίας της οντότητας { $entity }: { $reason }.

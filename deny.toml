@@ -51,5 +51,6 @@ ignore = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-git = [
+    "https://github.com/scrambletools/avb",
     "https://github.com/scrambletools/scramble-ui",
 ]

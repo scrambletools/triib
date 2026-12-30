@@ -196,6 +196,7 @@ clock-source-numbered = Font { $index }
 rate-pull = pull { $pull }
 
 stream-format = Format
+stream-picture-size = Mida de la imatge
 stream-id = ID del flux
 stream-destination = Destinació
 stream-max-transit = Temps de trànsit màx.
@@ -320,6 +321,8 @@ outcome-rename = No s’ha pogut canviar el nom de { $what } a «{ $name }»: { 
 outcome-rename-group = No s’ha pogut canviar el nom del grup de { $entity } a «{ $name }»: { $reason }.
 outcome-format-streaming = No s’ha pogut canviar el format de { $stream }: està transmetent. Primer desconnecteu-lo.
 outcome-format = No s’ha pogut canviar el format de { $stream }: { $reason }.
+outcome-picture-size-streaming = No s’ha pogut canviar la mida de la imatge de { $stream }: està transmetent. Primer desconnecteu-lo.
+outcome-picture-size = No s’ha pogut canviar la mida de la imatge de { $stream }: { $reason }.
 outcome-max-transit-time = No s’ha pogut canviar el temps de trànsit màxim de { $stream }: { $reason }.
 outcome-max-transit-time-streaming = No s’ha pogut canviar el temps de trànsit màxim de { $stream }: està transmetent. Primer desconnecteu-lo.
 outcome-sampling-rate = No s’ha pogut canviar la freqüència de mostreig de { $entity }: { $reason }.

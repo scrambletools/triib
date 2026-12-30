@@ -71,6 +71,8 @@ pub struct EntityPreset {
     pub sampling_rates: Vec<RatePreset>,
     #[serde(default)]
     pub stream_formats: Vec<FormatPreset>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub picture_sizes: Vec<SizePreset>,
     #[serde(default)]
     pub controls: Vec<ControlPreset>,
     #[serde(default)]
@@ -95,6 +97,15 @@ pub struct FormatPreset {
     pub input: bool,
     pub index: u16,
     pub format: String,
+}
+
+/// An H.264 stream's picture size, which its format does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SizePreset {
+    pub input: bool,
+    pub index: u16,
+    pub width: u16,
+    pub height: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -194,6 +205,15 @@ pub fn capture(triib: &Triib, name: &str) -> Preset {
                     index: stream.index,
                     format: hex(stream.current_format.0),
                 });
+                if let Some(cluster) = crate::video::size_cluster(model, &stream) {
+                    let (width, height) = cluster.current_frame_size;
+                    entity.picture_sizes.push(SizePreset {
+                        input,
+                        index: stream.index,
+                        width,
+                        height,
+                    });
+                }
             }
         }
         for control in model.controls() {
@@ -490,7 +510,8 @@ pub fn recall(triib: &Triib, preset: &Preset, locked: &BTreeSet<EntityId>) -> Re
     recall
 }
 
-/// The clock sources, sampling rates and stream formats that differ.
+/// The clock sources, sampling rates, stream formats and picture sizes that
+/// differ.
 fn setting_changes(entity: EntityId, model: &EntityModel, wanted: &EntityPreset) -> Vec<Action> {
     let mut actions = Vec::new();
     for clock in &wanted.clock_sources {
@@ -534,6 +555,25 @@ fn setting_changes(entity: EntityId, model: &EntityModel, wanted: &EntityPreset)
                 },
                 index: format.index,
                 format: wanted_format,
+            });
+        }
+    }
+    for wanted in &wanted.picture_sizes {
+        let size = (wanted.width, wanted.height);
+        if let Some(cluster) = model
+            .h264_cluster(wanted.input, wanted.index)
+            .filter(|cluster| cluster.current_frame_size != size)
+        {
+            actions.push(Action::SetPictureSize {
+                entity,
+                descriptor_type: if wanted.input {
+                    DescriptorType::STREAM_INPUT
+                } else {
+                    DescriptorType::STREAM_OUTPUT
+                },
+                index: wanted.index,
+                cluster: cluster.index,
+                size,
             });
         }
     }
@@ -846,6 +886,39 @@ mod tests {
                         listener: (WIRED_ESP, 0)
                     },
                 ]
+            ),
+            "{:?}",
+            recall.actions
+        );
+    }
+
+    #[test]
+    fn a_preset_keeps_an_h264_picture_size() {
+        let (camera, model) = crate::view::tests::h264_camera();
+        let camera_id = camera.entity_id();
+        let mut triib = sample();
+        triib.entities.insert(camera_id, camera);
+        triib.models.insert(camera_id, model);
+        let mut preset = capture(&triib, "Show");
+        assert_eq!(recall(&triib, &preset, &BTreeSet::new()), Recall::default());
+        let saved = preset
+            .entities
+            .iter_mut()
+            .find(|entity| entity.entity == hex(camera_id.0))
+            .unwrap();
+        let size = &mut saved.picture_sizes[0];
+        assert_eq!((size.width, size.height), (1920, 1080));
+        (size.width, size.height) = (1280, 720);
+        let preset = toml_round_trip(&preset);
+        let recall = recall(&triib, &preset, &BTreeSet::new());
+        assert!(
+            matches!(
+                recall.actions[..],
+                [Action::SetPictureSize {
+                    index: 0,
+                    size: (1280, 720),
+                    ..
+                }]
             ),
             "{:?}",
             recall.actions
