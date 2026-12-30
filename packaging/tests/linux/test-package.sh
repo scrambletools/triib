@@ -346,6 +346,39 @@ if [ -z "$emulated" ]; then
         as_tester triib-cli discover "$interface" 1 || fail "triib-cli could not discover on $interface"
     fi
 
+    section "The window, under X11"
+    case $kind in
+    deb) add_tools xvfb x11-utils procps >/dev/null ;;
+    rpm) add_tools xorg-x11-server-Xvfb xwininfo procps-ng >/dev/null ;;
+    arch) add_tools xorg-server-xvfb xorg-xwininfo procps-ng >/dev/null ;;
+    esac
+    install -d -m 1777 /tmp/.X11-unix
+    as_tester Xvfb :9 -screen 0 1280x800x24 >/tmp/xvfb.log 2>&1 &
+    for _ in $(seq 50); do
+        [ -S /tmp/.X11-unix/X9 ] && break
+        sleep 0.2
+    done
+    as_tester env DISPLAY=:9 triib >/tmp/triib.log 2>&1 &
+    shown=
+    for _ in $(seq 60); do
+        sleep 0.5
+        windows=$(DISPLAY=:9 xwininfo -root -tree || true)
+        if [[ $windows == *"\"$id\""* ]]; then
+            shown=1
+            break
+        fi
+        pgrep -x -u tester triib >/dev/null || break
+    done
+    sleep 3
+    [ -n "$shown" ] && pgrep -x -u tester triib >/dev/null || {
+        cat /tmp/xvfb.log /tmp/triib.log
+        fail "triib's window did not open and stay open under X11"
+    }
+    echo "the window opened"
+    pkill -x -u tester triib || true
+    pkill -x -u tester Xvfb || true
+    while pgrep -x -u tester triib >/dev/null; do sleep 0.2; done
+
     # sway, as its IPC names the windows open, and grim for the picture.
     section "The window, under a headless Wayland compositor"
     case $kind in
