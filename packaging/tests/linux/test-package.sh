@@ -298,6 +298,7 @@ echo "all found"
 
 section "Each program, as a regular user"
 command -v runuser >/dev/null || add_tools util-linux >/dev/null
+command -v useradd >/dev/null || add_tools shadow-utils >/dev/null
 useradd -m tester
 as_tester() { runuser -u tester -- "$@"; }
 # triib's programs carry its version; avb-endpointd and gptpd their own
