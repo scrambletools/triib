@@ -21,6 +21,7 @@ avb-stream = "0.8.0"
 gptp = "0.3"
 # What avb-net opens sockets with, for its ethernet-channel feature.
 raw-ether = "0.2.3"
+winit = { version = "0.30.13", default-features = false }
 # This computer's entities run in avb-endpointd, shared with plaa.
 avb-endpointd = "0.8.0"
 triib-store = { path = "crates/triib-store", version = "1.8.0" }
@@ -49,6 +50,5 @@ strip = true
 iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
 iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
 iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
-# A later copy than the rest, for its macOS part without private functions,
-# which the Mac App Store refuses.
-winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "ccc437c5238a1331278dba28af6aa1282d33b77a" }
+# A later copy than the rest, for its macos-public-api feature.
+winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "511c56bcc09090ad44d37af6e142c35a652b340e" }
