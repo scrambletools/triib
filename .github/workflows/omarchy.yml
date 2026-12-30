@@ -6,6 +6,9 @@ on:
       tag:
         description: The release's tag, or the latest release if empty
         type: string
+      change:
+        description: What changes in the recipe and why, unless this is the first request
+        type: string
 
 concurrency:
   group: omarchy
@@ -23,6 +26,7 @@ jobs:
     outputs:
       version: ${{ steps.recipe.outputs.version }}
       kind: ${{ steps.recipe.outputs.kind }}
+      subject: ${{ steps.recipe.outputs.subject }}
       base: ${{ steps.recipe.outputs.base }}
     steps:
       - uses: actions/checkout@v5
@@ -33,41 +37,49 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          CHANGE: ${{ inputs.change }}
         run: |
           fetch() {
             mkdir -p "$2"
             for file in PKGBUILD triib.install; do
-              git show "$1:packaging/omarchy/$file" >"$2/$file"
+              git show "$3:packaging/omarchy/$file" >"$2/$file"
             done
             curl -sSLf -o "$2.tar.gz" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/refs/tags/$1.tar.gz"
             sum=$(sha256sum "$2.tar.gz" | cut -d' ' -f1)
             sed -i "s/^pkgver=.*/pkgver=${1#v}/; s/^sha256sums=('SKIP')/sha256sums=('$sum')/" "$2/PKGBUILD"
           }
           [ -n "$TAG" ] || TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
-          fetch "$TAG" recipe
+          fetch "$TAG" recipe HEAD
           git clone -q --depth 1 "$UPSTREAM" pkgs
           base=$(git -C pkgs rev-parse HEAD)
           previous=()
           has=$(scripts/omarchy-recipe.py current --package "$PACKAGE" --pkgs pkgs)
           if [ -n "$has" ]; then
-            fetch "v$has" previous
+            fetch "v$has" previous "v$has"
             previous=(--previous previous)
           fi
           kind=$(scripts/omarchy-recipe.py add --package "$PACKAGE" --recipe recipe --pkgs pkgs --rebuild-on ffmpeg "${previous[@]}")
+          if [ "$kind" = recipe ] && [ -z "$CHANGE" ]; then
+            echo "Omarchy has $PACKAGE already: say in \"change\" what the recipe changes and why" >&2
+            exit 1
+          fi
+          full=$(sed -n 's/^pkgver=//p' "pkgs/pkgbuilds/$PACKAGE/PKGBUILD")-$(sed -n 's/^pkgrel=//p' "pkgs/pkgbuilds/$PACKAGE/PKGBUILD")
+          case $kind in
+          new) subject="Add $PACKAGE ${TAG#v}" ;;
+          *) subject="$PACKAGE ($full): change the recipe" ;;
+          esac
           {
-            echo "version=${TAG#v}"
+            echo "version=$full"
             echo "kind=$kind"
+            echo "subject=$subject"
             echo "base=$base"
           } >>"$GITHUB_OUTPUT"
       - name: List its owner, and run Omarchy's checks
         env:
           VERSION: ${{ steps.recipe.outputs.version }}
-          KIND: ${{ steps.recipe.outputs.kind }}
+          SUBJECT: ${{ steps.recipe.outputs.subject }}
+          UPSTREAM_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          case $KIND in
-          new) subject="Add $PACKAGE $VERSION" ;;
-          *) subject="$PACKAGE: update to $VERSION" ;;
-          esac
           docker run --rm -v "$PWD/pkgs:/pkgs" -w /pkgs -e PACKAGE -e OWNER="$(id -u):$(id -g)" \
             archlinux:base-devel bash -euc '
               pacman -Syu --noconfirm --needed git jq python >/dev/null
@@ -77,10 +89,10 @@ jobs:
           git -C pkgs config user.name "$(git log -1 --format=%an)"
           git -C pkgs config user.email "$(git log -1 --format=%ae)"
           git -C pkgs add "pkgbuilds/$PACKAGE" release/owners.json
-          git -C pkgs commit -qm "$subject"
+          git -C pkgs commit -qm "$SUBJECT"
           [ -z "$(git -C pkgs status --porcelain)" ]
           git -C pkgs show --stat
-          docker run --rm -v "$PWD/pkgs:/pkgs:ro" -w /pkgs -e PACKAGE archlinux:base-devel bash -euc '
+          docker run --rm -v "$PWD/pkgs:/pkgs:ro" -w /pkgs -e PACKAGE -e UPSTREAM_GITHUB_TOKEN archlinux:base-devel bash -euc '
             pacman -Syu --noconfirm --needed git jq python namcap >/dev/null
             git config --global --add safe.directory "*"
             bin/release-owners --check --base HEAD^1
@@ -88,6 +100,7 @@ jobs:
               tests/$test
             done
             python tests/recipe-hygiene.py
+            python helpers/upstream-watch.py check "pkgbuilds/$PACKAGE"
             namcap -i "pkgbuilds/$PACKAGE/PKGBUILD" | tee /tmp/namcap
             ! grep -q " E: " /tmp/namcap'
           mkdir out
@@ -163,6 +176,8 @@ jobs:
         env:
           VERSION: ${{ needs.recipe.outputs.version }}
           KIND: ${{ needs.recipe.outputs.kind }}
+          SUBJECT: ${{ needs.recipe.outputs.subject }}
+          CHANGE: ${{ inputs.change }}
           BASE: ${{ needs.recipe.outputs.base }}
           FORK: ${{ vars.OMARCHY_FORK }}
           FORK_KEY: ${{ secrets.OMARCHY_FORK_KEY }}
@@ -195,15 +210,15 @@ jobs:
             git push "$fork" "$branch"
             cd ..
           fi
-          new=()
-          [ "$KIND" != new ] || new=(--new)
-          link=$(scripts/omarchy-recipe.py link --package "$PACKAGE" --recipe out/recipe \
-            --about packaging/omarchy/about.md --head "${FORK%%/*}:${FORK#*/}:$branch" "${new[@]}" \
+          text=(--change "$CHANGE")
+          [ "$KIND" != new ] || text=(--about packaging/omarchy/about.md)
+          link=$(scripts/omarchy-recipe.py link --title "$SUBJECT" "${text[@]}" \
+            --head "${FORK%%/*}:${FORK#*/}:$branch" \
             --tested "Tested: \`bin/build\` builds it for x86_64 and aarch64, running its tests, and the x86_64 package installs, runs and uninstalls in a fresh Arch container.")
           {
             echo "## $PACKAGE $VERSION is ready for Omarchy, and waits for you"
             echo
             echo "It passed Omarchy's checks and builds. Nothing has been sent to Omarchy."
             echo
-            echo "**[Review and open the pull request]($link)**: opening it approves this version. Once Omarchy's maintainers merge it, it is public."
+            echo "**[Review and open the pull request]($link)**: opening it is your approval. Once Omarchy's maintainers merge it, it is public."
           } >>"$GITHUB_STEP_SUMMARY"

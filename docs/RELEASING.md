@@ -12,7 +12,7 @@ Everything a release ships is built from this repository:
 | `scripts/dist-install.sh` | Installs a build of triib and triib-cli and the files above into a system layout; the Linux packages use it, with the avb repository's own `scripts/dist-install.sh` for avb-endpointd |
 | `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian, RPM and Arch packages, made with nfpm, which grant `avb-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
 | `packaging/arch/triib/` | The PKGBUILD, for Omarchy and anyone building it on Arch, which builds triib from source and whose install script does the same |
-| `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | Prepares a release for the Omarchy Package Repository, for now only when run by hand, as [Omarchy](#omarchy) says |
+| `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | The recipe for the Omarchy Package Repository, and what prepares the first request and changes to it, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
 | `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
 | `scripts/store-submit.py` | Submits the MSIs to the Microsoft Store |
@@ -161,8 +161,8 @@ A release with the updater can only update to a later one. Anyone on
    checks that the tag matches `Cargo.toml`, builds the packages and
    drafts a release with them, the signed `update.json`, `SHA256SUMS`,
    and a `PKGBUILD` with the source checksum filled in, beside its
-   `triib.install`. Check the draft
-   and publish it, by hand or with `gh` signed in as yourself: publishing
+   `triib.install`. Check the draft, that every file is in it,
+   and publish it, not as a prerelease, by hand or with `gh` signed in as yourself: publishing
    rebuilds the website, whose download table, Download button and specs
    take the version and the links from the latest release. A release
    published with a workflow's own token starts nothing; then run
@@ -181,8 +181,10 @@ A release with the updater can only update to a later one. Anyone on
    the version before it submits them. For a release published with a
    workflow's own token, start it with
    `gh workflow run windows-stores.yml -f version=X.Y.Z`.
-5. Omarchy: nothing yet, as triib is not in its repository and no release
-   prepares it. See [Omarchy](#omarchy).
+5. Omarchy: nothing for a new version, once triib is in its repository:
+   Omarchy's bot follows the published releases. Only a release that
+   changes `packaging/omarchy/PKGBUILD` or its `triib.install` needs a
+   pull request, as [Omarchy](#omarchy) says.
 
 ## Installer tests
 
@@ -427,37 +429,54 @@ clear Omarchy use case", so they may decline triib. A merged version is
 on their `edge` channel within minutes, and on `rc` and `stable` when
 they next promote those.
 
-The Omarchy workflow (`omarchy.yml`) prepares that pull request. **It is
-switched off: no release starts it.** Run by hand, with
-`gh workflow run omarchy.yml -f tag=vX.Y.Z`, or without a tag for the
-latest release:
+Once triib is in, new versions need nothing from us and no approval.
+`.omarchy/package.json` there has an upstream watch on triib's GitHub
+releases, which Omarchy's bot reads every six hours. For a new version it
+opens a pull request with the `pkgver` and checksum changed, which merges
+by itself when their builds and tests pass. `"rebuild_on": ["ffmpeg"]`
+has it rebuild the version they have when FFmpeg moves, as triib links to
+its libraries. So:
 
-1. It takes the `PKGBUILD` and `triib.install` in `packaging/omarchy` at
-   the release's tag, with its version and checksum, into a copy of omarchy-pkgs (`scripts/omarchy-recipe.py`).
+- Publish a release only once all its files are in it. The bot ignores
+  drafts and prereleases, and takes any other release as it finds it.
+- Never move a published release's tag: the bot has the checksum of its
+  source archive.
+
+The bot changes nothing else in the recipe. The first request, and a
+change to the recipe, such as a new dependency or build step, is a pull
+request of ours. A release that needs one can fail to build there, or
+lack a new dependency when run, until it is merged, so send it as soon as
+the release is published.
+
+The Omarchy workflow (`omarchy.yml`) prepares those. **No release starts
+it.** Run it by hand, with `gh workflow run omarchy.yml -f tag=vX.Y.Z`, or
+without a tag for the latest release, and for a change to the recipe with
+`-f change="what changes and why"`, which becomes the pull request's text:
+
+1. It takes the `PKGBUILD` and `triib.install` in `packaging/omarchy`,
+   with the release's version and checksum, into a copy of omarchy-pkgs
+   (`scripts/omarchy-recipe.py`). It stops when Omarchy has that recipe
+   already, and raises `pkgrel` when it has that version with another one.
 2. It runs their checks of a recipe, builds the package with their tools
    on both architectures, triib's tests included, and installs, runs and
    removes the x86_64 one as the installer tests do.
 3. It leaves the commit as a patch in the run's artifacts. Only where the
    variable `OMARCHY_FORK` names a fork of omarchy-pkgs, and the secret
    `OMARCHY_FORK_KEY` holds a deploy key that can write to it, does it
-   push the branch `triib-X.Y.Z` there and link the filled-in form of the
-   pull request. Neither is set.
+   push a branch there and link the filled-in form of the pull request.
+   Neither is set.
+
+It never opens a pull request: the owner does. The first one publishes
+triib on Omarchy, and needs the owner's approval.
+
+The workflow warns when Omarchy's maintainers stopped the bot from
+following triib, or changed the recipe since the version they have.
 
 Omarchy's package carries neither avb-endpointd nor gptpd: they are
 optional dependencies, and this computer's own entities stay off until
 avb-endpointd is installed, and keep gPTP time once gptpd is. triib runs
-without them only in releases after 1.8.0, so earlier tags have no recipe
-for Omarchy.
-
-It never opens a pull request. The owner does, which is the approval to
-publish that version.
-
-The recipe keeps Omarchy's bot from following triib's releases by itself
-(`"sync": false`), as each would go out without that approval.
-`"rebuild_on": ["ffmpeg"]` still lets it rebuild the version Omarchy has
-when FFmpeg moves, as triib links to its libraries. The workflow warns
-when their maintainers turned syncing on, or changed the recipe since
-the version they have.
+without them only in releases after 1.8.0, so the first request has to be
+for a later one.
 
 ## macOS signing
 
