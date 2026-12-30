@@ -187,6 +187,19 @@ A release with the updater can only update to a later one. Anyone on
    changes `packaging/omarchy/PKGBUILD` or its `triib.install` needs a
    pull request, as [Omarchy](#omarchy) says.
 
+## Outside contributions
+
+Everyone who wrote a commit in an outside pull request has to accept
+`CLA.md` first. `.github/workflows/cla.yml` asks them, sets the status
+`cla` and records who accepted on the branch `cla-signatures`. It runs
+when someone comments on a pull request and every six hours, so a new one
+can wait that long to be asked; `gh workflow run cla.yml` checks every
+open one at once.
+
+It does not block merging, does not read `Co-authored-by` lines, and no
+outsider has accepted through it yet. Until one has, check by hand before
+merging that each author posted the sentence themselves.
+
 ## Installer tests
 
 GitHub's runners have far more installed than the computers triib goes

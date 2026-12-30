@@ -1,0 +1,164 @@
+# Never check out or run a pull request's code here: this has write access.
+name: Contributor agreement
+
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: "47 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # the record, on the branch cla-signatures
+  pull-requests: write # the comment that asks
+  statuses: write # the check on the pull request
+
+jobs:
+  pulls:
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    outputs:
+      numbers: ${{ steps.list.outputs.numbers }}
+    steps:
+      # A comment has its own pull request checked, and the schedule every open one.
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PR" ]; then
+            numbers="[$PR]"
+          else
+            numbers=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq 'map(.number)')
+          fi
+          echo "numbers=$numbers" >>"$GITHUB_OUTPUT"
+
+  cla:
+    needs: pulls
+    if: needs.pulls.outputs.numbers != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.pulls.outputs.numbers) }}
+    # Each run reads the whole pull request, so a waiting run that a newer one replaces loses nothing.
+    concurrency:
+      group: cla-${{ matrix.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check who has accepted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ matrix.number }}
+          DOCUMENT: ${{ github.server_url }}/${{ github.repository }}/blob/HEAD/CLA.md
+          # For a new version of CLA.md, raise this and reword the sentence in both: everyone is then asked again.
+          VERSION: "1"
+          SENTENCE: I have read the Contributor License Agreement and I agree to it.
+          # Account numbers that need no agreement: Scramble Tools, Dependabot.
+          EXEMPT: "162384439 49699333"
+        run: |
+          set -euo pipefail
+          branch=cla-signatures
+
+          pull=$(gh api "repos/$REPO/pulls/$PR")
+          head=$(jq -r .head.sha <<<"$pull")
+          opener=$(jq -r .user.id <<<"$pull")
+
+          status() {
+            now=$(gh api "repos/$REPO/commits/$head/status" --jq '.statuses[] | select(.context == "cla") | .state + " " + .description')
+            if [ "$now" = "$1 $2" ]; then return 0; fi
+            gh api "repos/$REPO/statuses/$head" -f state="$1" -f context=cla \
+              -f description="$2" -f target_url="$DOCUMENT" >/dev/null
+          }
+          exempt() {
+            case " $EXEMPT " in *" $1 "*) return 0 ;; *) return 1 ;; esac
+          }
+
+          # GitHub lists at most 250 commits of a pull request.
+          if [ "$(jq .commits <<<"$pull")" -gt 250 ]; then
+            status failure "Too many commits to check"
+            exit 0
+          fi
+          commits=$(gh api --paginate "repos/$REPO/pulls/$PR/commits?per_page=100" | jq -s add)
+          comments=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" | jq -s add)
+
+          # Names the exact text of CLA.md in each record.
+          document=$(gh api "repos/$REPO/contents/CLA.md" --jq .sha)
+          # The first comment in which each person posted the sentence and nothing else.
+          accepted=$(jq --arg sentence "$SENTENCE" \
+            'map(select((.body // "" | gsub("^[>\\s]+|\\s+$"; "")) == $sentence and .user.id != null)) | group_by(.user.id) | map(min_by(.id))' <<<"$comments")
+
+          record() {
+            if ! gh api "repos/$REPO/git/ref/heads/$branch" >/dev/null 2>&1; then
+              tree=$(gh api "repos/$REPO/git/trees" -f 'tree[][path]=README.md' -f 'tree[][mode]=100644' \
+                -f 'tree[][type]=blob' -f 'tree[][content]=Who has accepted CLA.md, one file per person.' --jq .sha)
+              commit=$(gh api "repos/$REPO/git/commits" -f message='Start the record of contributor agreements' \
+                -f tree="$tree" --jq .sha)
+              gh api "repos/$REPO/git/refs" -f ref="refs/heads/$branch" -f sha="$commit" >/dev/null
+            fi
+            gh api -X PUT "repos/$REPO/contents/v$VERSION/$1.json" -f branch="$branch" \
+              -f message="Record an acceptance of CLA version $VERSION" -f content="$(base64 -w0 <<<"$2")" >/dev/null
+          }
+
+          missing=
+          names=
+          while read -r id login; do
+            if exempt "$id"; then continue; fi
+            if gh api "repos/$REPO/contents/v$VERSION/$id.json?ref=$branch" >/dev/null 2>&1; then continue; fi
+            acceptance=$(jq --argjson id "$id" --arg version "$VERSION" --arg sentence "$SENTENCE" --arg document "$document" \
+              '.[] | select(.user.id == $id) | {login: .user.login, id: $id, version: $version, document: $document, accepted_at: .created_at, comment: .html_url, sentence: $sentence}' <<<"$accepted")
+            if [ -n "$acceptance" ]; then
+              record "$id" "$acceptance"
+              continue
+            fi
+            missing="$missing $id"
+            names="$names @$login"
+          done < <(jq -rn --argjson pull "$pull" --argjson commits "$commits" \
+            '[$pull.user, $commits[].author] | map(select(.id != null)) | unique_by(.id)[] | "\(.id) \(.login)"')
+
+          if [ "$(jq '[.[] | select(.author.id == null)] | length' <<<"$commits")" -gt 0 ]; then
+            missing="$missing unlinked"
+          fi
+          # Anyone can put an exempt address on a commit, so in an outsider's pull request only a verified one counts.
+          if ! exempt "$opener"; then
+            while read -r id; do
+              if exempt "$id"; then
+                missing="$missing unverified"
+                break
+              fi
+            done < <(jq -r '.[] | select(.author.id != null and .commit.verification.verified != true) | .author.id' <<<"$commits")
+          fi
+
+          if [ -z "$missing" ]; then
+            status success "Everyone has accepted the agreement"
+            exit 0
+          fi
+          if [ -n "$names" ]; then
+            status failure "Waiting for the contributor agreement"
+          else
+            status failure "A maintainer needs to check who wrote the commits"
+          fi
+
+          # Ask again only when someone or something new is missing.
+          asked=" $(jq -r --arg start "<!-- cla v$VERSION " \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($start))) | .body | split("\n")[0] | ltrimstr($start) | rtrimstr(" -->")' <<<"$comments" | tr '\n' ' ') "
+          new=
+          for item in $missing; do
+            case "$asked" in *" $item "*) ;; *) new=yes ;; esac
+          done
+          if [ -z "$new" ]; then exit 0; fi
+
+          text="<!-- cla v$VERSION$missing -->"$'\n'"Thank you for the pull request. Before it can be merged, everyone who wrote part of it needs to accept the [Contributor License Agreement]($DOCUMENT)."
+          if [ -n "$names" ]; then
+            text="$text"$'\n\n'"Still needed from:$names. To accept, post this sentence as a comment:"$'\n\n'"> $SENTENCE"
+          fi
+          case "$missing " in *" unlinked "*)
+            text="$text"$'\n\n'"Some commits use an email address that is not linked to a GitHub account. Please link it in your GitHub settings, or commit again with one that is, so that we can tell who wrote them." ;;
+          esac
+          case "$missing " in *" unverified "*)
+            text="$text"$'\n\n'"Some commits name a maintainer as their author but are not verified. A maintainer needs to check them by hand." ;;
+          esac
+          gh api "repos/$REPO/issues/$PR/comments" -f body="$text" >/dev/null
