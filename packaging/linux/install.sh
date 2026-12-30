@@ -55,6 +55,7 @@ newer_installed() {
         name=${described% *}
         version=${described##* }
         installed=$(LC_ALL=C pacman -Q "$name" 2>/dev/null) || return 1
+        [ "${installed% *}" = "$name" ] || return 1
         installed=${installed##* }
         [ "$(vercmp "$installed" "$version")" = 1 ]
         ;;
@@ -62,6 +63,7 @@ newer_installed() {
 }
 
 set --
+names=
 for file in ./*.$kind; do
     case $file in *.sig) continue ;; esac
     [ -e "$file" ] || continue
@@ -69,6 +71,7 @@ for file in ./*.$kind; do
         echo "Keeping $name $installed, which is newer than $version."
     else
         set -- "$@" "$file"
+        names="$names $name"
     fi
 done
 if [ $# = 0 ]; then
@@ -76,8 +79,33 @@ if [ $# = 0 ]; then
     exit 0
 fi
 
+in_the_way() {
+    case $kind in
+    deb) LC_ALL=C apt-get install -s "$@" 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' ;;
+    rpm)
+        $sudo env LC_ALL=C rpm -U --test --nosignature "$@" 2>&1 |
+            sed -n 's/.* \(conflicts with\|is obsoleted by\) (installed) \(.*\)-[^-]*-[^-]*$/\2/p'
+        ;;
+    *)
+        LC_ALL=C pacman -Qi 2>/dev/null | awk -v new="$names " '
+            /^Name / { name = $3 }
+            /^Conflicts With / {
+                for (i = 4; i <= NF; i++)
+                    if (index(new, " " $i " ") && !index(new, " " name " ")) print name
+            }'
+        ;;
+    esac
+}
+
+apps=$(in_the_way "$@" | sort -u | paste -sd ' ' -)
+if [ -n "$apps" ]; then
+    echo "Nothing was changed, because these packages conflict with the installed version of: $apps" >&2
+    echo "Update $apps first, then run this again." >&2
+    exit 1
+fi
+
 case $kind in
-deb) $sudo apt-get install "$@" ;;
+deb) $sudo apt-get install --no-remove "$@" ;;
 rpm) $sudo dnf install "$@" ;;
 *) $sudo pacman -U "$@" ;;
 esac
