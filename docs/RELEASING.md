@@ -386,9 +386,11 @@ workflow may take either step.
   released, the workflow stops and changes nothing: run its failed job
   again later.
 - `packaging/tests/macos/private-apis.sh` stops the workflow when the app
-  uses private Apple APIs, which App Review refuses. winit's
-  `_wantsKeyDownForEvent:` and ten undocumented cursors are to be settled
-  before the first submission, with its `macos-public-api` feature.
+  uses private Apple APIs, which App Review refuses. The
+  `app-store` feature turns on winit's `macos-public-api`, which leaves
+  its private methods out. Before the first submission, try the resize
+  cursors on macOS 15, and on macOS 14 or earlier, where they are to be
+  arrows, and Ctrl-Tab and Ctrl-Esc.
 - Run by hand with `check`, it builds and signs, and has Apple validate
   the package, without uploading it.
 
