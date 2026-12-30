@@ -116,9 +116,9 @@ jobs:
           people=$(jq -r --argjson opener "$opener" --arg login "$login" \
             '[{id: $opener, login: $login}, .[].author] | map(select(.id != null)) | unique_by(.id)[] | "\(.id) \(.login)"' <<<"$commits")
           unlinked=$(jq '[.[] | select(.author.id == null)] | length' <<<"$commits")
-          # A signature vouches for the committer alone, except GitHub's own.
+          # A signature vouches for the committer alone, and GitHub's own does not prove the author.
           unverified=$(jq -r '.[] | select(.author.id != null and (.commit.verification.verified == true
-            and (.committer.id == .author.id or .committer.login == "web-flow") | not)) | .author.id' <<<"$commits")
+            and .committer.id == .author.id | not)) | .author.id' <<<"$commits")
 
           missing=
           names=

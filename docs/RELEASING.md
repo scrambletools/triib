@@ -198,7 +198,10 @@ open one at once.
 
 It does not block merging, does not read `Co-authored-by` lines, and no
 outsider has accepted through it yet. Until one has, check by hand before
-merging that each author posted the sentence themselves.
+merging that each author posted the sentence themselves, and look for
+`Co-authored-by` lines. A commit the owner makes on github.com in an
+outside pull request, such as with Update branch, leaves `cla` failed, as
+its author can't be proven: check that one by hand too.
 
 ## Installer tests
 
