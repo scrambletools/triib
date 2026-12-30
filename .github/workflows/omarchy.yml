@@ -1,17 +1,6 @@
 name: Omarchy
 
-# Prepares each release for Omarchy's package repository
-# (docs/RELEASING.md, "Omarchy"): puts the release's PKGBUILD into
-# omarchy-pkgs, checks it with their own tests, builds it with their own
-# tools, tries the package, and pushes a branch to our fork of theirs. It
-# stops there. The run's summary has the link to the filled-in pull
-# request, which a person opens: nothing here can.
-#
-# A release starts it once the variable OMARCHY_FORK names the fork. By
-# hand it runs without one too, and leaves the commit as a patch.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -24,8 +13,6 @@ concurrency:
 permissions:
   contents: read
 
-# What another app would change, with its about.md and how its package is
-# tried in "Install, run and remove".
 env:
   PACKAGE: triib
   RECIPE_FILES: PKGBUILD triib.install
@@ -33,9 +20,6 @@ env:
 
 jobs:
   recipe:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (vars.OMARCHY_FORK != '' && !github.event.release.prerelease)
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.recipe.outputs.version }}
@@ -47,9 +31,9 @@ jobs:
         id: recipe
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: ${{ inputs.tag }}
         run: |
-          fetch() { # TAG DIR
+          fetch() {
             mkdir -p "$2"
             for file in $RECIPE_FILES SHA256SUMS; do
               gh release download "$1" -R "$GITHUB_REPOSITORY" -p "$file" -D "$2"
@@ -72,8 +56,6 @@ jobs:
             echo "kind=$kind"
             echo "base=$base"
           } >>"$GITHUB_OUTPUT"
-      # Their list of who makes which package, then the checks of theirs
-      # that read recipes. bin/release-owners never reads one as root.
       - name: List its owner, and run Omarchy's checks
         env:
           VERSION: ${{ steps.recipe.outputs.version }}
@@ -113,8 +95,6 @@ jobs:
           name: omarchy-recipe
           path: out/
 
-  # As Omarchy builds a pull request, tests included, on a runner of each
-  # architecture.
   build:
     needs: recipe
     strategy:
@@ -144,7 +124,6 @@ jobs:
           git fetch -q --depth 1 "$UPSTREAM" "$BASE"
           git checkout -q FETCH_HEAD
           git apply ../out/*.patch
-          # The image they build with, made here when they have none.
           image="ghcr.io/omacom/omarchy-pkg-builder:$(bin/builder-image key --arch "$ARCH" --mirror edge)"
           if docker pull --quiet "$image"; then
             docker tag "$image" "omarchy-pkg-builder:latest-$ARCH-edge"
@@ -156,7 +135,6 @@ jobs:
             -exec cp {} ../package/ \;
           ls -l ../package
           [ "$(find ../package -type f | wc -l)" = 1 ]
-      # Arch has no container image for ARM.
       - if: matrix.arch == 'x86_64'
         name: Install, run and remove
         run: packaging/tests/linux/run.sh archlinux:latest package/*.pkg.tar.*
@@ -166,8 +144,6 @@ jobs:
           path: package/
           retention-days: 14
 
-  # Only a branch on our fork: Omarchy sees nothing until a person opens
-  # the pull request, which approves this version.
   offer:
     needs: [recipe, build]
     environment: release
@@ -199,12 +175,9 @@ jobs:
           key=$RUNNER_TEMP/omarchy-fork
           trap 'rm -f "$key"' EXIT
           (umask 077 && printf '%s\n' "$FORK_KEY" >"$key")
-          # GitHub's host key, from its API over TLS.
           gh api meta --jq '.ssh_keys[] | "github.com " + .' >"$RUNNER_TEMP/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
           fork=git@github.com:$FORK.git
-          # A pull request may be open from the branch, so it is never
-          # replaced: that would change what was approved.
           if [ -n "$(git ls-remote "$fork" "refs/heads/$branch")" ]; then
             echo "::warning::$FORK has the branch $branch already, which is left as it is. To replace it, delete it there and run this again."
           else
