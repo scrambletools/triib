@@ -356,12 +356,12 @@ pixels it takes.
 
 The tag of a version also starts the Mac App Store workflow
 (`mac-app-store.yml`). It builds that edition, signs it for the store,
-checks it, and leaves the package as the run's artifact
-`app-store-package`. **It sends nothing to Apple.** Uploading a package
-and preparing its version in App Store Connect is done outside this
-repository, for all of Scramble Tools' Mac apps, and no App Store Connect
-key for it is kept here. The packages for macOS on GitHub and triib.run
-stay as they are, and do not wait for Apple.
+checks it, and leaves the package and What's New for one day as the
+run's artifact `app-store-package`. **It sends nothing to Apple.**
+Uploading a package and preparing its version in App Store Connect is
+done outside this repository, for all of Scramble Tools' Mac apps, and
+no App Store Connect key for it is kept here. The packages for macOS on
+GitHub and triib.run stay as they are, and do not wait for Apple.
 
 **Two steps are the owner's to approve**, for each version: submitting it
 to App Review, and releasing it once approved. A tag or a published
@@ -384,16 +384,13 @@ It reads:
 |---|---|---|
 | `APP_STORE_APP_IDENTITY` | variable | `Apple Distribution: <team name> (<team ID>)`, exactly as the certificate names it |
 | `APP_STORE_INSTALLER_IDENTITY` | variable | `3rd Party Mac Developer Installer: <team name> (<team ID>)`, from the Mac Installer Distribution certificate |
-| `APP_STORE_APP_P12` | secret | The Apple Distribution certificate with its private key, a .p12 file in base64 |
-| `APP_STORE_INSTALLER_P12` | secret | The Mac Installer Distribution certificate, likewise |
-| `APP_STORE_P12_PASSWORD` | secret | The password of both .p12 files |
+| `APP_STORE_P12` | secret | Both certificates with their private keys, one .p12 file in base64 |
+| `APP_STORE_P12_PASSWORD` | secret | The .p12 file's password |
 | `APP_STORE_PROFILE` | secret | The Mac App Store Connect provisioning profile of `run.triib`, in base64 |
 
-The two certificates and their password belong to the team, so its other
-Mac apps can use the same ones, kept as secrets and variables of the
-GitHub organization. The profile is triib's own.
-`scripts/app-store-secrets.sh` checks the certificates and the profile
-and saves them all.
+The two certificates belong to the team and sign its other Mac apps too;
+the profile is triib's own. The script that saves these for every app is
+kept outside this repository.
 
 The certificates and the profile last a year; a renewed certificate needs
 a new profile.
