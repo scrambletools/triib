@@ -110,7 +110,7 @@ app="$out/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/licenses/fonts"
 cp "${programs[@]}" "$app/Contents/MacOS/"
-cp "$root/LICENSE" "$app/Contents/Resources/licenses/"
+cp "$root/LICENSE" "$root/packaging/third-party/THIRD-PARTY-LICENSES.txt" "$app/Contents/Resources/licenses/"
 cp "$root"/packaging/licenses/* "$app/Contents/Resources/licenses/fonts/"
 
 # FFmpeg's libraries in Frameworks, each named as triib was linked

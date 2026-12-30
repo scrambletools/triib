@@ -182,6 +182,7 @@ for file in \
     "/usr/share/icons/hicolor/512x512/apps/$id.png" \
     "/usr/share/icons/hicolor/scalable/apps/$id.svg" \
     /usr/share/licenses/triib/LICENSE \
+    /usr/share/licenses/triib/THIRD-PARTY-LICENSES.txt \
     /usr/share/licenses/triib/fonts/OFL.txt \
     /usr/share/avb-endpointd/models/triib.toml \
     /usr/share/avb-endpointd/models/triib.png; do

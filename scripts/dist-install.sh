@@ -61,6 +61,8 @@ if [ -f "$icon" ]; then
     install -m644 "$icon" "$models/triib.png"
 fi
 install -Dm644 "$root/LICENSE" "$share/licenses/triib/LICENSE"
+install -Dm644 "$root/packaging/third-party/THIRD-PARTY-LICENSES.txt" \
+    "$share/licenses/triib/THIRD-PARTY-LICENSES.txt"
 for font_license in OFL.txt LICENSE-MaterialSymbols.txt; do
     install -Dm644 "$root/packaging/licenses/$font_license" \
         "$share/licenses/triib/fonts/$font_license"

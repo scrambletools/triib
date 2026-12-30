@@ -124,6 +124,9 @@ if [ "${TRIIB_EXPECT_SIGNED:-}" = true ] &&
     codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q disable-library-validation; then
     fail "the signed app loads libraries signed by any team"
 fi
+for file in LICENSE THIRD-PARTY-LICENSES.txt; do
+    [ -f "$app/Contents/Resources/licenses/$file" ] || fail "$file is missing"
+done
 [ "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$want" ] ||
     fail "the installed app is not $want"
 for program in triib triib-cli; do

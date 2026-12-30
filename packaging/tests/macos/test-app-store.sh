@@ -62,6 +62,9 @@ grep -q 'com.apple.security.app-sandbox' "$work/entitlements.plist" || fail "the
 section "What it carries"
 [ "$(ls "$app/Contents/MacOS")" = triib ] || fail "it carries more programs than triib"
 [ ! -e "$app/Contents/Frameworks" ] || fail "it carries libraries"
+for file in LICENSE THIRD-PARTY-LICENSES.txt; do
+    [ -f "$app/Contents/Resources/licenses/$file" ] || fail "$file is missing"
+done
 lipo "$triib" -verify_arch arm64 x86_64 || fail "it is not for both architectures"
 if otool -L "$triib" | grep -v ':$' | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/Frameworks/)'; then
     fail "it links what macOS does not have, or keeps to itself"

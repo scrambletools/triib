@@ -48,6 +48,7 @@
       <Component Id="App" Guid="b7f4c2a1-58d3-4e6a-9c0b-2f1e7d4a8c35">
         <File Id="triib.exe" Source="$(var.Source)\triib.exe" />
         <File Id="LICENSE" Source="$(sys.SOURCEFILEDIR)..\..\LICENSE" />
+        <File Id="ThirdPartyLicenses" Source="$(sys.SOURCEFILEDIR)..\third-party\THIRD-PARTY-LICENSES.txt" />
         <RegistryValue Root="HKCU" Key="$(var.AppKey)" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
         <RemoveFolder Id="RemovePrograms" Directory="Programs" On="uninstall" />

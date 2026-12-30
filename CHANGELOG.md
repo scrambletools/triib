@@ -27,6 +27,9 @@ All notable changes to triib. Versions follow
   avb-endpointd and gptpd, and install.sh, which installs the three and
   leaves a newer avb-endpointd or gptpd in place.
 
+- Every package carries THIRD-PARTY-LICENSES.txt, the license notices of
+  the third-party code in triib.
+
 ### Changed
 
 - triib's Linux packages no longer carry avb-endpointd and gptpd, which

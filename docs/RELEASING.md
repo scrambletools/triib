@@ -8,7 +8,8 @@ Everything a release ships is built from this repository:
 | `data/run.triib.metainfo.xml` | AppStream metadata, with the release history |
 | `data/icons/triib-icon.svg` | The app icon, which `scripts/make-icons.sh` renders into `data/icons/hicolor/` (which every package picks up), `data/icons/triib-1024.png` for macOS and `packaging/windows/triib.ico` |
 | `packaging/licenses/` | The licenses of the fonts triib carries, from scramble-ui |
-| `scripts/third-party.py` | Writes `docs/THIRD-PARTY.md` after the dependencies change; CI checks it |
+| `scripts/third-party.py` | Writes `docs/THIRD-PARTY.md` and the notices every package carries, `packaging/third-party/THIRD-PARTY-LICENSES.txt`, after the dependencies change; CI checks both |
+| `packaging/third-party/texts/` | License texts of parts that come without their own, for that script |
 | `scripts/cross-setup.sh` | Sets up an x86_64 Ubuntu to cross-compile for RISC-V |
 | `scripts/dist-install.sh` | Installs a build of triib and triib-cli and the files above into a system layout; the Linux packages use it, with the avb repository's own `scripts/dist-install.sh` for avb-endpointd |
 | `packaging/nfpm.yaml`, `packaging/linux/postinstall.sh` | Debian, RPM and Arch packages, made with nfpm, which grant `triib-netraw` `CAP_NET_RAW` as they install and run `packaging/linux/endpoint-check` |
