@@ -21,6 +21,6 @@ for path in "$dir"/triib[-_]"$version"-1[-_.]*.{deb,rpm,pkg.tar.zst}; do
         files+=("$(basename "${matches[0]}")")
     done
     name=triib-$version-$system-$arch
-    tar -cf "$dir/$name.tar" --owner=0 --group=0 --transform "s,^,$name/," -C "$dir" "${files[@]}" -C "$here" install.sh
-    echo "$name.tar: ${files[*]}"
+    tar -czf "$dir/$name.tar.gz" --owner=0 --group=0 --transform "s,^,$name/," -C "$dir" "${files[@]}" -C "$here" install.sh
+    echo "$name.tar.gz: ${files[*]}"
 done

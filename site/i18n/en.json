@@ -279,29 +279,29 @@
   "page": "index.html",
   "text": "Debian, Ubuntu"
  },
- "7decf663cb35": {
+ "899270b24cbc": {
   "page": "index.html",
-  "text": ".tar: <span1></span1>"
+  "text": ".tar.gz: <span1></span1>"
  },
- "c487788108e4": {
+ "7c41a97c2b3e": {
   "page": "index.html",
-  "text": "<code>tar -xf triib-{v}-debian-*.tar &amp;&amp; cd triib-{v}-debian-*/ &amp;&amp; sh install.sh</code>"
+  "text": "<code>tar -xf triib-{v}-debian-*.tar.gz &amp;&amp; cd triib-{v}-debian-*/ &amp;&amp; sh install.sh</code>"
  },
  "bc5fc74a0c92": {
   "page": "index.html",
   "text": "Fedora"
  },
- "275d58b894bd": {
+ "1e4adbfa0fa4": {
   "page": "index.html",
-  "text": "<code>tar -xf triib-{v}-fedora-*.tar &amp;&amp; cd triib-{v}-fedora-*/ &amp;&amp; sh install.sh</code>"
+  "text": "<code>tar -xf triib-{v}-fedora-*.tar.gz &amp;&amp; cd triib-{v}-fedora-*/ &amp;&amp; sh install.sh</code>"
  },
  "f96ddf323d80": {
   "page": "index.html",
   "text": "Arch"
  },
- "0c99157c3c7a": {
+ "5827ff832ea0": {
   "page": "index.html",
-  "text": "<code>tar -xf triib-{v}-arch-*.tar &amp;&amp; cd triib-{v}-arch-*/ &amp;&amp; sh install.sh</code>"
+  "text": "<code>tar -xf triib-{v}-arch-*.tar.gz &amp;&amp; cd triib-{v}-arch-*/ &amp;&amp; sh install.sh</code>"
  },
  "5c2ceb011c6e": {
   "page": "index.html",
@@ -338,10 +338,6 @@
  "edce668491b6": {
   "page": "index.html",
   "text": "Any distribution"
- },
- "899270b24cbc": {
-  "page": "index.html",
-  "text": ".tar.gz: <span1></span1>"
  },
  "7a8cca40b75a": {
   "page": "index.html",

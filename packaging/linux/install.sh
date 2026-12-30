@@ -9,11 +9,28 @@ if [ "$(id -u)" != 0 ]; then
     sudo=sudo
 fi
 
-if command -v apt-get >/dev/null; then kind=deb
-elif command -v dnf >/dev/null; then kind=rpm
-elif command -v pacman >/dev/null; then kind='pkg.tar.*'
-else
-    echo "This needs apt, dnf or pacman." >&2
+kind=
+for file in ./*.deb ./*.rpm ./*.pkg.tar.*; do
+    [ -e "$file" ] || continue
+    case $file in
+    *.sig) continue ;;
+    *.deb) this=deb needs=apt-get ;;
+    *.rpm) this=rpm needs=dnf ;;
+    *) this='pkg.tar.*' needs=pacman ;;
+    esac
+    if [ "${kind:-$this}" != "$this" ]; then
+        echo "The packages here are for different systems." >&2
+        exit 1
+    fi
+    kind=$this
+    tool=$needs
+done
+if [ -z "$kind" ]; then
+    echo "There are no packages here." >&2
+    exit 1
+fi
+if ! command -v "$tool" >/dev/null; then
+    echo "These packages need $tool, which this computer doesn't have." >&2
     exit 1
 fi
 
@@ -45,21 +62,15 @@ newer_installed() {
 }
 
 set --
-found=
 for file in ./*.$kind; do
     case $file in *.sig) continue ;; esac
     [ -e "$file" ] || continue
-    found=1
     if newer_installed "$file"; then
         echo "Keeping $name $installed, which is newer than $version."
     else
         set -- "$@" "$file"
     fi
 done
-if [ -z "$found" ]; then
-    echo "There are no packages here for this system." >&2
-    exit 1
-fi
 if [ $# = 0 ]; then
     echo "Everything here is installed already."
     exit 0

@@ -57,9 +57,9 @@ send and receive raw Ethernet:
 
 | System | Package | What it sets up |
 |---|---|---|
-| Linux | .tar for Debian and Ubuntu, Fedora or Arch: unpack it and run `sh install.sh` in it | `CAP_NET_RAW` for `/usr/lib/triib/triib-netraw`, which opens raw sockets for `triib` and `triib-cli`; the avb-endpointd and gptpd packages, for host entities, which foon and plaa share |
+| Linux | .tar.gz for Debian and Ubuntu, Fedora or Arch: unpack it and run `sh install.sh` in it | `CAP_NET_RAW` for `/usr/lib/triib/triib-netraw`, which opens raw sockets for `triib` and `triib-cli`; the avb-endpointd and gptpd packages, for host entities, which foon and plaa share |
 | Linux | .deb, .rpm, .pkg.tar.zst, PKGBUILD | the same, without avb-endpointd and gptpd, whose packages are beside it in the release |
-| Linux | .tar.gz | nothing: once it is unpacked into / (`sudo tar -C / -xzf`), run `sudo setcap cap_net_raw+ep /usr/lib/triib/triib-netraw`, the same for `/usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers gptpd.conf` |
+| Linux | .tar.gz for any distribution, triib-X.Y.Z-ARCH-linux.tar.gz | nothing: once it is unpacked into / (`sudo tar -C / -xzf`), run `sudo setcap cap_net_raw+ep /usr/lib/triib/triib-netraw`, the same for `/usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers gptpd.conf` |
 | macOS (Apple Silicon and Intel) | .pkg | access to `/dev/bpf*` for the user installing it, at every start, as Wireshark's ChmodBPF does; `triib-cli` in /usr/local/bin |
 | macOS, with Homebrew | `brew install --cask scrambletools/tap/triib` | the same .pkg; `brew upgrade` brings each release within a day, once the tap's daily check moves to it |
 | Windows | .msi, .zip | nothing itself: install [Npcap](https://npcap.com) first, which the installer and triib point to when it is missing |

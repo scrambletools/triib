@@ -34,7 +34,7 @@ for file in "$@"; do
 done
 version_of() { versions "$1" 2>/dev/null | sed 's/.*[ -]\([0-9][^ ]*-[0-9][^ ]*\)$/\1/'; }
 before=$(for name in avb-endpointd gptpd; do ! has "$name" || version_of "$name"; done)
-tar -xf /download/triib-*.tar
+tar -xf /download/triib-*.tar.gz
 for turn in first second; do
     yes | sh ./triib-*/install.sh
     for name in "${names[@]}"; do

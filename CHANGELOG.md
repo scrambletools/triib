@@ -17,7 +17,7 @@ All notable changes to triib. Versions follow
   avb-endpointd is installed, with triib running.
 
 - One Linux download for each system and processor, as
-  triib-X.Y.Z-debian-amd64.tar. It holds the packages of triib,
+  triib-X.Y.Z-debian-amd64.tar.gz. It holds the packages of triib,
   avb-endpointd and gptpd, and install.sh, which installs the three and
   leaves a newer avb-endpointd or gptpd in place.
 

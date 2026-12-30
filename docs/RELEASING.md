@@ -67,7 +67,7 @@ triib sends and receives raw Ethernet, which each system guards:
   installing the three together replaces 1.8.0's copies.
 
   The website offers one archive for each system and processor,
-  `triib-X.Y.Z-SYSTEM-ARCH.tar`, made by `packaging/linux/downloads.sh`:
+  `triib-X.Y.Z-SYSTEM-PROCESSOR.tar.gz`, made by `packaging/linux/downloads.sh`:
   the three packages and `install.sh`, which installs them with the
   system's package manager and keeps any that is installed in a newer
   version. `install.sh` is the same file in triib, foon and plaa, so

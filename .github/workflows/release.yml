@@ -468,7 +468,7 @@ jobs:
             mkdir downloads
             cp packages/*."$kind" downloads/
             packaging/linux/downloads.sh downloads "$version"
-            packaging/tests/linux/run-install.sh "$IMAGE" downloads/triib-*.tar
+            packaging/tests/linux/run-install.sh "$IMAGE" downloads/triib-*.tar.gz
             ;;
           esac
         env:
