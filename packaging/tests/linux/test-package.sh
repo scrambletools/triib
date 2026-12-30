@@ -305,6 +305,10 @@ for program in "${programs[@]}"; do
     missing=$(ldd "/usr/bin/$program" | grep 'not found' || true)
     [ -z "$missing" ] || fail "/usr/bin/$program needs libraries the package does not bring: $missing"
 done
+libraries=$(ldconfig -p)
+for library in $(grep -aoE 'lib(X[A-Za-z0-9-]+|xkb[a-z0-9-]+|wayland-client)\.so\.[0-9]+' /usr/bin/triib | sort -u) libvulkan.so.1; do
+    [[ $libraries == *"$library "* ]] || fail "triib loads $library as it runs, which the package does not bring"
+done
 echo "all found"
 
 section "Each program, as a regular user"

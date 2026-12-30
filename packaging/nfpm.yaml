@@ -46,10 +46,17 @@ overrides:
       - libcap2-bin
       - libwayland-client0
       - libxkbcommon0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxi6
+      - libxkbcommon-x11-0
       - libvulkan1
     recommends:
       - avb-endpointd (>= 0.8.0)
       - gptpd
+      - libegl1
+      - libwayland-egl1
       - mesa-vulkan-drivers
       - polkitd | policykit-1
   rpm:
@@ -60,12 +67,19 @@ overrides:
       - libcap
       - libwayland-client
       - libxkbcommon
+      - libX11
+      - libX11-xcb
+      - libXcursor
+      - libXi
+      - libxkbcommon-x11
       - vulkan-loader
       # For avb-endpointd, whose package leaves out Fedora's tc.
       - iproute-tc
     recommends:
       - avb-endpointd >= 0.8.0
       - gptpd
+      - libglvnd-egl
+      - libwayland-egl
       - mesa-vulkan-drivers
       - polkit
   # The PKGBUILD's, without ffmpeg, which this package carries.
@@ -76,7 +90,11 @@ overrides:
       - glibc
       - libcap
       - libpipewire
+      - libx11
+      - libxcursor
+      - libxi
       - libxkbcommon
+      - libxkbcommon-x11
       - vulkan-icd-loader
       - wayland
 

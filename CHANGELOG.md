@@ -32,6 +32,9 @@ All notable changes to triib. Versions follow
 
 ### Fixed
 
+- The Linux packages bring the X11 libraries triib loads as it starts.
+  Without libXcursor or libxkbcommon-x11, triib stopped at once on an
+  X11 desktop.
 - Recalling a preset that changes the streams of this computer's
   entities no longer takes 20 seconds while another controller reads
   them. What the other controller asked could leave an entity shown as

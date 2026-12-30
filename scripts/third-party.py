@@ -13,7 +13,7 @@ OUTPUT = ROOT / "docs" / "THIRD-PARTY.md"
 BUNDLED = [
     ("FFmpeg", "LGPL-2.1-or-later", "decodes the video preview, as shared libraries; carried in the .deb, .rpm, ready-made Arch package, Linux archives and triib.run's macOS app, the system's when built from a PKGBUILD, and absent on Windows and in the App Store edition", "https://ffmpeg.org"),
     ("KDE's blur protocol", "LGPL-2.1-or-later", "a description of window blur, compiled in on Linux by wayland-protocols-plasma for winit", "https://invent.kde.org/libraries/plasma-wayland-protocols"),
-    ("avb-endpointd, gptpd", "MIT OR Apache-2.0", "separate programs beside triib in the Linux packages, except Omarchy's, by Scramble Tools", "https://github.com/scrambletools"),
+    ("avb-endpointd, gptpd", "MIT OR Apache-2.0", "separate programs by Scramble Tools, in packages of their own beside triib's in the Linux downloads, and in the tarball", "https://github.com/scrambletools"),
     ("Npcap", "proprietary", "raw Ethernet on Windows; never shipped, installed by the user and loaded when triib runs", "https://npcap.com"),
     ("Roboto Flex", "OFL-1.1", "interface font, from scramble-ui", "https://github.com/googlefonts/roboto-flex"),
     ("Material Symbols Rounded", "Apache-2.0", "icons, from scramble-ui", "https://github.com/google/material-design-icons"),
