@@ -142,16 +142,15 @@ commands:
   help                               show this text";
 
 fn main() -> ExitCode {
-    // Raw sockets come from avb-netraw, the one file granted CAP_NET_RAW,
-    // or triib-netraw where an older triib left only that.
+    // Raw sockets come from triib-netraw, or avb-endpointd's helper where that cannot start.
     #[cfg(target_os = "linux")]
-    let _ = avb_net::broker::use_helper(
-        "avb-netraw",
-        &[std::path::Path::new("/usr/lib/avb-endpointd")],
-    )
-    .or_else(|_| {
-        avb_net::broker::use_helper("triib-netraw", &[std::path::Path::new("/usr/lib/triib")])
-    });
+    let _ = avb_net::broker::use_helper("triib-netraw", &[std::path::Path::new("/usr/lib/triib")])
+        .or_else(|_| {
+            avb_net::broker::use_helper(
+                "avb-netraw",
+                &[std::path::Path::new("/usr/lib/avb-endpointd")],
+            )
+        });
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let argument = |position: usize| arguments.get(position).map(String::as_str);
     let result = match argument(0) {

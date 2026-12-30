@@ -799,6 +799,7 @@ host-add-entity = Tambah entitas
 host-new-entity = Entitas host { $number }
 host-failed = Tidak dapat menambahkannya ke komputer ini: { $reason }
 host-needs-clock = Entitas milik komputer ini memerlukan antarmuka kabel dengan clock hardware PTP
+host-no-endpointd = Entitas milik komputer ini memerlukan avb-endpointd, yang tidak terpasang
 host-gptpd-silent = gptpd tidak menjawab, jadi stream komputer ini tidak dapat menjaga waktu gPTP
 host-starting = Memulai
 host-starting-entity = Memulai { $name }

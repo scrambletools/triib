@@ -952,6 +952,7 @@ host-add-entity = הוספת ישות
 host-new-entity = ישות מארח { $number }
 host-failed = לא ניתן היה להוסיף למחשב הזה: { $reason }
 host-needs-clock = הישויות של המחשב הזה צריכות ממשק קווי עם שעון חומרה PTP
+host-no-endpointd = הישויות של המחשב הזה צריכות את avb-endpointd, שאינו מותקן
 host-gptpd-silent = gptpd לא עונה, ולכן הזרמים של המחשב הזה לא יכולים לשמור על זמן gPTP
 host-starting = מתחיל
 host-starting-entity = מפעיל את { $name }

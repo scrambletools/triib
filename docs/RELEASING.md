@@ -47,11 +47,13 @@ Builds without it are development builds, which keep their own.
 triib sends and receives raw Ethernet, which each system guards:
 
 - **Linux:** the `CAP_NET_RAW` capability, held only by
-  `/usr/lib/avb-endpointd/avb-netraw`, which opens raw sockets for
-  `triib`, `triib-cli` and `avb-endpointd`. The .deb, .rpm and Arch
+  `/usr/lib/triib/triib-netraw`, which opens raw sockets for `triib` and
+  `triib-cli`, and `/usr/lib/avb-endpointd/avb-netraw`, which does for
+  `avb-endpointd`. triib runs without avb-endpointd and gptpd, less this
+  computer's own entities. The .deb, .rpm and Arch
   packages set it when they install (`setcap`, from libcap). The tarball
   cannot; after unpacking, run `sudo setcap cap_net_raw+ep` on
-  `usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers
+  `usr/lib/triib/triib-netraw` and `usr/lib/avb-endpointd/avb-netraw`, and `sudo systemd-sysusers
   gptpd.conf` for gptpd's group. There is no AppImage or Flatpak,
   as neither can carry the capability. The packages depend on ALSA's and
   PipeWire's libraries for audio, PipeWire's for the virtual audio
@@ -121,7 +123,7 @@ row.
 | macOS `.pkg` | The same, through Apple's `installer` behind one password prompt, once `pkgutil` finds the package signed by Scramble Tools LLC and notarized |
 | .deb, .rpm | The same, through pkexec; then `systemctl --user try-restart 'avb-endpointd@*.service'` moves this computer's entities onto the new avb-endpointd |
 | Arch, ready-made or built | A notice with the command that builds the latest release's `PKGBUILD` |
-| Tarball | A notice, as a new `avb-netraw` needs root to get `CAP_NET_RAW` back |
+| Tarball | A notice, as a new `triib-netraw` needs root to get `CAP_NET_RAW` back |
 | Homebrew | A notice with `brew upgrade --cask triib` |
 
 The release workflow writes the manifest from the files it built, with
@@ -430,8 +432,8 @@ switched off: no release starts it.** Run by hand, with
 `gh workflow run omarchy.yml -f tag=vX.Y.Z`, or without a tag for the
 latest release:
 
-1. It takes the release's own `PKGBUILD` and `triib.install`, for x86_64
-   and ARM64, into a copy of omarchy-pkgs (`scripts/omarchy-recipe.py`).
+1. It takes the `PKGBUILD` and `triib.install` in `packaging/omarchy` at
+   the release's tag, with its version and checksum, into a copy of omarchy-pkgs (`scripts/omarchy-recipe.py`).
 2. It runs their checks of a recipe, builds the package with their tools
    on both architectures, triib's tests included, and installs, runs and
    removes the x86_64 one as the installer tests do.
@@ -441,13 +443,16 @@ latest release:
    push the branch `triib-X.Y.Z` there and link the filled-in form of the
    pull request. Neither is set.
 
+Omarchy's package carries neither avb-endpointd nor gptpd: they are
+optional dependencies, and this computer's own entities stay off until
+avb-endpointd is installed, and keep gPTP time once gptpd is. triib runs without them only in releases after
+1.8.0, so earlier tags have no recipe for Omarchy.
+
 It never opens a pull request. The owner does, which is the approval to
 publish that version.
 
 The recipe keeps Omarchy's bot from following triib's releases by itself
-(`"sync": false`), as each would go out without that approval, and the
-bot would move only triib's version, not gptpd's and avb-endpointd's
-beside it. The workflow warns when their maintainers turned it on, or
+(`"sync": false`), as each would go out without that approval. The workflow warns when their maintainers turned it on, or
 changed the recipe since the version they have.
 
 ## macOS signing

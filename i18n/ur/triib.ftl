@@ -905,6 +905,7 @@ host-add-entity = اینٹیٹی شامل کریں
 host-new-entity = میزبان اینٹیٹی { $number }
 host-failed = اسے اس کمپیوٹر میں شامل نہیں کیا جا سکا: { $reason }
 host-needs-clock = اس کمپیوٹر کی اپنی اینٹیٹیز کو PTP ہارڈویئر کلاک والے تار دار انٹرفیس کی ضرورت ہے
+host-no-endpointd = اس کمپیوٹر کی اپنی اینٹیٹیز کو avb-endpointd کی ضرورت ہے، جو انسٹال نہیں ہے
 host-gptpd-silent = gptpd جواب نہیں دے رہا، اس لیے اس کمپیوٹر کی اسٹریمز gPTP وقت نہیں رکھ سکتیں
 host-starting = شروع ہو رہا ہے
 host-starting-entity = { $name } شروع ہو رہا ہے

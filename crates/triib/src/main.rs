@@ -73,6 +73,8 @@ pub enum External {
     /// The interface another person's or root's avb-endpointd holds, the
     /// one this user's endpoints would run on.
     EndpointsElsewhere(Option<String>),
+    /// Whether avb-endpointd is installed.
+    EndpointsInstalled(bool),
     /// The audio devices' names: inputs, then outputs.
     AudioDevices(Vec<String>, Vec<String>),
     /// What the listening helper last said.
@@ -208,19 +210,16 @@ fn update(triib: &mut app::Triib, message: app::Message) -> iced::Task<app::Mess
     task
 }
 
-/// Has raw sockets come from avb-netraw, the one file granted
-/// CAP_NET_RAW, or from triib-netraw where an older triib left only that,
-/// once it starts: tried at launch, and again each time the
-/// network is, as after the capability is granted.
+/// Has raw sockets come from triib-netraw, or avb-endpointd's helper where that cannot start.
 #[cfg(target_os = "linux")]
 pub fn use_netraw() {
-    let _ = avb_net::broker::use_helper(
-        "avb-netraw",
-        &[std::path::Path::new("/usr/lib/avb-endpointd")],
-    )
-    .or_else(|_| {
-        avb_net::broker::use_helper("triib-netraw", &[std::path::Path::new("/usr/lib/triib")])
-    });
+    let _ = avb_net::broker::use_helper("triib-netraw", &[std::path::Path::new("/usr/lib/triib")])
+        .or_else(|_| {
+            avb_net::broker::use_helper(
+                "avb-netraw",
+                &[std::path::Path::new("/usr/lib/avb-endpointd")],
+            )
+        });
 }
 
 /// Asks wgpu for Vulkan alone, unless WGPU_BACKEND names others. Without
@@ -305,10 +304,16 @@ fn watch_endpoints() {
         .spawn(|| {
             let mut last = None;
             let mut last_elsewhere = None;
+            let mut last_installed = None;
             let mut devices = None;
             let mut turn = 0u64;
             loop {
                 turn += 1;
+                let installed = host::installed();
+                if Some(installed) != last_installed {
+                    post(External::EndpointsInstalled(installed));
+                    last_installed = Some(installed);
+                }
                 let now = host::status();
                 let recalling = host::RECALLING.load(std::sync::atomic::Ordering::Relaxed);
                 // Without a daemon of this user's, whether another holds

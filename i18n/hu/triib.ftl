@@ -907,6 +907,7 @@ host-add-entity = Entitás hozzáadása
 host-new-entity = Gazda entitás { $number }
 host-failed = Nem sikerült hozzáadni ehhez a számítógéphez: { $reason }
 host-needs-clock = A számítógép saját entitásainak PTP-hardverórával rendelkező vezetékes interfész kell
+host-no-endpointd = A számítógép saját entitásainak avb-endpointd kell, amely nincs telepítve
 host-gptpd-silent = A gptpd nem válaszol, így a számítógép streamjei nem tudják tartani a gPTP időt
 host-starting = Indítás
 host-starting-entity = { $name } indítása

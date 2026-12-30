@@ -934,6 +934,7 @@ host-add-entity = Lisää entiteetti
 host-new-entity = Isännän entiteetti { $number }
 host-failed = Lisääminen tähän tietokoneeseen ei onnistunut: { $reason }
 host-needs-clock = Tämän tietokoneen omat entiteetit tarvitsevat langallisen liitännän, jossa on PTP-laitteistokello
+host-no-endpointd = Tämän tietokoneen omat entiteetit tarvitsevat avb-endpointd-ohjelman, jota ei ole asennettu
 host-gptpd-silent = gptpd ei vastaa, joten tämän tietokoneen striimit eivät pysy gPTP-ajassa
 host-starting = Käynnistetään
 host-starting-entity = Käynnistetään { $name }

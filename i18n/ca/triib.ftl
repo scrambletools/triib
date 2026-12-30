@@ -974,6 +974,7 @@ host-add-entity = Afegeix una entitat
 host-new-entity = Entitat de l’amfitrió { $number }
 host-failed = No s’ha pogut afegir a aquest ordinador: { $reason }
 host-needs-clock = Les entitats pròpies d’aquest ordinador necessiten una interfície amb fil amb rellotge de maquinari PTP
+host-no-endpointd = Les entitats pròpies d’aquest ordinador necessiten avb-endpointd, que no està instal·lat
 host-gptpd-silent = gptpd no respon, de manera que els fluxos d’aquest ordinador no poden mantenir l’hora gPTP
 host-starting = S’està iniciant
 host-starting-entity = S’està iniciant { $name }

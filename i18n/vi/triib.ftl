@@ -794,6 +794,7 @@ host-add-entity = Thêm thực thể
 host-new-entity = Thực thể máy chủ { $number }
 host-failed = Không thể thêm vào máy tính này: { $reason }
 host-needs-clock = Các thực thể của chính máy tính này cần giao diện có dây với đồng hồ phần cứng PTP
+host-no-endpointd = Các thực thể của chính máy tính này cần avb-endpointd, hiện chưa được cài đặt
 host-gptpd-silent = gptpd không phản hồi nên các luồng của máy tính này không thể giữ thời gian gPTP
 host-starting = Đang khởi động
 host-starting-entity = Đang khởi động { $name }

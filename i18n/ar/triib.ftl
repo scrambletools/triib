@@ -1069,6 +1069,7 @@ host-add-entity = إضافة كيان
 host-new-entity = كيان المضيف { $number }
 host-failed = تعذّرت إضافته إلى هذا الحاسوب: { $reason }
 host-needs-clock = تحتاج كيانات هذا الحاسوب الخاصة إلى واجهة سلكية بساعة PTP عتادية
+host-no-endpointd = تحتاج كيانات هذا الحاسوب الخاصة إلى avb-endpointd، وهو غير مثبّت
 host-gptpd-silent = لا يجيب gptpd، لذا لا تستطيع تدفقات هذا الحاسوب الالتزام بتوقيت gPTP
 host-starting = جارٍ البدء
 host-starting-entity = جارٍ بدء { $name }

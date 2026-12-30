@@ -998,6 +998,7 @@ host-add-entity = Adaugă entitate
 host-new-entity = Entitate gazdă { $number }
 host-failed = Nu a putut fi adăugat pe acest computer: { $reason }
 host-needs-clock = Entitățile proprii ale acestui computer au nevoie de o interfață cu fir cu ceas hardware PTP
+host-no-endpointd = Entitățile proprii ale acestui computer au nevoie de avb-endpointd, care nu este instalat
 host-gptpd-silent = gptpd nu răspunde, așa că fluxurile acestui computer nu pot păstra ora gPTP
 host-starting = Pornire
 host-starting-entity = Pornire { $name }

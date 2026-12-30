@@ -46,7 +46,7 @@ emulated=
 # The versions of avb-endpointd and gptpd the package should carry, where
 # set, as in the release workflow.
 options=(--rm --platform "linux/$platform" -e TRIIB_TEST_EMULATED="$emulated"
-    -e TRIIB_TEST_RASPIOS="$raspios" -e AVB_ENDPOINTD_VERSION -e GPTPD_VERSION
+    -e TRIIB_TEST_RASPIOS="$raspios" -e TRIIB_TEST_DAEMONS -e AVB_ENDPOINTD_VERSION -e GPTPD_VERSION
     -v "$here:/tests:ro" -v "$package:/packages/$(basename "$package"):ro")
 arguments=("/packages/$(basename "$package")")
 if [ -n "$previous" ]; then

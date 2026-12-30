@@ -7,12 +7,13 @@
 #   docker run --rm -v "$PWD:/work" -w /work archlinux:latest \
 #       packaging/tests/linux/build-arch.sh triib-1.8.0.tar.gz dist-arch
 #
+# RECIPE=omarchy builds packaging/omarchy's PKGBUILD instead.
 # The archive's name and folder must carry the PKGBUILD's pkgver.
 set -euo pipefail
 
 source_archive=$(readlink -f "${1:?usage: build-arch.sh SOURCE OUT}")
 out=${2:?usage: build-arch.sh SOURCE OUT}
-recipe=$(cd "$(dirname "$0")/../../arch/triib" && pwd)
+recipe=$(cd "$(dirname "$0")/../../${RECIPE:-arch/triib}" && pwd)
 
 # A container may not allow pacman's Landlock sandbox.
 grep -q '^DisableSandbox' /etc/pacman.conf || sed -i 's/^\[options\]/&\nDisableSandbox/' /etc/pacman.conf

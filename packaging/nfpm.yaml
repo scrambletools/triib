@@ -12,8 +12,8 @@
 # avb-endpointd, which runs host entities, and gptpd, which keeps their
 # network's time, go in this package, as no distribution has them, so
 # installing it is all host entities take. It replaces gptpd's own
-# package, which older releases came with. Installing grants avb-netraw
-# CAP_NET_RAW, makes the gptpd group, and says what it changes on the
+# package, which older releases came with. Installing grants triib-netraw
+# and avb-netraw CAP_NET_RAW, makes the gptpd group, and says what it changes on the
 # system and why (packaging/linux). ethtool and iproute2's ip and tc run
 # avb-link@, and RealtimeKit gives host entities' stream threads realtime
 # priority.

@@ -16,6 +16,7 @@
 # a screenshot of the window. TRIIB_TEST_RASPIOS names the Debian suite
 # whose Raspberry Pi archive goes in first, making Raspberry Pi OS of
 # Debian, where the Pi's versions of packages replace Debian's.
+# TRIIB_TEST_DAEMONS=none is for a package without avb-endpointd and gptpd.
 set -euo pipefail
 
 usage="usage: test-package.sh PACKAGE [PREVIOUS [OWN...]]"
@@ -34,7 +35,14 @@ emulated=${TRIIB_TEST_EMULATED:-}
 shots=${TRIIB_TEST_SHOTS:-}
 id=run.triib
 old_id=io.github.scrambletools.triib
-programs=(triib triib-cli avb-endpointd)
+programs=(triib triib-cli)
+helpers=(/usr/lib/triib/triib-netraw)
+daemons=1
+[ "${TRIIB_TEST_DAEMONS:-}" = none ] && daemons=
+if [ -n "$daemons" ]; then
+    programs+=(avb-endpointd)
+    helpers+=(/usr/lib/avb-endpointd/avb-netraw)
+fi
 
 section() { printf '\n== %s\n' "$*"; }
 fail() {
@@ -184,58 +192,73 @@ for file in \
     /usr/share/licenses/triib/LICENSE-MIT \
     /usr/share/licenses/triib/LICENSE-APACHE \
     /usr/share/licenses/triib/fonts/OFL.txt \
-    /usr/lib/systemd/user/avb-endpointd@.service \
-    /usr/lib/systemd/system/avb-link@.service \
-    /usr/lib/systemd/system/avb-link-reset@.service \
-    /usr/share/polkit-1/rules.d/50-avb-link.rules \
-    /usr/share/licenses/avb-endpointd/LICENSE-MIT \
-    /usr/share/avb-endpointd/models/avb-endpointd.toml \
-    /usr/share/avb-endpointd/models/scramble-vendor.png \
     /usr/share/avb-endpointd/models/triib.toml \
     /usr/share/avb-endpointd/models/triib.png; do
     [ -f "$file" ] || fail "$file is missing"
 done
+if [ -n "$daemons" ]; then
+    for file in \
+        /usr/lib/systemd/user/avb-endpointd@.service \
+        /usr/lib/systemd/system/avb-link@.service \
+        /usr/lib/systemd/system/avb-link-reset@.service \
+        /usr/share/polkit-1/rules.d/50-avb-link.rules \
+        /usr/share/licenses/avb-endpointd/LICENSE-MIT \
+        /usr/share/avb-endpointd/models/avb-endpointd.toml \
+        /usr/share/avb-endpointd/models/scramble-vendor.png; do
+        [ -f "$file" ] || fail "$file is missing"
+    done
+fi
 # triib's entities show triib's model, with its logo and version.
 grep -q '^logo = "triib.png"$' /usr/share/avb-endpointd/models/triib.toml ||
     fail "triib's model names no logo"
 grep -q '^firmware_version = "' /usr/share/avb-endpointd/models/triib.toml ||
     fail "triib's model has no version"
-for setting in tx-0/xps_cpus limit_min 'parent 1:1 fq_codel' set-eee; do
-    grep -q "$setting" /usr/lib/systemd/system/avb-link@.service ||
-        fail "avb-link@.service does not set $setting"
-done
-# Interrupt moderation is opt-in: avb-link@ reads a file in
-# /etc/avb-link where one is put there, and the package puts none.
-grep -qx 'EnvironmentFile=-/etc/avb-link/%i.conf' /usr/lib/systemd/system/avb-link@.service ||
-    fail "avb-link@.service reads no /etc/avb-link file"
-[ ! -e /etc/avb-link ] || fail "the package puts /etc/avb-link in place"
-grep -q '^ExecStart=/usr/bin/avb-endpointd --interface %i$' /usr/lib/systemd/user/avb-endpointd@.service ||
-    fail "avb-endpointd@.service does not run /usr/bin/avb-endpointd"
-/usr/bin/avb-endpointd --version || fail "avb-endpointd does not run"
-# These come in as dependencies: ethtool and iproute2's tc for
-# avb-link@, RealtimeKit for host entities' realtime stream threads.
-command -v ethtool >/dev/null || fail "ethtool did not come in with triib"
-command -v tc >/dev/null || fail "tc did not come in with triib"
+if [ -n "$daemons" ]; then
+    for setting in tx-0/xps_cpus limit_min 'parent 1:1 fq_codel' set-eee; do
+        grep -q "$setting" /usr/lib/systemd/system/avb-link@.service ||
+            fail "avb-link@.service does not set $setting"
+    done
+    # Interrupt moderation is opt-in: avb-link@ reads a file in
+    # /etc/avb-link where one is put there, and the package puts none.
+    grep -qx 'EnvironmentFile=-/etc/avb-link/%i.conf' /usr/lib/systemd/system/avb-link@.service ||
+        fail "avb-link@.service reads no /etc/avb-link file"
+    [ ! -e /etc/avb-link ] || fail "the package puts /etc/avb-link in place"
+    grep -q '^ExecStart=/usr/bin/avb-endpointd --interface %i$' /usr/lib/systemd/user/avb-endpointd@.service ||
+        fail "avb-endpointd@.service does not run /usr/bin/avb-endpointd"
+    /usr/bin/avb-endpointd --version || fail "avb-endpointd does not run"
+    # These come in as dependencies: ethtool and iproute2's tc for
+    # avb-link@, RealtimeKit for host entities' realtime stream threads.
+    command -v ethtool >/dev/null || fail "ethtool did not come in with triib"
+    command -v tc >/dev/null || fail "tc did not come in with triib"
+fi
 # ALSA's default device is PipeWire, which triib's audio goes to.
 if [ "$kind" = deb ]; then
     is_installed pipewire-alsa || fail "pipewire-alsa did not come in with triib"
 fi
-[ -f /usr/share/dbus-1/system-services/org.freedesktop.RealtimeKit1.service ] ||
+[ -z "$daemons" ] || [ -f /usr/share/dbus-1/system-services/org.freedesktop.RealtimeKit1.service ] ||
     fail "RealtimeKit did not come in with triib"
 echo "all there"
 
-# Every package carries gptpd, as no distribution has it, with its unit,
-# its polkit rule, and the gptpd group the unit runs it in.
-section gptpd
-for file in /usr/lib/systemd/system/gptpd@.service /usr/share/polkit-1/rules.d/50-gptpd.rules \
-    /usr/lib/sysusers.d/gptpd.conf /usr/share/licenses/gptpd/LICENSE-MIT; do
-    [ -f "$file" ] || fail "$file is missing"
-done
-grep -q '^ExecStart=/usr/bin/gptpd %i$' /usr/lib/systemd/system/gptpd@.service ||
-    fail "gptpd@.service does not run /usr/bin/gptpd"
-/usr/bin/gptpd --version || fail "gptpd does not run"
-getent group gptpd >/dev/null || fail "installing made no gptpd group"
-echo "gptpd and its group are there"
+if [ -z "$daemons" ]; then
+    section "No daemons"
+    for name in avb-endpointd gptpd; do
+        [ ! -e "/usr/bin/$name" ] || fail "the package brought $name"
+    done
+    echo "neither avb-endpointd nor gptpd"
+else
+    # Every package carries gptpd, as no distribution has it, with its unit,
+    # its polkit rule, and the gptpd group the unit runs it in.
+    section gptpd
+    for file in /usr/lib/systemd/system/gptpd@.service /usr/share/polkit-1/rules.d/50-gptpd.rules \
+        /usr/lib/sysusers.d/gptpd.conf /usr/share/licenses/gptpd/LICENSE-MIT; do
+        [ -f "$file" ] || fail "$file is missing"
+    done
+    grep -q '^ExecStart=/usr/bin/gptpd %i$' /usr/lib/systemd/system/gptpd@.service ||
+        fail "gptpd@.service does not run /usr/bin/gptpd"
+    /usr/bin/gptpd --version || fail "gptpd does not run"
+    getent group gptpd >/dev/null || fail "installing made no gptpd group"
+    echo "gptpd and its group are there"
+fi
 # gptpd's and avb-endpointd's own packages are gone, their files now
 # triib's.
 for file in "${own[@]}"; do
@@ -259,17 +282,19 @@ if [ -n "$previous" ]; then
     # Up to 1.3.0 host entities ran in triib-endpointd, with triib's own
     # helper and link units.
     old=$(find /usr/bin /usr/lib/triib /usr/lib/systemd/system /usr/share/polkit-1/rules.d \
-        -name 'triib-endpointd' -o -name 'triib-netraw' -o -name 'triib-link*')
+        -name 'triib-endpointd' -o -name 'triib-link*')
     [ -z "$old" ] || fail "upgrading left $old"
     echo "nothing left of triib-endpointd"
 fi
 
-# Only the helper holds the capability; the programs get their raw
-# sockets from it.
+# Only the helpers hold the capability; the programs get raw
+# sockets from them.
 section Capabilities
-capabilities=$(getcap /usr/lib/avb-endpointd/avb-netraw)
-echo "$capabilities"
-grep -Eq 'cap_net_raw[+=]ep' <<<"$capabilities" || fail "/usr/lib/avb-endpointd/avb-netraw lacks CAP_NET_RAW"
+for helper in "${helpers[@]}"; do
+    capabilities=$(getcap "$helper")
+    echo "$capabilities"
+    grep -Eq 'cap_net_raw[+=]ep' <<<"$capabilities" || fail "$helper lacks CAP_NET_RAW"
+done
 for program in "${programs[@]}"; do
     [ -z "$(getcap "/usr/bin/$program")" ] || fail "/usr/bin/$program holds a capability"
 done
@@ -283,7 +308,8 @@ echo "said so as it installed"
 
 # Installing says what it changes on the system and why.
 section "What installing changes"
-explained=(CAP_NET_RAW avb-endpointd@.service RealtimeKit avb-link@.service gptpd@.service)
+explained=(CAP_NET_RAW)
+[ -z "$daemons" ] || explained+=(avb-endpointd@.service RealtimeKit avb-link@.service gptpd@.service)
 for said in "${explained[@]}"; do
     grep -q "$said" /tmp/install.log || fail "installing did not explain $said"
 done
@@ -304,7 +330,7 @@ as_tester() { runuser -u tester -- "$@"; }
 # triib's programs carry its version; avb-endpointd and gptpd their own
 # releases', AVB_ENDPOINTD_VERSION and GPTPD_VERSION where given, as the
 # release workflow does.
-for program in "${programs[@]}" gptpd; do
+for program in "${programs[@]}" ${daemons:+gptpd}; do
     case $program in
     avb-endpointd) want_version=${AVB_ENDPOINTD_VERSION:-} ;;
     gptpd) want_version=${GPTPD_VERSION:-} ;;

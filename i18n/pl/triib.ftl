@@ -1017,6 +1017,7 @@ host-add-entity = Dodaj encję
 host-new-entity = Encja hosta { $number }
 host-failed = Nie można dodać do tego komputera: { $reason }
 host-needs-clock = Własne encje tego komputera wymagają przewodowego interfejsu ze sprzętowym zegarem PTP
+host-no-endpointd = Własne encje tego komputera wymagają avb-endpointd, który nie jest zainstalowany
 host-gptpd-silent = gptpd nie odpowiada, więc strumienie tego komputera nie mogą trzymać czasu gPTP
 host-starting = Uruchamianie
 host-starting-entity = Uruchamianie: { $name }

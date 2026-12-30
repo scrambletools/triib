@@ -974,6 +974,7 @@ host-add-entity = Ajouter une entité
 host-new-entity = Entité de l’hôte { $number }
 host-failed = Impossible de l’ajouter à cet ordinateur : { $reason }
 host-needs-clock = Les entités propres à cet ordinateur nécessitent une interface filaire avec une horloge matérielle PTP
+host-no-endpointd = Les entités propres à cet ordinateur nécessitent avb-endpointd, qui n’est pas installé
 host-gptpd-silent = gptpd ne répond pas, les flux de cet ordinateur ne peuvent donc pas suivre l’heure gPTP
 host-starting = Démarrage
 host-starting-entity = Démarrage de { $name }

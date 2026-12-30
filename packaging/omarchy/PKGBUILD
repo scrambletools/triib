@@ -1,0 +1,46 @@
+# Maintainer: Scramble Tools <https://github.com/scrambletools>
+pkgname=triib
+pkgver=1.8.0
+pkgrel=1
+pkgdesc='Discover, connect and set up AVB and Milan devices'
+arch=('x86_64' 'aarch64')
+url='https://github.com/scrambletools/triib'
+license=('MIT OR Apache-2.0')
+depends=('alsa-lib' 'ffmpeg' 'gcc-libs' 'glibc' 'libcap' 'libpipewire' 'libxkbcommon' 'vulkan-icd-loader' 'wayland')
+makedepends=('cargo' 'clang')
+optdepends=('avb-endpointd: AVB entities of this computer'
+            'gptpd: gPTP time for the AVB entities of this computer'
+            'libx11: running under X11'
+            'libxcursor: running under X11'
+            'libxi: running under X11')
+install=triib.install
+# rustc links with lld, which can't read the GCC LTO objects makepkg's lto makes of aws-lc and ring.
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    export TRIIB_PRODUCTION=1
+    cargo build --frozen --release -p triib -p triib-cli -p triib-netraw --features triib/video-preview
+}
+
+check() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo test --frozen --workspace --features triib/video-preview
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    scripts/dist-install.sh target/release "$pkgdir" /usr
+}

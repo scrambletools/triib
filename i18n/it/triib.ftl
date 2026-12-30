@@ -982,6 +982,7 @@ host-add-entity = Aggiungi entità
 host-new-entity = Entità dell’host { $number }
 host-failed = Impossibile aggiungerlo a questo computer: { $reason }
 host-needs-clock = Le entità di questo computer richiedono un’interfaccia cablata con un clock hardware PTP
+host-no-endpointd = Le entità di questo computer richiedono avb-endpointd, che non è installato
 host-gptpd-silent = gptpd non risponde, quindi gli stream di questo computer non possono mantenere l’ora gPTP
 host-starting = Avvio
 host-starting-entity = Avvio di { $name }
