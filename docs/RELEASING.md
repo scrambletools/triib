@@ -354,68 +354,46 @@ pixels it takes.
 
 ### Updates on the App Store
 
-Publishing a release prepares it for the App Store too: the Mac App
-Store workflow (`mac-app-store.yml`) builds that edition from the tag,
-signs it for the store, has Apple validate it, uploads it, and makes the
-version in App Store Connect with `scripts/app-store-prepare.py`. The
-packages for macOS on GitHub and triib.run stay as they are, and do not
-wait for Apple. Until the variable `MAC_APP_STORE` is `true` a release
-sends nothing.
+The tag of a version also starts the Mac App Store workflow
+(`mac-app-store.yml`). It builds that edition, signs it for the store,
+checks it, and leaves the package as the run's artifact
+`app-store-package`. **It sends nothing to Apple.** Uploading a package
+and preparing its version in App Store Connect is done outside this
+repository, for all of Scramble Tools' Mac apps, and no App Store Connect
+key for it is kept here. The packages for macOS on GitHub and triib.run
+stay as they are, and do not wait for Apple.
 
-**Two steps are the owner's alone**, both in App Store Connect, for each
-version:
+**Two steps are the owner's to approve**, for each version: submitting it
+to App Review, and releasing it once approved. A tag or a published
+release is neither approval.
 
-1. Submitting it to App Review, once it is prepared: Add for Review, then
-   Submit for Review.
-2. Releasing it, once approved: it waits as "Pending Developer Release"
-   until Release This Version is pressed.
-
-Publishing the release on GitHub is neither approval, and no script or
-workflow may take either step.
-
-- What's New is `packaging/macos/whats-new.txt`: its first line names
+- `packaging/macos/whats-new.txt` holds What's New: its first line names
   the version it is for, the text below is what the App Store shows. It
-  must not mention other systems, nor what that edition lacks. For a
-  version it does not name, the App Store shows "Fixes and
-  improvements."
-- The description, screenshots and answers carry over from the version
-  before. So the first version is made in App Store Connect, its build
-  uploaded by running the workflow by hand with `upload`. Choose
-  "Manually release this version" for it too.
-- A version prepared and not yet submitted is replaced by the next one.
-  While one waits for review, is in review, or is approved and not yet
-  released, the workflow stops and changes nothing: run its failed job
-  again later.
+  must not mention other systems, nor what that edition lacks.
 - `packaging/tests/macos/private-apis.sh` stops the workflow when the app
   uses private Apple APIs, which App Review refuses. winit's
   `_wantsKeyDownForEvent:` and ten undocumented cursors are to be settled
   before the first submission, with its `macos-public-api` feature.
-- Run by hand with `check`, it builds and signs, and has Apple validate
-  the package, without uploading it.
+- Run by hand, it builds from the branch given. Where the signing is not
+  set up, it signs ad hoc, and names the artifact
+  `app-store-package-unsigned`; a tag then builds nothing.
 
-It runs in the environment `release` too, takes `APPLE_API_ISSUER` from
-[macOS signing](#macos-signing), and reads:
+It reads:
 
 | Name | Kind | Holds |
 |---|---|---|
-| `MAC_APP_STORE` | variable | `true` to send releases to the App Store |
 | `APP_STORE_APP_IDENTITY` | variable | `Apple Distribution: <team name> (<team ID>)`, exactly as the certificate names it |
 | `APP_STORE_INSTALLER_IDENTITY` | variable | `3rd Party Mac Developer Installer: <team name> (<team ID>)`, from the Mac Installer Distribution certificate |
-| `APP_STORE_API_KEY_ID` | variable | The ID of an App Store Connect API key with the App Manager role, as the notary key's Developer role does not make versions |
 | `APP_STORE_APP_P12` | secret | The Apple Distribution certificate with its private key, a .p12 file in base64 |
 | `APP_STORE_INSTALLER_P12` | secret | The Mac Installer Distribution certificate, likewise |
 | `APP_STORE_P12_PASSWORD` | secret | The password of both .p12 files |
 | `APP_STORE_PROFILE` | secret | The Mac App Store Connect provisioning profile of `run.triib`, in base64 |
-| `APP_STORE_API_KEY` | secret | The API key's .p8 file in base64 |
 
-The two certificates, their password and the API key belong to the team,
-so its other Mac apps can use the same ones, kept as secrets and
-variables of the GitHub organization. The profile is triib's own, and so
-is `MAC_APP_STORE`. `scripts/app-store-prepare.py` takes the app's bundle
-ID, version and notes, and works for any of them.
-
-`scripts/app-store-secrets.sh` checks the certificates, the profile and
-the API key and saves them all, but not `MAC_APP_STORE`.
+The two certificates and their password belong to the team, so its other
+Mac apps can use the same ones, kept as secrets and variables of the
+GitHub organization. The profile is triib's own.
+`scripts/app-store-secrets.sh` checks the certificates and the profile
+and saves them all.
 
 The certificates and the profile last a year; a renewed certificate needs
 a new profile.

@@ -1,16 +1,10 @@
 name: Mac App Store
 
-# Off until the variable MAC_APP_STORE is "true"; see docs/RELEASING.md, "Updates on the App Store".
+# Builds and signs the App Store's package, and sends nothing to Apple; see docs/RELEASING.md, "Updates on the App Store".
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      until:
-        description: How far to go
-        type: choice
-        options: [check, upload, prepare]
-        default: check
 
 # One at a time, so each build's number is above the last one's.
 concurrency:
@@ -18,39 +12,25 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  UNTIL: ${{ inputs.until || 'prepare' }}
   # App Store Connect wants each build's number above every earlier one's.
   TRIIB_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
 
 jobs:
-  upload:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (vars.MAC_APP_STORE == 'true' && !github.event.release.prerelease)
-    environment: release
+  package:
+    if: github.event_name == 'workflow_dispatch' || vars.APP_STORE_APP_IDENTITY != ''
     # The SDK App Store Connect asks for is in its Xcode.
     runs-on: macos-26
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      build: ${{ env.TRIIB_BUILD }}
     env:
       SIGNING: ${{ vars.APP_STORE_APP_IDENTITY != '' }}
     steps:
       - uses: actions/checkout@v5
       - name: Version
-        id: version
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "Tag $GITHUB_REF_NAME does not match version $version in Cargo.toml" >&2
             exit 1
           fi
-          if [ "$UNTIL" != check ] && [ "$SIGNING" != true ]; then
-            echo "The App Store's signing is not set up: see docs/RELEASING.md" >&2
-            exit 1
-          fi
-          echo "version=$version" >>"$GITHUB_OUTPUT"
-          scripts/app-store-prepare.py whats-new --version "$version"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -64,8 +44,6 @@ jobs:
           INSTALLER_P12: ${{ secrets.APP_STORE_INSTALLER_P12 }}
           P12_PASSWORD: ${{ secrets.APP_STORE_P12_PASSWORD }}
           PROFILE: ${{ secrets.APP_STORE_PROFILE }}
-          API_KEY: ${{ secrets.APP_STORE_API_KEY }}
-          API_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
           APP_IDENTITY: ${{ vars.APP_STORE_APP_IDENTITY }}
           INSTALLER_IDENTITY: ${{ vars.APP_STORE_INSTALLER_IDENTITY }}
         run: |
@@ -86,15 +64,12 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           security find-identity -v "$keychain"
           printf '%s' "$PROFILE" | base64 --decode >"$RUNNER_TEMP/store.provisionprofile"
-          mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$API_KEY" | base64 --decode >"$RUNNER_TEMP/keys/AuthKey_$API_KEY_ID.p8"
           {
             echo "TRIIB_SIGN_KEYCHAIN=$keychain"
             echo "TRIIB_SIGN_KEYCHAIN_PASSWORD=$password"
             echo "TRIIB_SIGN_IDENTITY=$APP_IDENTITY"
             echo "TRIIB_INSTALLER_IDENTITY=$INSTALLER_IDENTITY"
             echo "TRIIB_PROFILE=$RUNNER_TEMP/store.provisionprofile"
-            echo "API_PRIVATE_KEYS_DIR=$RUNNER_TEMP/keys"
           } >>"$GITHUB_ENV"
       - name: App and package
         run: packaging/macos/bundle.sh --app-store --pkg --out dist
@@ -110,53 +85,15 @@ jobs:
             pkgutil --check-signature dist/*.pkg | tee signature.txt
             grep -F "1. $TRIIB_INSTALLER_IDENTITY" signature.txt
           fi
-          xcrun altool --help >altool.txt 2>&1 || true
-          grep -q -- --upload-app altool.txt
       - name: Check for private Apple APIs
         run: packaging/tests/macos/private-apis.sh dist/triib.app
-      - if: env.SIGNING == 'true'
-        name: Have Apple validate it
-        run: |
-          xcrun altool --validate-app -f dist/*.pkg -t macos \
-            --apiKey "$API_KEY_ID" --apiIssuer "$API_ISSUER"
-        env:
-          API_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
-          API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
-      - if: env.UNTIL != 'check'
-        name: Upload it
-        run: |
-          xcrun altool --upload-app -f dist/*.pkg -t macos \
-            --apiKey "$API_KEY_ID" --apiIssuer "$API_ISSUER"
-        env:
-          API_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
-          API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
       - if: always() && env.SIGNING == 'true'
         name: Remove the signing files
         run: |
           security delete-keychain "$RUNNER_TEMP/store.keychain-db" || true
-          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/store.provisionprofile" "$RUNNER_TEMP/store.p12"
+          rm -f "$RUNNER_TEMP/store.provisionprofile" "$RUNNER_TEMP/store.p12"
       - uses: actions/upload-artifact@v7
         with:
-          name: mac-app-store
+          name: ${{ env.SIGNING == 'true' && 'app-store-package' || 'app-store-package-unsigned' }}
           path: dist/*.pkg
-
-  prepare:
-    needs: upload
-    if: github.event_name == 'release' || inputs.until == 'prepare'
-    environment: release
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - name: Prepare the version
-        run: |
-          trap 'rm -f "$ASC_KEY_FILE"' EXIT
-          (umask 077 && printf '%s' "$API_KEY" | base64 --decode >"$ASC_KEY_FILE")
-          scripts/app-store-prepare.py prepare --bundle-id run.triib \
-            --version "$VERSION" --build "$BUILD"
-        env:
-          API_KEY: ${{ secrets.APP_STORE_API_KEY }}
-          ASC_KEY_FILE: ${{ runner.temp }}/asc.p8
-          ASC_KEY_ID: ${{ vars.APP_STORE_API_KEY_ID }}
-          ASC_ISSUER: ${{ vars.APPLE_API_ISSUER }}
-          VERSION: ${{ needs.upload.outputs.version }}
-          BUILD: ${{ needs.upload.outputs.build }}
+          if-no-files-found: error

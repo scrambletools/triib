@@ -1,15 +1,13 @@
 #!/bin/bash
-# Saves the App Store's signing files as GitHub secrets: app-store-secrets.sh FOLDER API_KEY.p8 [--replace], see docs/RELEASING.md.
+# Saves the App Store's signing files as GitHub secrets: app-store-secrets.sh FOLDER [--replace], see docs/RELEASING.md.
 set -euo pipefail
 umask 077
 
 folder=${1:?the folder with the keys, certificates and profile}
-api_key=${2:?the App Store Connect API key, AuthKey_ID.p8}
-replace=${3:-}
+replace=${2:-}
 org=${ORG:-scrambletools}
 app=${APP:-triib}
 bundle=${BUNDLE:-run.triib}
-here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 fail() { echo "$*" >&2; exit 1; }
@@ -17,12 +15,9 @@ fail() { echo "$*" >&2; exit 1; }
 for file in app.key installer.key app.cer installer.cer "$app.provisionprofile"; do
     [ -s "$folder/$file" ] || fail "$folder/$file is missing"
 done
-key_id=$(basename "$api_key" .p8 | sed -n 's/^AuthKey_\([A-Z0-9]*\).*/\1/p')
-[ -s "$api_key" ] && [ -n "$key_id" ] || fail "$api_key is not an AuthKey_ID.p8 file"
-issuer=$(gh variable get APPLE_API_ISSUER -R "$org/$app")
 
 saved=$(gh secret list --org "$org" --json name --jq '.[].name'; gh secret list -R "$org/$app" --json name --jq '.[].name')
-names=(APP_STORE_APP_P12 APP_STORE_INSTALLER_P12 APP_STORE_P12_PASSWORD APP_STORE_API_KEY APP_STORE_PROFILE)
+names=(APP_STORE_APP_P12 APP_STORE_INSTALLER_P12 APP_STORE_P12_PASSWORD APP_STORE_PROFILE)
 for name in "${names[@]}"; do
     if grep -qx "$name" <<<"$saved" && [ "$replace" != --replace ]; then
         fail "$name is saved already: add --replace to change it"
@@ -71,16 +66,13 @@ for name in ("custom-protocol", "topology-observation"):
     if not entitlements.get(f"com.apple.developer.networking.{name}"):
         sys.exit(f"The profile lacks com.apple.developer.networking.{name}")
 PY
-ASC_KEY_FILE=$api_key ASC_KEY_ID=$key_id ASC_ISSUER=$issuer "$here/app-store-prepare.py" check
 
 shared=(--org "$org" --visibility selected --repos "$app")
 encode() { openssl base64 -A -in "$1"; }
 encode "$work/app.p12" | gh secret set APP_STORE_APP_P12 "${shared[@]}"
 encode "$work/installer.p12" | gh secret set APP_STORE_INSTALLER_P12 "${shared[@]}"
 gh secret set APP_STORE_P12_PASSWORD "${shared[@]}" <"$work/password"
-encode "$api_key" | gh secret set APP_STORE_API_KEY "${shared[@]}"
 encode "$folder/$app.provisionprofile" | gh secret set APP_STORE_PROFILE -R "$org/$app"
 gh variable set APP_STORE_APP_IDENTITY "${shared[@]}" --body "$app_identity"
 gh variable set APP_STORE_INSTALLER_IDENTITY "${shared[@]}" --body "$installer_identity"
-gh variable set APP_STORE_API_KEY_ID "${shared[@]}" --body "$key_id"
-echo "Saved for $app. App Store updates stay off until its variable MAC_APP_STORE is true."
+echo "Saved for $app. Its next version's tag builds the signed App Store package."
