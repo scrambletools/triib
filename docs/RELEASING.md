@@ -422,7 +422,7 @@ recipes are in [omarchy-pkgs](https://github.com/omacom/omarchy-pkgs).
 Omarchy's Install > Package menu installs from it and from Arch's own
 repositories. triib is not in it yet.
 
-An app gets in, and is updated, by a pull request there, which one of
+An app gets in, and its recipe changes, by a pull request there, which one of
 their maintainers has to approve for building and then merge. Their
 `AGENTS.md` asks not to submit "unrequested third-party apps without a
 clear Omarchy use case", so they may decline triib. A merged version is
