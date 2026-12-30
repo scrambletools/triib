@@ -4,6 +4,7 @@
     app-store-prepare.py prepare --bundle-id ID --version X.Y.Z --build BUILD
                          [--notes FILE]
     app-store-prepare.py whats-new --version X.Y.Z [--notes FILE]
+    app-store-prepare.py check
 
 prepare waits for App Store Connect to process the build, makes the
 version (or renames the one being prepared), writes its What's New and
@@ -19,7 +20,8 @@ waits to be released.
 
 What's New is the text in packaging/macos/whats-new.txt below its first
 line, which names the version it is for; for any other version it is
-"Fixes and improvements." whats-new only prints it.
+"Fixes and improvements." whats-new only prints it. check only tries the
+API key.
 
 It reads the App Store Connect API key, one with the App Manager role,
 from ASC_KEY_FILE (its .p8 file), ASC_KEY_ID and ASC_ISSUER.
@@ -230,7 +232,12 @@ def main():
         if name == "prepare":
             command.add_argument("--build", required=True)
             command.add_argument("--bundle-id", required=True)
+    commands.add_parser("check")
     arguments = parser.parse_args()
+    if arguments.command == "check":
+        call("GET", "apps", limit=1)
+        print("The App Store Connect API key works.")
+        return
     with open(arguments.notes, encoding="utf-8") as file:
         text = whats_new(file.read(), arguments.version)
     print(text, flush=True)

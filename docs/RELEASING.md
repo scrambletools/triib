@@ -402,8 +402,9 @@ It runs in the environment `release` too, takes `APPLE_API_ISSUER` from
 | `APP_STORE_APP_IDENTITY` | variable | `Apple Distribution: <team name> (<team ID>)`, exactly as the certificate names it |
 | `APP_STORE_INSTALLER_IDENTITY` | variable | `3rd Party Mac Developer Installer: <team name> (<team ID>)`, from the Mac Installer Distribution certificate |
 | `APP_STORE_API_KEY_ID` | variable | The ID of an App Store Connect API key with the App Manager role, as the notary key's Developer role does not make versions |
-| `APP_STORE_P12` | secret | Both certificates with their private keys, one .p12 file in base64 |
-| `APP_STORE_P12_PASSWORD` | secret | Its password |
+| `APP_STORE_APP_P12` | secret | The Apple Distribution certificate with its private key, a .p12 file in base64 |
+| `APP_STORE_INSTALLER_P12` | secret | The Mac Installer Distribution certificate, likewise |
+| `APP_STORE_P12_PASSWORD` | secret | The password of both .p12 files |
 | `APP_STORE_PROFILE` | secret | The Mac App Store Connect provisioning profile of `run.triib`, in base64 |
 | `APP_STORE_API_KEY` | secret | The API key's .p8 file in base64 |
 
@@ -412,6 +413,9 @@ so its other Mac apps can use the same ones, kept as secrets and
 variables of the GitHub organization. The profile is triib's own, and so
 is `MAC_APP_STORE`. `scripts/app-store-prepare.py` takes the app's bundle
 ID, version and notes, and works for any of them.
+
+`scripts/app-store-secrets.sh` checks the certificates, the profile and
+the API key and saves them all, but not `MAC_APP_STORE`.
 
 The certificates and the profile last a year; a renewed certificate needs
 a new profile.
