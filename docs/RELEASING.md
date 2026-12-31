@@ -304,7 +304,12 @@ has to accept Microsoft's contributor agreement on the first. When a
 pull request asks for a change to the manifests, make it in the
 templates too, or the next version undoes it.
 
-**Microsoft Store.** The Store lists the same MSIs and downloads them from
+**Microsoft Store.** On hold: Microsoft has been asked whether triib's need
+for Npcap can be accepted, and a Store version would be an MSIX package
+with triib's own updates off. Do not reserve the name or follow the
+steps below, which are for the MSIs, until that is settled.
+
+The Store lists the same MSIs and downloads them from
 the release. `scripts/store-submit.py` gives each package of the listing
 the new version's URL and submits it for certification, leaving the
 description and everything else as Partner Center has it. The Store does
