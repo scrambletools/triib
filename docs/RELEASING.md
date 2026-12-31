@@ -195,6 +195,10 @@ A release with the updater can only update to a later one. Anyone on
    changes `packaging/omarchy/PKGBUILD` or its `triib.install` needs a
    pull request, as [Omarchy](#omarchy) says.
 
+There is no AUR step. The AUR has closed registration indefinitely, so
+triib can't be published there. Arch users install the ready-made
+package from the release, or build it from the release's `PKGBUILD`.
+
 ## Outside contributions
 
 Everyone who wrote a commit in an outside pull request has to accept
