@@ -13,10 +13,25 @@ EOF
     usr/lib/triib/endpoint-check || true
 }
 
+helpers() {
+    [ "$(vercmp "${2%-*}" 1.8.0)" -le 0 ] || return 0
+    archive=triib-${1%-*}-arch-$(uname -m)
+    cat <<EOF
+
+triib $2 had gptpd and avb-endpointd inside it. To keep this computer's own
+AVB entities, install them as packages of their own:
+
+  curl -fL https://github.com/scrambletools/triib/releases/download/v${1%-*}/$archive.tar.gz | tar -xz --exclude='triib-${1%-*}-1-*'
+  sh $archive/install.sh
+
+EOF
+}
+
 post_install() {
     grant
 }
 
 post_upgrade() {
     grant
+    helpers "$1" "$2"
 }

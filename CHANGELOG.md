@@ -27,6 +27,11 @@ All notable changes to triib. Versions follow
   avb-endpointd and gptpd, and install.sh, which installs the three and
   leaves a newer avb-endpointd or gptpd in place.
 
+- A triib installed by hand on Arch updates itself from Settings, as the
+  Debian and Fedora packages do. After an update from 1.8.0 or earlier,
+  the Arch package prints the command that installs avb-endpointd and
+  gptpd, and the Entities view copies it while avb-endpointd is missing.
+
 - Every package carries THIRD-PARTY-LICENSES.txt, the license notices of
   the third-party code in triib.
 
@@ -43,6 +48,10 @@ All notable changes to triib. Versions follow
 
 ### Fixed
 
+- triib starts on RISC-V and on older computers whose software Vulkan has
+  no half floats in hardware. It crashed there before its window opened.
+- An update never puts an older avb-endpointd or gptpd over a newer one,
+  and stops when it would remove another app.
 - The Linux packages bring the X11 libraries triib loads as it starts.
   Without libXcursor or libxkbcommon-x11, triib stopped at once on an
   X11 desktop.

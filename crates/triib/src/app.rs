@@ -120,6 +120,7 @@ pub struct Triib {
     /// The interface another person's or root's avb-endpointd holds.
     pub endpoints_elsewhere: Option<String>,
     pub endpoints_installed: bool,
+    pub endpoints_command: Option<String>,
     /// This computer's entities added this session that triib has yet to
     /// hear.
     pub starting: Vec<crate::host::Starting>,
@@ -443,6 +444,7 @@ impl Triib {
             monitor_status: crate::monitor::Status::off(),
             endpoints_elsewhere: None,
             endpoints_installed: crate::host::installed(),
+            endpoints_command: crate::host::arch_command(),
             starting: Vec::new(),
             audio_devices: (Vec::new(), Vec::new()),
             meter_levels: crate::meters::Levels::default(),
@@ -529,6 +531,7 @@ impl Triib {
             monitor_status: crate::monitor::Status::off(),
             endpoints_elsewhere: None,
             endpoints_installed: crate::host::installed(),
+            endpoints_command: crate::host::arch_command(),
             starting: Vec::new(),
             audio_devices: (Vec::new(), Vec::new()),
             meter_levels: crate::meters::Levels::default(),

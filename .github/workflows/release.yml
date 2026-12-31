@@ -656,7 +656,7 @@ jobs:
           cp artifacts/aur/* upload/
       # The manifest triib's Check for Updates reads: the files each kind
       # of install takes, signed with the key whose public half is in
-      # crates/triib/src/update.rs. The tarball and Arch update by hand.
+      # crates/triib/src/update.rs. The tarball updates by hand.
       - name: Sign the update manifest
         run: |
           version=${GITHUB_REF_NAME#v}
@@ -674,7 +674,8 @@ jobs:
           for arch in x86_64 aarch64 riscv64; do
             case $arch in x86_64) deb=amd64 ;; aarch64) deb=arm64 ;; riscv64) deb=riscv64 ;; esac
             targets+=("linux-$arch-deb=triib_$version-1_$deb.deb,avb-endpointd_$AVB_ENDPOINTD_VERSION-1_$deb.deb,gptpd_$GPTPD_VERSION-1_$deb.deb"
-              "linux-$arch-rpm=triib-$version-1.$arch.rpm,avb-endpointd-$AVB_ENDPOINTD_VERSION-1.$arch.rpm,gptpd-$GPTPD_VERSION-1.$arch.rpm")
+              "linux-$arch-rpm=triib-$version-1.$arch.rpm,avb-endpointd-$AVB_ENDPOINTD_VERSION-1.$arch.rpm,gptpd-$GPTPD_VERSION-1.$arch.rpm"
+              "linux-$arch-pacman=triib-$version-1-$arch.pkg.tar.zst,avb-endpointd-$AVB_ENDPOINTD_VERSION-1-$arch.pkg.tar.zst,gptpd-$GPTPD_VERSION-1-$arch.pkg.tar.zst")
           done
           for arch in x86_64 aarch64; do
             case $arch in x86_64) windows=x64 mac=x86_64 ;; aarch64) windows=arm64 mac=arm64 ;; esac

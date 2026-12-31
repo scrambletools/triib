@@ -17,6 +17,18 @@ raw network sockets, and triib and triib-cli run without root.
 This computer's own AVB entities also need two packages triib shares with
 other apps, avb-endpointd and gptpd, which triib's downloads bring.
 EOF
+if [ -n "${2:-}" ] && [ -z "${DPKG_MAINTSCRIPT_PACKAGE:-}" ] && command -v vercmp >/dev/null && [ "$(vercmp "${2%-*}" 1.8.0)" -le 0 ]; then
+    archive=triib-${1%-*}-arch-$(uname -m)
+    cat <<EOF
+
+triib $2 had gptpd and avb-endpointd inside it. To keep this computer's own
+AVB entities, install them as packages of their own:
+
+  curl -fL https://github.com/scrambletools/triib/releases/download/v${1%-*}/$archive.tar.gz | tar -xz --exclude='triib-${1%-*}-1-*'
+  sh $archive/install.sh
+
+EOF
+fi
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload || true
     # Started, never enabled, so one runs until stopped or a reboot.

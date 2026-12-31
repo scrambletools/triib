@@ -65,7 +65,10 @@ triib sends and receives raw Ethernet, which each system guards:
   `GPTPD_VERSION` in the release workflow name. The Arch ones are built
   from the same tags with `packaging/arch/daemons/`. Up to 1.8.0 triib's
   packages carried both and conflicted with their own packages, so
-  installing the three together replaces 1.8.0's copies.
+  installing the three together replaces 1.8.0's copies. On Arch 1.8.0
+  updates triib alone, so the package prints how to install the two after
+  an update from 1.8.0 or earlier, and the Entities view copies the same
+  command while avb-endpointd is missing.
 
   The website offers one archive for each system and processor,
   `triib-X.Y.Z-SYSTEM-PROCESSOR.tar.gz`, made by `packaging/linux/downloads.sh`:
@@ -121,9 +124,14 @@ row.
 | MSI, also from winget or the Microsoft Store, and zip | The helper installs the new one once triib quits, then starts it |
 | macOS `.pkg` | The same, through Apple's `installer` behind one password prompt, once `pkgutil` finds the package signed by Scramble Tools LLC and notarized |
 | .deb, .rpm | The same, through pkexec; then `systemctl --user try-restart 'avb-endpointd@*.service'` moves this computer's entities onto the new avb-endpointd |
-| Arch, ready-made or built | A notice with the command that builds the latest release's `PKGBUILD` |
+| Arch, ready-made or built | The same with `pacman -U`, from 2.0.0 on; up to 1.8.0, a notice with the command that builds the latest release's `PKGBUILD` |
+| Arch, from a repository such as Omarchy's | A notice with the system's own update command |
 | Tarball | A notice, as a new `triib-netraw` needs root to get `CAP_NET_RAW` back |
 | Homebrew | A notice with `brew upgrade --cask triib` |
+
+Of a .deb, .rpm or Arch target's files, the updater leaves out a helper
+that isn't installed and any package installed in the same or a newer
+version, so it never takes avb-endpointd or gptpd back.
 
 The release workflow writes the manifest from the files it built, with
 scramble-ui's `scripts/update-manifest.py` at the revision triib pins,

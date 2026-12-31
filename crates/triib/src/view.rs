@@ -4454,6 +4454,26 @@ pub(crate) mod tests {
 
     #[test]
     #[cfg(target_os = "linux")]
+    fn arch_offers_the_command_that_installs_avb_endpointd() {
+        let mut triib = logging(View::Entities, false);
+        triib.settings.log = false;
+        triib.endpoints_installed = false;
+        triib.endpoints_command = Some("steps".to_owned());
+        let mut simulator = simulate(&triib, Size::new(1280.0, 800.0));
+        assert!(simulator.find("Add entity").is_err());
+        let _ = simulator.click("Copy the command");
+        assert!(
+            simulator
+                .into_messages()
+                .any(|message| matches!(message, Message::Copy(command) if command == "steps"))
+        );
+        triib.endpoints_installed = true;
+        let mut simulator = simulate(&triib, Size::new(1280.0, 800.0));
+        assert!(simulator.find("Add entity").is_ok());
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
     fn an_entity_just_added_is_listed_starting_until_heard() {
         use avb_endpointd::status::{DaemonStatus, EndpointStatus, Setup};
 

@@ -109,7 +109,8 @@ pub fn note(triib: &Triib) -> Option<String> {
 
 /// The button the Entities view's bar ends with: the one that adds an
 /// entity of this computer's own, or on a Mac where AVB is off on the
-/// interface, the one that opens Audio MIDI Setup, where it is turned on.
+/// interface, the one that opens Audio MIDI Setup, where it is turned on,
+/// or on Arch without avb-endpointd, the one that copies how to install it.
 /// With how wide it is.
 pub fn action(triib: &Triib) -> Option<(Element<'_, Message>, f32)> {
     // Its label and padding, and an icon's room and the gap after it.
@@ -123,6 +124,17 @@ pub fn action(triib: &Triib) -> Option<(Element<'_, Message>, f32)> {
     }
     if !crate::host::SUPPORTED || triib.interface().is_none() {
         return None;
+    }
+    if let Some(command) = &triib.endpoints_command
+        && triib.carries_endpoints()
+        && !triib.endpoints_installed
+    {
+        let label = fl!("state-copy-command");
+        let width = across(&label, 20.0 + 8.0);
+        let button = button::with_icon(Kind::Tonal, Icon::ContentCopy, label)
+            .size(Size::ExtraSmall)
+            .on_press(Message::Copy(command.clone()));
+        return Some((component::tip(button, command.clone()), width));
     }
     let label = fl!("host-add-entity");
     let width = across(&label, 20.0 + 8.0);

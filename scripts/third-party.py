@@ -57,6 +57,7 @@ UPSTREAM = {
     "projectfluent/fluent-langneg-rs": ["fluent-langneg"],
     "rustaudio/sample": ["dasp"],
     "scrambletools/Linux-AVB-Endpoint": ["avb-endpointd"],
+    "scrambletools/scramble-ui": ["scramble-ui"],
     "zakarumych/gpu-alloc": ["gpu-alloc"],
     "zakarumych/gpu-descriptor": ["gpu-descriptor"],
     "zbraniecki/pluralrules": ["Apache-2.0"],

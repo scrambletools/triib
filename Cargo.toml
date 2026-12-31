@@ -29,7 +29,7 @@ triib-firmware = { path = "crates/triib-firmware", version = "1.8.0" }
 triib-devicelog = { path = "crates/triib-devicelog", version = "1.8.0" }
 # Pinned by revision, as prev pins it. A git-ignored .cargo/config.toml can
 # point it at a local checkout while changing both (see the README).
-scramble-ui = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd", version = "0.1.0" }
+scramble-ui = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff", version = "0.1.0" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -47,11 +47,10 @@ strip = true
 # large as the GPU allows; the copies live with scramble-ui, see its
 # vendor/PATCHES.md.
 [patch.crates-io]
-iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
-iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
-iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "b9e8848bdaedadaf6f27d9e36722872de95cb0bd" }
-# A later copy than the rest, for its macos-public-api feature.
-winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "511c56bcc09090ad44d37af6e142c35a652b340e" }
+iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
+iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
+iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
+winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
 # Until atdecc 0.6.2 is on crates.io.
 atdecc = { git = "https://github.com/scrambletools/avb", rev = "400c55b7832f30f17097d79b9a2011e238ea9611" }
 avb-mrp = { git = "https://github.com/scrambletools/avb", rev = "400c55b7832f30f17097d79b9a2011e238ea9611" }

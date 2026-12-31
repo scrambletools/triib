@@ -19,11 +19,12 @@ pub const APP: App = App {
         Kind::MacPackage,
         Kind::Deb,
         Kind::Rpm,
+        Kind::Pacman,
     ],
     arch: Some(ARCH),
 };
 
-/// How an Arch install updates: by building the PKGBUILD from the latest release.
+/// How an Arch install that can't update itself does: by building the PKGBUILD from the latest release.
 const ARCH: &str = "mkdir -p triib && cd triib && curl -fL -O https://github.com/scrambletools/triib/releases/latest/download/PKGBUILD -O https://github.com/scrambletools/triib/releases/latest/download/triib.install && makepkg -si";
 
 /// The Updates row, set up for triib.

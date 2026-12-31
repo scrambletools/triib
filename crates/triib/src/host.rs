@@ -8,7 +8,7 @@
 //! with the others, but neither removes it nor changes its streams, and
 //! leaves the daemon running for it when triib's own entities are gone.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -78,6 +78,19 @@ pub fn status() -> Option<DaemonStatus> {
 /// Whether avb-endpointd is here to run entities: its unit, where systemd looks for a user's, or itself.
 pub fn installed() -> bool {
     cfg!(test) || status().is_some() || unit_in(&unit_folders())
+}
+
+/// The command that installs avb-endpointd and gptpd on Arch, from this release's archive.
+pub fn arch_command() -> Option<String> {
+    (triib_store::paths::PRODUCTION && Path::new("/etc/arch-release").exists())
+        .then(|| arch_command_for(env!("CARGO_PKG_VERSION"), std::env::consts::ARCH))
+}
+
+fn arch_command_for(version: &str, arch: &str) -> String {
+    let archive = format!("triib-{version}-arch-{arch}");
+    format!(
+        "curl -fL https://github.com/scrambletools/triib/releases/download/v{version}/{archive}.tar.gz | tar -xz --exclude='triib-{version}-1-*' && sh {archive}/install.sh"
+    )
 }
 
 fn unit_folders() -> Vec<PathBuf> {
@@ -592,6 +605,14 @@ mod tests {
         std::fs::write(folder.join("avb-endpointd@.service"), "").unwrap();
         assert!(unit_in(&folders));
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn arch_steps_name_this_release_s_archive() {
+        assert_eq!(
+            arch_command_for("2.0.0", "aarch64"),
+            "curl -fL https://github.com/scrambletools/triib/releases/download/v2.0.0/triib-2.0.0-arch-aarch64.tar.gz | tar -xz --exclude='triib-2.0.0-1-*' && sh triib-2.0.0-arch-aarch64/install.sh"
+        );
     }
 
     #[test]
