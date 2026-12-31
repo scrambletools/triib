@@ -3,7 +3,12 @@
 All notable changes to triib. Versions follow
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-31
+
+triib is now under the GNU General Public License, version 3 or later.
+On Linux it installs beside foon and plaa, avb-endpointd and gptpd
+come as packages of their own, and there are ready-made Arch packages.
+An H.264 stream's picture size can be changed.
 
 ### Added
 

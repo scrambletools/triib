@@ -1,7 +1,7 @@
 # Writes a release's winget manifests from the templates in winget\,
 # with the hash and product code of each MSI, and has winget check them.
 #
-#   packaging\windows\winget.ps1 -Version 1.8.0 -Packages packages -Out manifests
+#   packaging\windows\winget.ps1 -Version 2.0.0 -Packages packages -Out manifests
 #
 # Packages holds triib-VERSION-x64.msi and triib-VERSION-arm64.msi, the
 # very files the release has.

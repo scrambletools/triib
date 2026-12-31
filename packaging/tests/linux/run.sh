@@ -3,7 +3,7 @@
 # QEMU when the package's architecture is not the host's:
 #
 #   packaging/tests/linux/run.sh IMAGE PACKAGE [PREVIOUS [WITH...]]
-#   packaging/tests/linux/run.sh debian:13 dist/triib_1.8.0-1_amd64.deb - \
+#   packaging/tests/linux/run.sh debian:13 dist/triib_2.0.0-1_amd64.deb - \
 #       dist/avb-endpointd_0.8.0-1_amd64.deb dist/gptpd_0.2.5-1_amd64.deb
 #
 # PREVIOUS is - for none. WITH are avb-endpointd's and gptpd's packages,
