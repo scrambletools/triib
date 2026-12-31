@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+use scramble_system::folders;
+
 use crate::fl;
 use crate::settings::Settings;
 
@@ -26,7 +28,6 @@ impl Storage {
     }
 
     /// The setting's name.
-    #[cfg(target_os = "macos")]
     pub fn key(self) -> &'static str {
         match self {
             Storage::Presets => "presets",
@@ -66,7 +67,7 @@ impl Storage {
     /// The path it takes from `path` as typed or chosen: `~` the home
     /// folder.
     pub fn take(self, _settings: &Settings, path: &Path) -> PathBuf {
-        triib_store::paths::expand_home(path)
+        folders::expand_home(path, folders::home().as_deref())
     }
 }
 
@@ -100,7 +101,7 @@ pub fn check(_storage: Storage, path: &Path) -> Result<(), String> {
 
 /// A path as Settings show it, with `~` for the home folder.
 pub fn shown_path(path: &Path) -> String {
-    triib_store::paths::abbreviate_home(path)
+    folders::abbreviate_home(path, folders::home().as_deref())
         .to_string_lossy()
         .into_owned()
 }

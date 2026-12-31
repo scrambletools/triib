@@ -24,7 +24,7 @@ BUNDLED = [
     ("Material Symbols Rounded", "Apache-2.0", "icons, from scramble-ui", "https://github.com/google/material-design-icons"),
     ("Cantarell", "OFL-1.1", "font of the window titles sctk-adwaita draws, on Linux", "https://cantarell.gnome.org"),
     ("Rust's standard library", "MIT OR Apache-2.0", "compiled into every program", "https://github.com/rust-lang/rust"),
-    ("iced_graphics, iced_wgpu, iced_widget", "MIT", "with patches, from scramble-ui's vendor/", "https://github.com/iced-rs/iced"),
+    ("iced_graphics, iced_wgpu, iced_widget, iced_winit, smithay-clipboard", "MIT", "with patches, from scramble-ui's vendor/", "https://github.com/iced-rs/iced"),
     ("winit", "Apache-2.0", "with patches, from scramble-ui's vendor/", "https://github.com/rust-windowing/winit"),
 ]
 
@@ -42,12 +42,14 @@ TARGETS = [
 
 # Texts for crates published without their own, by repository.
 UPSTREAM = {
+    "AccessKit/accesskit": ["accesskit-MIT", "Apache-2.0", "accesskit-chromium"],
     "DoumanAsh/clipboard-win": ["clipboard-win"],
     "SSheldon/malloc_buf": ["sheldon-MIT"],
     "SSheldon/rust-block": ["sheldon-MIT"],
     "SSheldon/rust-dispatch": ["sheldon-MIT"],
     "aclysma/profiling": ["profiling"],
     "brendanzab/gl-rs": ["khronos"],
+    "dignifiedquire/sonora": ["sonora"],
     "gfx-rs/rspirv": ["Apache-2.0"],
     "iced-rs/iced": ["iced"],
     "lifthrasiir/hexf": ["hexf"],
@@ -55,8 +57,11 @@ UPSTREAM = {
     "nical/lyon": ["lyon"],
     "nical/rust_debug": ["svg_fmt"],
     "projectfluent/fluent-langneg-rs": ["fluent-langneg"],
+    "ralfbiedert/openh264-rs": ["openh264-rs"],
+    "rust-bakery/cookie-factory": ["cookie-factory"],
     "rustaudio/sample": ["dasp"],
     "scrambletools/Linux-AVB-Endpoint": ["avb-endpointd"],
+    "scrambletools/scramble-media": ["scramble-ui"],
     "scrambletools/scramble-ui": ["scramble-ui"],
     "zakarumych/gpu-alloc": ["gpu-alloc"],
     "zakarumych/gpu-descriptor": ["gpu-descriptor"],

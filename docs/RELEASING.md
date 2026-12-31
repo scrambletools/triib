@@ -348,12 +348,12 @@ again by hand once Partner Center shows that one published.
 
 `packaging/macos/bundle.sh --app-store` builds triib for the Mac App
 Store, one app for Apple Silicon and Intel. The `app-store` feature
-(`triib_store::paths::APP_STORE`) makes it differ from triib.run's:
+(`APP_STORE` in `edition.rs`) makes it differ from triib.run's:
 
 - It runs in Apple's sandbox, as `packaging/macos/app-store.entitlements`
   opens it: the network, Downloads, and files and folders the person
   chooses. A folder chosen in Settings is kept by a security-scoped
-  bookmark (`sandbox_macos.rs`).
+  bookmark (`scramble-system`'s `sandbox`).
 - It reaches ATDECC through an Ethernet channel of Apple's Network
   framework (raw-ether's `ethernet-channel` feature), not the BPF
   devices, so nothing is installed beside the app. It takes the

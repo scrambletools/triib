@@ -11,6 +11,7 @@ use atdecc::model::EntityModel;
 use iced::widget::container;
 use iced::{Center, Element, Fill, Length};
 use scramble_ui::font::{Type, styled};
+use scramble_ui::spoken::{Meaning, spoken};
 use scramble_ui::style;
 use scramble_ui::{button, component, dropdown};
 
@@ -132,13 +133,18 @@ fn joining(input: bool, row: (u16, u16), other: (u16, u16)) -> AudioMapping {
 }
 
 /// A channel's number, counted from 1, beside its picker.
-fn numbered<'a>(channel: u16, picker: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+fn numbered<'a>(
+    name: &str,
+    channel: u16,
+    picker: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let spoken_name = Meaning::hint(format!("{name} {}", channel + 1));
     scramble_ui::row![
         styled((channel + 1).to_string(), Type::BodyMedium)
             .style(style::on_surface_variant)
             .width(Length::Fixed(CHANNEL_WIDTH))
             .align_x(scramble_ui::dir::text_start()),
-        container(picker).width(Fill),
+        container(spoken(spoken_name, picker)).width(Fill),
     ]
     .spacing(8)
     .align_y(Center)
@@ -282,7 +288,7 @@ fn dynamic_mappings<'a>(
             .size(button::Size::ExtraSmall)
             .width(Fill);
             items.push(if row.count > 1 {
-                numbered(channel, picker)
+                numbered(&row.name, channel, picker)
             } else {
                 stacked(row.name.clone(), picker)
             });

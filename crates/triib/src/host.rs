@@ -18,7 +18,7 @@ use avb_endpointd::config::{self, Config, Direction, EndpointConfig, StreamConfi
 use avb_endpointd::status::{self, DaemonStatus, EndpointStatus};
 
 /// Whether this system runs entities of its own.
-pub const SUPPORTED: bool = cfg!(target_os = "linux") && !triib_store::paths::APP_STORE;
+pub const SUPPORTED: bool = cfg!(target_os = "linux") && !crate::edition::APP_STORE;
 /// A preset waits for this computer's endpoints, so the app hears what
 /// the daemon says every time it looks, changed or not, to keep its
 /// deadline.
@@ -82,7 +82,7 @@ pub fn installed() -> bool {
 
 /// The command that installs avb-endpointd and gptpd on Arch, from this release's archive.
 pub fn arch_command() -> Option<String> {
-    (triib_store::paths::PRODUCTION && Path::new("/etc/arch-release").exists())
+    (crate::edition::PRODUCTION && Path::new("/etc/arch-release").exists())
         .then(|| arch_command_for(env!("CARGO_PKG_VERSION"), std::env::consts::ARCH))
 }
 
@@ -136,7 +136,9 @@ pub fn stop_old_daemon() {
         if cfg!(test) {
             return;
         }
-        let Some(path) = triib_store::paths::runtime_dir().map(|dir| dir.join("endpointd.toml"))
+        let Some(path) = crate::edition::APP
+            .runtime_dir()
+            .map(|dir| dir.join("endpointd.toml"))
         else {
             return;
         };

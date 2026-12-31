@@ -10,8 +10,11 @@ use atdecc::model::EntityModel;
 use atdecc::{DiscoveredEntity, EntityId};
 use avb_net::Interface;
 use iced::{Color, Element, Subscription, Task, Theme};
-use scramble_ui::appearance::{self, Appearance, Inputs};
-use scramble_ui::{desktop, motion, omarchy, resize, scheme};
+use scramble_system::files::Dialog;
+use scramble_system::sandbox;
+use scramble_ui::appearance::{Appearance, hex_to_color};
+use scramble_ui::following::{self, System, Wanted};
+use scramble_ui::{desktop, menu_bar, resize, title_bar};
 
 use crate::External;
 use crate::controls_view::ControlDrag;
@@ -26,7 +29,7 @@ use crate::settings_view::SettingsTab;
 use crate::view::InspectorTab;
 
 /// The desktop app ID, also the Wayland app ID.
-pub const APP_ID: &str = if triib_store::paths::PRODUCTION {
+pub const APP_ID: &str = if crate::edition::PRODUCTION {
     "run.triib"
 } else {
     "run.triib.dev"
@@ -46,13 +49,8 @@ const MAC_AUDIO_CHECK: std::time::Duration = std::time::Duration::from_secs(2);
 pub struct Triib {
     pub settings: Settings,
     theme: Theme,
-    omarchy_dir: Option<PathBuf>,
-    pub omarchy: Option<omarchy::Palette>,
-    /// The desktop's accent color, when it has one.
-    pub system_accent: Option<Color>,
-    system_mode: iced::theme::Mode,
-    /// The desktop allows animations.
-    pub system_animations: bool,
+    /// Light or dark, the accent color and the rest as the desktop has them.
+    pub system: System,
     /// Whether the keyboard layout in use types right to left, when the
     /// system says.
     keyboard_rtl: Option<bool>,
@@ -106,10 +104,6 @@ pub struct Triib {
     /// triib leaves room for in its toolbar's color: on macOS, where the
     /// bar is transparent; zero elsewhere and in full screen.
     pub title_bar: f32,
-    /// The window's content view on macOS, which the title bar's height
-    /// and double-clicks go through.
-    #[cfg(target_os = "macos")]
-    window_view: Option<usize>,
     mac_audio_checked: Option<std::time::Instant>,
     /// Entities that took another configuration and are being read again
     /// in it, with the one they took.
@@ -215,12 +209,10 @@ pub enum Message {
     InterfacePicked(String),
     ViewPicked(View),
     InspectorToggled,
-    /// The window's content view on macOS, once it is open.
-    #[cfg(target_os = "macos")]
-    WindowView(Option<usize>),
+    /// The height of the title bar over the window's content.
+    TitleBar(f32),
     /// The window took another size, as it does entering or leaving full
     /// screen, where the title bar leaves or comes back.
-    #[cfg(target_os = "macos")]
     WindowResized,
     /// The window's pixels to each of its points, once it is open and as it
     /// moves to another screen.
@@ -348,12 +340,13 @@ pub enum Message {
     /// An accent color picked in Settings, as "#RRGGBB".
     AccentPicked(String),
     AnimationsToggled(bool),
-    SystemTheme(iced::theme::Mode),
+    /// The desktop's look or its Omarchy theme, at start and as it changes.
+    System(following::Change),
     /// The keyboard layout's direction changed, or the system stopped
     /// saying.
     KeyboardDirection(Option<bool>),
-    SystemAccent(Option<(u8, u8, u8)>),
-    AnimationsEnabled(Option<bool>),
+    /// The item chosen in the menu bar, by its ID.
+    Menu(String),
     External(External),
     /// A new reading of the meters, or none, and who measured it.
     Meters(crate::meters::Origin, Option<avb_endpointd::meters::Meters>),
@@ -404,11 +397,7 @@ impl Triib {
         Self {
             settings,
             theme: Theme::Dark,
-            omarchy_dir: None,
-            omarchy: None,
-            system_accent: None,
-            system_mode: iced::theme::Mode::Dark,
-            system_animations: true,
+            system: System::default(),
             keyboard_rtl: None,
             interfaces: vec![interface],
             search: String::new(),
@@ -437,8 +426,6 @@ impl Triib {
             mac_audio_checked: None,
             mac_output_streams: Vec::new(),
             title_bar: 0.0,
-            #[cfg(target_os = "macos")]
-            window_view: None,
             reconfiguring: BTreeMap::new(),
             monitor: None,
             monitor_status: crate::monitor::Status::off(),
@@ -482,7 +469,7 @@ impl Triib {
         }
     }
 
-    pub fn boot(omarchy_dir: Option<PathBuf>) -> (Self, Task<Message>) {
+    pub fn boot() -> (Self, Task<Message>) {
         #[cfg(debug_assertions)]
         crate::rendering::fail_for_test();
         let (settings, settings_error) = Settings::load();
@@ -493,11 +480,7 @@ impl Triib {
         let mut triib = Self {
             settings,
             theme: Theme::Dark,
-            omarchy_dir,
-            omarchy: None,
-            system_accent: None,
-            system_mode: iced::theme::Mode::Dark,
-            system_animations: true,
+            system: System::new(),
             keyboard_rtl: None,
             interfaces: avb_net::interfaces(),
             search: String::new(),
@@ -524,8 +507,6 @@ impl Triib {
             mac_audio_checked: None,
             mac_output_streams: Vec::new(),
             title_bar: 0.0,
-            #[cfg(target_os = "macos")]
-            window_view: None,
             reconfiguring: BTreeMap::new(),
             monitor: None,
             monitor_status: crate::monitor::Status::off(),
@@ -567,39 +548,16 @@ impl Triib {
             firmware: crate::firmware::Firmware::load(),
             updater: crate::update::updater(),
         };
-        triib.reload_omarchy();
-        triib.apply_motion();
+        triib.refresh_theme();
         triib.apply_input_direction();
-        #[cfg(target_os = "macos")]
-        crate::menu_macos::install(&triib.settings);
         triib.start_network(false);
         triib.start_listening();
-        let system = iced::system::theme().map(Message::SystemTheme);
-        // The portal's own answer, in case it came after iced stopped
-        // waiting for it.
-        #[cfg(target_os = "linux")]
-        let system = Task::batch([
-            system,
-            Task::perform(desktop::color_scheme(), |mode| match mode {
-                Some(mode) => Message::SystemTheme(mode),
-                None => Message::Nothing,
-            }),
-        ]);
+        // The window is open by the time these run.
         let tasks = Task::batch([
-            system,
-            Task::perform(desktop::animations_enabled(), Message::AnimationsEnabled),
-            Task::perform(desktop::accent_color(), Message::SystemAccent),
             iced::window::oldest()
                 .and_then(iced::window::scale_factor)
                 .map(Message::Rescaled),
-        ]);
-        // The window is open by the time this runs.
-        #[cfg(target_os = "macos")]
-        let tasks = Task::batch([
-            tasks,
-            iced::window::oldest()
-                .and_then(|id| iced::window::run(id, crate::title_bar_macos::content_view))
-                .map(Message::WindowView),
+            title_bar_height(),
         ]);
         (triib, tasks)
     }
@@ -672,7 +630,7 @@ impl Triib {
         } else {
             crate::monitor::Status::off()
         };
-        if listen.enabled && !cfg!(test) && !triib_store::paths::APP_STORE {
+        if listen.enabled && !cfg!(test) && !crate::edition::APP_STORE {
             self.monitor = Some(crate::monitor::Supervisor::start(listen, |status| {
                 crate::post(External::Monitor(status));
             }));
@@ -682,7 +640,7 @@ impl Triib {
     /// Asks macOS again whether it runs AVB on the interface.
     fn refresh_avb(&mut self) {
         // In the sandbox macOS says nothing of it.
-        if triib_store::paths::APP_STORE {
+        if crate::edition::APP_STORE {
             return;
         }
         self.avb_enabled = self
@@ -1000,27 +958,16 @@ impl Triib {
                 }
                 self.save_settings();
             }
-            #[cfg(target_os = "macos")]
-            Message::WindowView(view) => {
-                self.window_view = view;
-                self.title_bar = crate::title_bar_macos::height(view.unwrap_or(0));
-            }
-            #[cfg(target_os = "macos")]
-            Message::WindowResized => {
-                self.title_bar = crate::title_bar_macos::height(self.window_view.unwrap_or(0));
-            }
+            Message::TitleBar(height) => self.title_bar = height,
+            Message::WindowResized => return title_bar_height(),
             Message::Rescaled(scale) => {
                 self.logos.rescaled(scale);
                 // So slides step by whole pixels from the start, not only
                 // once the scale changes.
                 scramble_ui::motion::set_scale_factor(scale);
             }
-            Message::TitleBarDoubleClicked =>
-            {
-                #[cfg(target_os = "macos")]
-                if let Some(view) = self.window_view {
-                    crate::title_bar_macos::double_clicked(view);
-                }
+            Message::TitleBarDoubleClicked => {
+                return iced::window::oldest().and_then(title_bar::double_clicked);
             }
             Message::LogToggled => {
                 // A device's log in the panel gives way to the frames.
@@ -1344,8 +1291,6 @@ impl Triib {
                 crate::i18n::set_language(self.settings.chosen_language());
                 crate::update::note(&mut self.updater);
                 self.apply_input_direction();
-                #[cfg(target_os = "macos")]
-                crate::menu_macos::install(&self.settings);
                 self.save_settings();
             }
             Message::KeyboardDirection(right_to_left) => {
@@ -1370,7 +1315,7 @@ impl Triib {
             Message::AnimationsToggled(enabled) => {
                 self.settings.animations = enabled;
                 self.save_settings();
-                self.apply_motion();
+                self.refresh_theme();
             }
             Message::TreeToggled(entity_id, descriptor_type) => {
                 if !self.tree_open.remove(&(entity_id, descriptor_type)) {
@@ -1385,24 +1330,12 @@ impl Triib {
             }
             Message::Copy(text) => return iced::clipboard::write(text),
             Message::OpenLink(link) => {
-                return Task::perform(crate::dialog::open_uri(link), |_| Message::Nothing);
+                return Task::perform(desktop::open_uri(link), |_| Message::Nothing);
             }
-            Message::SystemTheme(mode) => {
-                self.system_mode = mode;
+            Message::System(change) => {
+                self.system.update(change);
                 self.refresh_theme();
             }
-            Message::SystemAccent(accent) => {
-                self.system_accent =
-                    accent.map(|(red, green, blue)| Color::from_rgb8(red, green, blue));
-                self.refresh_theme();
-            }
-            Message::AnimationsEnabled(enabled) => {
-                if let Some(enabled) = enabled {
-                    self.system_animations = enabled;
-                    self.apply_motion();
-                }
-            }
-            Message::External(External::OmarchyThemeChanged) => self.reload_omarchy(),
             Message::External(External::Interfaces(interfaces)) => {
                 self.interfaces = interfaces;
                 self.refresh_avb();
@@ -1480,8 +1413,11 @@ impl Triib {
                 return self.go_on_recalling();
             }
             Message::External(External::Control(call)) => return self.control(call),
-            #[cfg(target_os = "macos")]
-            Message::External(External::Menu(item)) => return self.menu_item(item),
+            Message::Menu(id) => {
+                if let Some(item) = crate::menu::Item::of(&id) {
+                    return self.menu_item(item);
+                }
+            }
             Message::AgentAnswered(allow) => return self.agent_answered(allow),
             Message::AgentPromptReady => {}
             Message::StreamSampled(sampling) => return crate::tools::sampled(self, sampling),
@@ -1507,17 +1443,20 @@ impl Triib {
             }
             Message::StorageChoose(storage) => {
                 return Task::perform(
-                    crate::dialog::choose_folder(
-                        storage.choose_title(),
-                        storage.current_folder(&self.settings),
-                    ),
+                    Dialog::new(storage.choose_title())
+                        .folder(storage.current_folder(&self.settings))
+                        .whole_folder(),
                     move |result| Message::StorageChosen(storage, result),
                 );
             }
             Message::StorageChosen(storage, Ok(Some(folder))) => {
-                #[cfg(target_os = "macos")]
-                if triib_store::paths::APP_STORE {
-                    crate::sandbox_macos::keep(storage.key(), &folder);
+                if let Err(error) =
+                    sandbox::keep_folder(&crate::edition::APP, storage.key(), &folder)
+                {
+                    eprintln!(
+                        "triib: {} opens only until triib quits: {error}",
+                        folder.display()
+                    );
                 }
                 self.set_storage(storage, &folder);
             }
@@ -1567,9 +1506,9 @@ impl Triib {
             mac_meters,
             permission,
             crate::preview::subscription(self),
-            iced::system::theme_changes().map(Message::SystemTheme),
-            Subscription::run(desktop::accent_changes).map(Message::SystemAccent),
-            Subscription::run(crate::external_events).map(Message::External),
+            following::changes().map(Message::System),
+            menu_bar::chosen().map(Message::Menu),
+            Subscription::run(|| crate::EXTERNAL.stream()).map(Message::External),
             Subscription::run(scramble_ui::input::keyboard_changes).map(Message::KeyboardDirection),
             iced::event::listen_with(|event, _, _| match event {
                 iced::Event::Keyboard(iced::keyboard::Event::ModifiersChanged(modifiers)) => {
@@ -1581,8 +1520,9 @@ impl Triib {
                 iced::Event::Window(iced::window::Event::Rescaled(scale)) => {
                     Some(Message::Rescaled(scale))
                 }
-                #[cfg(target_os = "macos")]
-                iced::Event::Window(iced::window::Event::Resized(_)) => {
+                iced::Event::Window(iced::window::Event::Resized(_))
+                    if cfg!(target_os = "macos") =>
+                {
                     Some(Message::WindowResized)
                 }
                 _ => None,
@@ -2133,9 +2073,8 @@ impl Triib {
     /// Does what the menu bar's `item` asks, as its toolbar tool would. A
     /// dialog opened from it takes the place of the other, as the window
     /// shows one at a time.
-    #[cfg(target_os = "macos")]
-    fn menu_item(&mut self, item: crate::menu_macos::Item) -> Task<Message> {
-        use crate::menu_macos::Item;
+    fn menu_item(&mut self, item: crate::menu::Item) -> Task<Message> {
+        use crate::menu::Item;
         let message = match item {
             Item::Settings => {
                 self.presets_open = false;
@@ -2159,37 +2098,28 @@ impl Triib {
         self.update(message)
     }
 
-    fn reload_omarchy(&mut self) {
-        self.omarchy = self.omarchy_dir.as_deref().and_then(omarchy::load);
-        self.refresh_theme();
-    }
-
-    /// Rebuilds the M3 scheme after a setting, the system mode or the
-    /// Omarchy theme changed.
-    fn refresh_theme(&mut self) {
-        let (seed, dark) = appearance::choose(Inputs {
+    /// What the settings ask of the theme.
+    pub fn wanted(&self) -> Wanted {
+        let picked = self.settings.accent_color.as_deref();
+        Wanted {
             appearance: self.settings.appearance,
             system_accent: self.settings.system_accent,
-            omarchy: self.omarchy.as_ref(),
-            system_accent_color: self.system_accent,
-            system_dark: self.system_mode == iced::theme::Mode::Dark,
-            chosen_accent: self
-                .settings
-                .accent_color
-                .as_deref()
-                .and_then(appearance::hex_to_color)
-                .unwrap_or(TRIIB_SEED),
-        });
-        let name = match (&self.omarchy, self.settings.system_accent) {
-            (Some(palette), true) => format!("triib ({})", palette.name),
-            _ => "triib".to_owned(),
-        };
-        self.theme = scheme::theme(name, seed, dark);
+            accent: picked.and_then(hex_to_color).unwrap_or(TRIIB_SEED),
+            animations: self.settings.animations,
+        }
     }
 
-    fn apply_motion(&self) {
-        motion::set_reduced(!self.settings.animations || !self.system_animations);
+    /// Rebuilds the theme after a setting or the desktop's look changed.
+    fn refresh_theme(&mut self) {
+        self.theme = self.system.apply("triib", &self.wanted());
     }
+}
+
+/// Asks how much of the window the title bar covers.
+fn title_bar_height() -> Task<Message> {
+    iced::window::oldest()
+        .and_then(title_bar::height)
+        .map(Message::TitleBar)
 }
 
 /// The inspector's tab for an entity brought forward on the map showing

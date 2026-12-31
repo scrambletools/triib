@@ -10,7 +10,7 @@ pub const APP: App = App {
     repo: "scrambletools/triib",
     version: env!("CARGO_PKG_VERSION"),
     // The App Store updates the triib it sells.
-    production: triib_store::paths::PRODUCTION && !triib_store::paths::APP_STORE,
+    production: crate::edition::PRODUCTION && !crate::edition::APP_STORE,
     key: KEY,
     mac: MacFormat::Package,
     installs: &[

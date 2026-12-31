@@ -661,7 +661,7 @@ fn run(
     // Without it the network view only lacks this computer's place. An
     // Ethernet channel for gPTP could keep it from macOS, whose clock runs
     // on it, so the App Store's triib opens none.
-    let listener = if triib_store::paths::APP_STORE {
+    let listener = if crate::edition::APP_STORE {
         Err(io::ErrorKind::Unsupported.into())
     } else {
         NeighborListener::open(interface)
@@ -1471,7 +1471,9 @@ mod models {
     use atdecc::cache::{CachedModel, ModelKey};
 
     fn folder() -> Option<PathBuf> {
-        triib_store::paths::cache_dir().map(|dir| dir.join("models"))
+        crate::edition::APP
+            .cache_dir()
+            .map(|dir| dir.join("models"))
     }
 
     /// The file a model is kept in, named by what it is for.
@@ -1535,7 +1537,7 @@ mod models {
         {
             return;
         }
-        if let Err(error) = triib_store::atomic::write(&path, &model.encode()) {
+        if let Err(error) = scramble_system::atomic::write(&path, &model.encode()) {
             eprintln!("triib: could not keep {}: {error}", path.display());
         }
     }

@@ -20,7 +20,9 @@ static APP: AtomicBool = AtomicBool::new(false);
 /// The file that remembers the GPU failing, in the state folder: the
 /// version it failed in, then wgpu's error.
 pub fn marker() -> Option<PathBuf> {
-    triib_store::paths::state_dir().map(|dir| dir.join("software-rendering"))
+    crate::edition::APP
+        .state_dir()
+        .map(|dir| dir.join("software-rendering"))
 }
 
 /// Before iced starts: draws in software where this version found the GPU
@@ -52,14 +54,14 @@ pub fn fall_back(message: &str) -> bool {
     };
     // macOS ends an app in its sandbox that another one in it starts, so
     // there Launch Services starts triib, which finds the marker.
-    let mut command = if triib_store::paths::APP_STORE {
+    let mut command = if crate::edition::APP_STORE {
         let mut open = std::process::Command::new("/usr/bin/open");
         open.args(["-n", "-b", crate::app::APP_ID]);
         open
     } else {
         std::process::Command::new(exe)
     };
-    if !triib_store::paths::APP_STORE {
+    if !crate::edition::APP_STORE {
         command.args(std::env::args_os().skip(1));
     }
     command.env(BACKEND, SOFTWARE).spawn().is_ok()

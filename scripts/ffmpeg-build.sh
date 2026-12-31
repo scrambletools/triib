@@ -35,9 +35,6 @@ options=(
   --disable-everything
   --enable-decoder=h264,mjpeg
   --enable-parser=h264,mjpeg
-  --disable-avdevice
-  --disable-avfilter
-  --disable-swresample
   --disable-network
   --disable-autodetect
 )

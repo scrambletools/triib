@@ -120,8 +120,7 @@ if [ -n "${FFMPEG_DIR:-}" ] && ! $store; then
     mkdir -p "$frameworks" "$app/Contents/Resources/licenses/ffmpeg"
     cp "$FFMPEG_DIR"/share/licenses/ffmpeg/* "$app/Contents/Resources/licenses/ffmpeg/"
     carried=""
-    # Unlike Linux's linker, macOS's keeps libavformat, which ffmpeg-next needs.
-    for library in avcodec avformat avutil swscale; do
+    for library in avcodec avdevice avfilter avformat avutil swresample swscale; do
         linked=$(otool -D "$FFMPEG_DIR/lib/lib$library.dylib" | sed -n 2p)
         cp "$FFMPEG_DIR/lib/${linked##*/}" "$frameworks/"
         carried="$carried ${linked##*/} "

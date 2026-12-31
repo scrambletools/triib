@@ -17,6 +17,7 @@ use iced::{Center, Element, Fill};
 use scramble_ui::button::{self, Kind};
 use scramble_ui::font::{Type, aligned, styled};
 use scramble_ui::icon::Icon;
+use scramble_ui::spoken::{Meaning, heading, spoken};
 use scramble_ui::{column, row};
 use scramble_ui::{component, style};
 use serde::{Deserialize, Serialize};
@@ -635,7 +636,7 @@ pub fn load_all() -> Vec<Preset> {
             path.extension()
                 .is_some_and(|extension| extension == "toml")
         })
-        .filter_map(|path| triib_store::load(&path).ok())
+        .filter_map(|path| scramble_system::settings::load(&path).ok())
         .collect();
     presets.sort_by_key(|preset| preset.name.to_lowercase());
     presets
@@ -649,7 +650,7 @@ pub fn save(preset: &Preset) -> Result<(), String> {
     let path = folder()
         .ok_or_else(|| fl!("presets-no-place"))?
         .join(file_name(&preset.name));
-    triib_store::save(&path, preset).map_err(|error| {
+    scramble_system::settings::save(&path, preset).map_err(|error| {
         fl!(
             "settings-unsaved",
             path = path.display().to_string(),
@@ -682,9 +683,11 @@ pub fn dialog(triib: &Triib) -> Element<'_, Message> {
     let name = triib.preset_name.trim();
     let save = (!name.is_empty()).then_some(Message::PresetSaved);
     let header = row![
-        styled(fl!("toolbar-presets"), Type::HeadlineSmall)
-            .width(Fill)
-            .align_x(scramble_ui::dir::text_start()),
+        heading(
+            styled(fl!("toolbar-presets"), Type::HeadlineSmall)
+                .width(Fill)
+                .align_x(scramble_ui::dir::text_start())
+        ),
         component::tip(
             button::icon_button(Icon::Close).on_press(Message::PresetsClosed),
             fl!("common-close"),
@@ -774,15 +777,15 @@ pub fn dialog(triib: &Triib) -> Element<'_, Message> {
     .width(Fill)
     .height(Fill)
     .style(style::dialog);
-    mouse_area(
+    let covering = mouse_area(
         // The card appears at once, even where animations are on.
         container(opaque(card))
             .padding(24)
             .center(Fill)
             .style(style::scrim),
     )
-    .on_press(Message::PresetsClosed)
-    .into()
+    .on_press(Message::PresetsClosed);
+    spoken(Meaning::covering(), covering)
 }
 
 #[cfg(test)]
@@ -839,8 +842,8 @@ mod tests {
             std::process::id(),
             NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
-        triib_store::save(&file, preset).unwrap();
-        let loaded = triib_store::load(&file).unwrap();
+        scramble_system::settings::save(&file, preset).unwrap();
+        let loaded = scramble_system::settings::load(&file).unwrap();
         let _ = std::fs::remove_file(&file);
         loaded
     }

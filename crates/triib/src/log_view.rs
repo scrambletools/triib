@@ -23,6 +23,7 @@ use iced::{Center, Element, Fill, Font, Length};
 use scramble_ui::button::{self, Kind, Size};
 use scramble_ui::font::{Type, styled};
 use scramble_ui::icon::{self, Icon};
+use scramble_ui::spoken::{Meaning, Role, spoken};
 use scramble_ui::{column, component, dir, line, resize, row, style};
 
 use crate::app::{Message, Triib};
@@ -719,10 +720,10 @@ fn log_line<'a>(triib: &'a Triib, entry: &Entry, one_row: bool) -> Element<'a, M
         );
     }
     let toggle = Message::Log(LogMessage::Opened((!opened).then_some(entry.number)));
-    mouse_area(container(lines).padding([4, 8]).width(Fill))
+    let line = mouse_area(container(lines).padding([4, 8]).width(Fill))
         .on_press(toggle)
-        .interaction(iced::mouse::Interaction::Pointer)
-        .into()
+        .interaction(iced::mouse::Interaction::Pointer);
+    spoken(Meaning::new(Role::Button).open(opened), line)
 }
 
 /// Octets as rows of 16 in hex, each row with its offset.

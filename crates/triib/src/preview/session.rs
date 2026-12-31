@@ -1,5 +1,6 @@
-//! The preview's threads: the stream's reservation, its frames from the port, and its pictures decoded or converted for the pane.
+//! The preview's threads: the stream's reservation, its frames from the port, and its pictures played for the pane.
 
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,16 +12,18 @@ use avb_stream::cvf::receive::Receiving;
 use avb_stream::cvf::{Codec, Coded, Counts};
 use avb_stream::reservation::{Heard, Input, Reservation};
 use avb_stream::rvf::{self, Packing, Picture, RawFormat};
-use ffmpeg::software::scaling;
-use ffmpeg::util::format::Pixel;
-use ffmpeg_next as ffmpeg;
 use iced::futures::channel::mpsc::Sender;
-use iced::widget::image;
+use iced::mouse::Cursor;
+use iced::widget::{canvas, image, stack};
+use iced::{Element, Fill, Point, Rectangle, Size};
+use scramble_media::{
+    LiveCodec, LiveItem, LivePicture, LiveRaw, LiveVideo, Matrix, Options, Player, Sampling,
+};
+use scramble_media_view::{Screen, Video};
 
 use super::{Event, Source};
+use crate::app::Message;
 
-/// The longest side of a picture as the pane gets it.
-const LONGEST: u32 = 640;
 /// Pictures waiting to be decoded, past which the receiver skips to the next key picture.
 const WAITING: usize = 4;
 /// How often the counts go to the pane.
@@ -34,11 +37,6 @@ const RETRY: Duration = Duration::from_secs(1);
 const BT709: u8 = 8;
 const BT2020: u8 = 9;
 
-/// swscale's codes of YCbCr coefficients.
-const SWS_CS_ITU709: i32 = 1;
-const SWS_CS_ITU601: i32 = 5;
-const SWS_CS_BT2020: i32 = 9;
-
 /// The events of a stream previewed, from threads that run until the pane stops listening.
 pub fn events(source: &Source) -> impl iced::futures::Stream<Item = Event> + use<> {
     let source = source.clone();
@@ -49,7 +47,7 @@ pub fn events(source: &Source) -> impl iced::futures::Stream<Item = Event> + use
     receiver
 }
 
-/// Reserves the stream, takes its frames and makes its pictures RGBA, until the pane goes.
+/// Reserves the stream, takes its frames and plays its pictures, until the pane goes.
 fn run(source: &Source, mut events: Sender<Event>) {
     let _ = events.try_send(Event::Started);
     let stop = Arc::new(AtomicBool::new(false));
@@ -70,7 +68,7 @@ fn run(source: &Source, mut events: Sender<Event>) {
     }
 }
 
-/// Takes the stream's compressed pictures and decodes them.
+/// Takes the stream's compressed pictures and plays them.
 fn coded(source: &Source, events: &mut Sender<Event>) {
     let (sink, pictures) = mpsc::sync_channel(WAITING);
     let counts = Arc::new(Counts::default());
@@ -81,34 +79,15 @@ fn coded(source: &Source, events: &mut Sender<Event>) {
         sink,
         counts.clone(),
     );
-    let receiving = match receiving {
-        Ok(receiving) => receiving,
+    match receiving {
+        Ok(_receiving) => show(pictures, coded_item, || counts.read(), events),
         Err(error) => {
             let _ = events.try_send(Event::Failed(error.to_string()));
-            return;
         }
-    };
-    let mut decoder: Option<Decoder> = None;
-    show(
-        &pictures,
-        || counts.read(),
-        events,
-        |coded: Coded| {
-            if decoder
-                .as_ref()
-                .is_none_or(|decoder| decoder.codec != coded.codec)
-            {
-                decoder = Some(Decoder::open(coded.codec).map_err(|error| error.to_string())?);
-            }
-            Ok(decoder
-                .as_mut()
-                .and_then(|decoder| decoder.picture(&coded.data)))
-        },
-    );
-    drop(receiving);
+    }
 }
 
-/// Takes the stream's raw pictures and converts them.
+/// Takes the stream's raw pictures and plays them.
 fn raw(source: &Source, format: RawFormat, events: &mut Sender<Event>) {
     let (sink, pictures) = mpsc::sync_channel(WAITING);
     let counts = Arc::new(rvf::Counts::default());
@@ -120,52 +99,41 @@ fn raw(source: &Source, format: RawFormat, events: &mut Sender<Event>) {
         sink,
         counts.clone(),
     );
-    let receiving = match receiving {
-        Ok(receiving) => receiving,
+    match receiving {
+        Ok(_receiving) => {
+            let item = |picture: Picture| raw_item(&picture);
+            show(pictures, item, || counts.read(), events);
+        }
         Err(error) => {
             let _ = events.try_send(Event::Failed(error.to_string()));
-            return;
         }
-    };
-    let mut converter = Converter::default();
-    show(
-        &pictures,
-        || counts.read(),
-        events,
-        |picture: Picture| Ok(converter.picture(&picture)),
-    );
-    drop(receiving);
+    }
 }
 
-/// Hands the pane each picture that comes as `convert` makes it, and the
-/// counts `counted` reads, until the pane stops listening or `convert`
-/// fails.
-fn show<T>(
-    pictures: &mpsc::Receiver<T>,
+/// Plays the pictures that come and hands the pane the player and the counts, until the pane stops listening or the player fails.
+fn show<T: Send + 'static>(
+    pictures: mpsc::Receiver<T>,
+    item: impl Fn(T) -> LiveItem + Send + 'static,
     counted: impl Fn() -> [u64; 6],
     events: &mut Sender<Event>,
-    mut convert: impl FnMut(T) -> Result<Option<image::Handle>, String>,
 ) {
     idle();
-    ffmpeg::log::set_level(ffmpeg::log::Level::Quiet);
-    if let Err(error) = ffmpeg::init() {
-        let _ = events.try_send(Event::Failed(error.to_string()));
-        return;
-    }
+    let (heard, playing) = mpsc::channel();
+    let player = play(pictures, item, move |event| {
+        let _ = heard.send(event);
+    });
+    let player = Playing(Arc::new((player, Screen::default())));
     let mut counts_at = Instant::now();
     while !events.is_closed() {
-        match pictures.recv_timeout(TICK) {
-            Ok(picture) => match convert(picture) {
-                Ok(Some(picture)) => {
-                    let _ = events.try_send(Event::Picture(picture));
-                }
-                Ok(None) => {}
-                Err(reason) => {
-                    let _ = events.try_send(Event::Failed(reason));
-                    return;
-                }
-            },
-            Err(RecvTimeoutError::Timeout) => {}
+        match playing.recv_timeout(TICK) {
+            Ok(scramble_media::Event::Opened { .. }) => {
+                let _ = events.try_send(Event::Playing(player.clone()));
+            }
+            Ok(scramble_media::Event::Failed(reason)) => {
+                let _ = events.try_send(Event::Failed(reason));
+                return;
+            }
+            Ok(_) | Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
         if counts_at.elapsed() >= COUNTS_EVERY {
@@ -175,198 +143,130 @@ fn show<T>(
     }
 }
 
-/// A codec's decoder, and the scaler of its pictures to RGBA.
-struct Decoder {
-    codec: Codec,
-    video: ffmpeg::decoder::Video,
-    decoded: ffmpeg::frame::Video,
-    scaler: Scaler,
-}
-
-impl Decoder {
-    fn open(codec: Codec) -> Result<Self, ffmpeg::Error> {
-        let id = match codec {
-            Codec::H264 => ffmpeg::codec::Id::H264,
-            Codec::Mjpeg => ffmpeg::codec::Id::MJPEG,
-        };
-        let found = ffmpeg::decoder::find(id).ok_or(ffmpeg::Error::DecoderNotFound)?;
-        let mut context = ffmpeg::codec::Context::new_with_codec(found);
-        context.set_flags(ffmpeg::codec::Flags::LOW_DELAY);
-        context.set_threading(ffmpeg::threading::Config::count(1));
-        Ok(Self {
-            codec,
-            video: context.decoder().video()?,
-            decoded: ffmpeg::frame::Video::empty(),
-            scaler: Scaler::default(),
-        })
-    }
-
-    /// The last picture `data` decodes to, scaled; none for a picture that does not decode.
-    fn picture(&mut self, data: &[u8]) -> Option<image::Handle> {
-        self.video.send_packet(&ffmpeg::Packet::borrow(data)).ok()?;
-        let mut picture = None;
-        while self.video.receive_frame(&mut self.decoded).is_ok() {
-            if let Some(full) = full_range(self.decoded.format(), self.decoded.color_range()) {
-                self.decoded.set_format(full);
-            }
-            picture = self.scaler.rgba(&self.decoded, None);
+/// A player of the pictures that come.
+fn play<T: Send + 'static>(
+    pictures: mpsc::Receiver<T>,
+    item: impl Fn(T) -> LiveItem + Send + 'static,
+    events: impl Fn(scramble_media::Event) + Send + 'static,
+) -> Player {
+    let next = move |wait| match pictures.recv_timeout(wait) {
+        Ok(picture) => Some(item(picture)),
+        Err(RecvTimeoutError::Timeout) => None,
+        Err(RecvTimeoutError::Disconnected) => {
+            std::thread::sleep(wait);
+            None
         }
-        picture
-    }
-}
-
-/// Raw pictures made frames ffmpeg reads, and scaled.
-#[derive(Default)]
-struct Converter {
-    frame: Option<ffmpeg::frame::Video>,
-    scaler: Scaler,
-}
-
-impl Converter {
-    /// `picture` in RGBA within [`LONGEST`] pixels, its YCbCr read in limited range by its colour space's coefficients.
-    fn picture(&mut self, picture: &Picture) -> Option<image::Handle> {
-        let width = u32::from(picture.format.width);
-        let height = u32::from(picture.format.height);
-        let pixel = match picture.packing {
-            Packing::Uyvy => Pixel::UYVY422,
-            Packing::Yuv420Pairs => Pixel::YUV420P,
-        };
-        let reusable = self.frame.as_ref().is_some_and(|frame| {
-            (frame.format(), frame.width(), frame.height()) == (pixel, width, height)
-        });
-        if !reusable {
-            self.frame = Some(ffmpeg::frame::Video::new(pixel, width, height));
-        }
-        let frame = self.frame.as_mut()?;
-        match picture.packing {
-            Packing::Uyvy => {
-                let line = picture.packing.line_octets(picture.format.width);
-                copy_plane(frame, 0, &picture.data, line);
-            }
-            Packing::Yuv420Pairs => {
-                let planes = picture.planes();
-                copy_plane(frame, 0, &planes.y, planes.width);
-                copy_plane(frame, 1, &planes.cb, planes.chroma_width);
-                copy_plane(frame, 2, &planes.cr, planes.chroma_width);
-            }
-        }
-        let matrix = match picture.format.colorspace {
-            BT709 => SWS_CS_ITU709,
-            BT2020 => SWS_CS_BT2020,
-            _ => SWS_CS_ITU601,
-        };
-        self.scaler.rgba(frame, Some(matrix))
-    }
-}
-
-/// Copies `rows`, each `row` octets, into `frame`'s plane `plane`, row by row at its stride.
-fn copy_plane(frame: &mut ffmpeg::frame::Video, plane: usize, rows: &[u8], row: usize) {
-    let stride = frame.stride(plane);
-    let data = frame.data_mut(plane);
-    for (line, samples) in rows.chunks(row).enumerate() {
-        if let Some(place) = data.get_mut(line * stride..line * stride + row) {
-            place.copy_from_slice(samples);
-        }
-    }
-}
-
-/// The scaler of pictures to RGBA within [`LONGEST`] pixels, made again as their format or size changes.
-#[derive(Default)]
-struct Scaler {
-    context: Option<scaling::Context>,
-    /// The coefficients the scaler reads limited range YCbCr by, where set.
-    matrix: Option<i32>,
-    rgba: Option<ffmpeg::frame::Video>,
-}
-
-impl Scaler {
-    /// `frame` in RGBA, read in limited range by swscale's `matrix` where given, else as the frame's format says.
-    fn rgba(&mut self, frame: &ffmpeg::frame::Video, matrix: Option<i32>) -> Option<image::Handle> {
-        let (width, height) = (frame.width(), frame.height());
-        if width == 0 || height == 0 {
-            return None;
-        }
-        let (out_width, out_height) = fitted(width, height);
-        let input = (frame.format(), width, height);
-        let reusable = self.matrix == matrix
-            && self.context.as_ref().is_some_and(|context| {
-                let definition = context.input();
-                (definition.format, definition.width, definition.height) == input
-                    && context.output().width == out_width
-                    && context.output().height == out_height
-            });
-        if !reusable {
-            let mut context = scaling::Context::get(
-                input.0,
-                width,
-                height,
-                Pixel::RGBA,
-                out_width,
-                out_height,
-                scaling::Flags::BILINEAR,
-            )
-            .ok()?;
-            if let Some(matrix) = matrix {
-                read_limited(&mut context, matrix);
-            }
-            self.context = Some(context);
-            self.matrix = matrix;
-            self.rgba = Some(ffmpeg::frame::Video::empty());
-        }
-        let rgba = self.rgba.as_mut()?;
-        self.context.as_mut()?.run(frame, rgba).ok()?;
-        let stride = rgba.stride(0);
-        let row = out_width as usize * 4;
-        let mut pixels = Vec::with_capacity(row * out_height as usize);
-        for line in rgba.data(0).chunks(stride).take(out_height as usize) {
-            pixels.extend_from_slice(line.get(..row)?);
-        }
-        Some(image::Handle::from_rgba(out_width, out_height, pixels))
-    }
-}
-
-/// Has `context` read limited range YCbCr by swscale's coefficients `matrix`, into full range RGB.
-#[allow(unsafe_code)]
-fn read_limited(context: &mut scaling::Context, matrix: i32) {
-    // SAFETY: the context is valid for the call, and sws_getCoefficients gives swscale's own static tables.
-    let _ = unsafe {
-        let table = ffmpeg::ffi::sws_getCoefficients(matrix);
-        let output = ffmpeg::ffi::sws_getCoefficients(SWS_CS_ITU601);
-        ffmpeg::ffi::sws_setColorspaceDetails(
-            context.as_mut_ptr(),
-            table,
-            0,
-            output,
-            1,
-            0,
-            1 << 16,
-            1 << 16,
-        )
     };
+    let options = Options {
+        hardware: true,
+        live_video: Some(LiveVideo::new(Box::new(next))),
+        ..Options::default()
+    };
+    let source = scramble_media::Source::Live {
+        id: "preview".to_owned(),
+        name: "preview".to_owned(),
+    };
+    Player::open(source, options, events)
 }
 
-/// A picture's size within [`LONGEST`] pixels on its longer side, as even numbers.
-fn fitted(width: u32, height: u32) -> (u32, u32) {
-    let longer = width.max(height);
-    if longer <= LONGEST {
-        return (width, height);
+/// The stream's player, for the pane.
+#[derive(Clone)]
+pub struct Playing(Arc<(Player, Screen)>);
+
+impl std::fmt::Debug for Playing {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Playing")
     }
-    let scale =
-        |side: u32| ((u64::from(side) * u64::from(LONGEST) / u64::from(longer)) as u32).max(2) & !1;
-    (scale(width), scale(height))
 }
 
-/// The JPEG-range twin of a YUV format a decoder marks full range, which the scaler reads as such.
-fn full_range(format: Pixel, range: ffmpeg::color::Range) -> Option<Pixel> {
-    if range != ffmpeg::color::Range::JPEG {
-        return None;
+impl Playing {
+    pub fn view(&self) -> Element<'_, Message> {
+        let (player, screen) = &*self.0;
+        let software = canvas(Software(player)).width(Fill).height(Fill);
+        stack![Video::new(player, screen), software].into()
     }
-    match format {
-        Pixel::YUV420P => Some(Pixel::YUVJ420P),
-        Pixel::YUV422P => Some(Pixel::YUVJ422P),
-        Pixel::YUV444P => Some(Pixel::YUVJ444P),
-        _ => None,
+}
+
+/// Draws the player's picture where the window is drawn in software, which has no shaders.
+struct Software<'a>(&'a Player);
+
+impl canvas::Program<Message> for Software<'_> {
+    /// The picture last converted, by its ID.
+    type State = RefCell<Option<(u64, image::Handle, Size)>>;
+
+    fn draw(
+        &self,
+        state: &Self::State,
+        renderer: &iced::Renderer,
+        _theme: &iced::Theme,
+        bounds: Rectangle,
+        _cursor: Cursor,
+    ) -> Vec<canvas::Geometry> {
+        if !matches!(renderer, iced::Renderer::Secondary(_)) {
+            return Vec::new();
+        }
+        let Some(picture) = self.0.picture() else {
+            return Vec::new();
+        };
+        let mut shown = state.borrow_mut();
+        if shown.as_ref().is_none_or(|(id, ..)| *id != picture.id) {
+            *shown = picture.to_rgba().map(|(width, height, pixels)| {
+                let size = Size::new(width as f32, height as f32);
+                (
+                    picture.id,
+                    image::Handle::from_rgba(width, height, pixels),
+                    size,
+                )
+            });
+        }
+        let Some((_, handle, size)) = &*shown else {
+            return Vec::new();
+        };
+        let fitted = iced::ContentFit::Contain.fit(*size, bounds.size());
+        let at = Point::new(
+            (bounds.width - fitted.width) / 2.0,
+            (bounds.height - fitted.height) / 2.0,
+        );
+        let mut frame = canvas::Frame::new(renderer, bounds.size());
+        frame.draw_image(Rectangle::new(at, fitted), handle);
+        vec![frame.into_geometry()]
     }
+}
+
+/// The picture as it comes, coded, for the player.
+fn coded_item(coded: Coded) -> LiveItem {
+    LiveItem::Coded(LivePicture {
+        codec: match coded.codec {
+            Codec::H264 => LiveCodec::H264,
+            Codec::Mjpeg => LiveCodec::Mjpeg,
+        },
+        data: coded.data,
+        key: coded.key,
+        at: coded.at,
+    })
+}
+
+/// The raw picture as it comes, for the player, its YCbCr in limited range.
+fn raw_item(picture: &Picture) -> LiveItem {
+    let planes = picture.planes();
+    LiveItem::Raw(LiveRaw {
+        width: u32::from(picture.format.width),
+        height: u32::from(picture.format.height),
+        sampling: match picture.packing {
+            Packing::Uyvy => Sampling::Yuv422,
+            Packing::Yuv420Pairs => Sampling::Yuv420,
+        },
+        y: planes.y,
+        cb: planes.cb,
+        cr: planes.cr,
+        matrix: match picture.format.colorspace {
+            BT709 => Matrix::Bt709,
+            BT2020 => Matrix::Bt2020,
+            _ => Matrix::Bt601,
+        },
+        full_range: false,
+        at: picture.last_at,
+    })
 }
 
 /// Runs the calling thread in the idle class, below every stream's thread.
@@ -466,100 +366,82 @@ fn follow(reservation: &mut Reservation, since: Duration, heard: Heard) {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
-    #[test]
-    fn pictures_fit_the_pane() {
-        assert_eq!(fitted(1920, 1080), (640, 360));
-        assert_eq!(fitted(800, 1280), (400, 640));
-        assert_eq!(fitted(640, 480), (640, 480));
+    /// A player shown `item`, once it has a picture.
+    pub fn playing(item: LiveItem) -> Playing {
+        let (sink, pictures) = mpsc::sync_channel(1);
+        let player = play(pictures, |item| item, |_| {});
+        sink.send(item).unwrap();
+        let playing = Playing(Arc::new((player, Screen::default())));
+        let started = Instant::now();
+        while playing.0.0.picture().is_none() {
+            assert!(started.elapsed() < Duration::from_secs(20), "no picture");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        playing
     }
 
-    /// A JPEG and an H.264 key picture decode to RGBA, the JPEG's red at full range.
-    #[test]
-    fn pictures_decode_to_rgba() {
-        ffmpeg::init().unwrap();
-        let mut jpeg = Decoder::open(Codec::Mjpeg).unwrap();
-        let picture = jpeg
-            .picture(include_bytes!("../../tests/video/red.jpg"))
-            .expect("a picture");
-        let image::Handle::Rgba {
-            width,
-            height,
-            pixels,
-            ..
-        } = picture
-        else {
-            panic!("RGBA pixels");
-        };
-        assert_eq!((width, height), (16, 16));
-        let &[red, green, blue, alpha] = &pixels[..4] else {
-            panic!("a pixel");
-        };
-        assert!(red > 240 && green < 16 && blue < 16 && alpha == 255);
-        let mut h264 = Decoder::open(Codec::H264).unwrap();
-        let picture = h264
-            .picture(include_bytes!("../../tests/video/key.h264"))
-            .expect("a picture");
-        let image::Handle::Rgba { width, height, .. } = picture else {
-            panic!("RGBA pixels");
-        };
-        assert_eq!((width, height), (64, 48));
-    }
-
-    /// The first pixel of `picture` converted, and its size.
-    fn first_pixel(converter: &mut Converter, picture: &Picture) -> ((u32, u32), [u8; 4]) {
-        let image::Handle::Rgba {
-            width,
-            height,
-            pixels,
-            ..
-        } = converter.picture(picture).expect("a picture")
-        else {
-            panic!("RGBA pixels");
-        };
+    /// The picture's size and first pixel in RGBA.
+    fn shown(item: LiveItem) -> ((u32, u32), [u8; 4]) {
+        let picture = playing(item).0.0.picture().expect("a picture");
+        let (width, height, pixels) = picture.to_rgba().expect("RGBA pixels");
         let &[red, green, blue, alpha] = &pixels[..4] else {
             panic!("a pixel");
         };
         ((width, height), [red, green, blue, alpha])
     }
 
-    /// Basic Video's limited range red reads as red only by BT.709's coefficients, and the ESP32-P4's 4:2:0 white as white.
+    /// A JPEG and an H.264 key picture as a stream carries them play, the JPEG's red at full range.
     #[test]
-    fn raw_pictures_convert_to_rgba() {
-        ffmpeg::init().unwrap();
-        let mut converter = Converter::default();
-        let format = rvf::raw_format(rvf::basic_format(16, 4, 0x15)).unwrap();
-        let red = Picture {
-            format,
-            packing: Packing::Uyvy,
-            data: [102, 63, 240, 63].repeat(32),
-            at: None,
-            last_at: None,
-            missing: 0,
+    fn coded_pictures_play() {
+        let coded = |codec, data: &[u8]| {
+            coded_item(Coded {
+                codec,
+                data: data.to_vec(),
+                key: true,
+                at: None,
+            })
         };
-        let (size, [red_level, green, blue, alpha]) = first_pixel(&mut converter, &red);
-        assert_eq!(size, (16, 4));
+        let red = coded(Codec::Mjpeg, include_bytes!("../../tests/video/red.jpg"));
+        let (size, [red, green, blue, alpha]) = shown(red);
+        assert_eq!(size, (16, 16));
         assert!(
-            red_level > 245 && green < 12 && blue < 12 && alpha == 255,
-            "{red_level} {green} {blue}"
+            red > 240 && green < 16 && blue < 16 && alpha == 255,
+            "{red} {green} {blue}"
         );
+        let key = coded(Codec::H264, include_bytes!("../../tests/video/key.h264"));
+        assert_eq!(shown(key).0, (64, 48));
+    }
+
+    /// Raw pictures play in their stream's colors: Basic Video's by BT.709's coefficients, and the ESP32-P4's 4:2:0 white as white.
+    #[test]
+    fn raw_pictures_play() {
+        let raw = |format, packing, data| {
+            raw_item(&Picture {
+                format,
+                packing,
+                data,
+                at: None,
+                last_at: None,
+                missing: 0,
+            })
+        };
+        let format = rvf::raw_format(rvf::basic_format(16, 4, 0x15)).unwrap();
+        let red = raw(format, Packing::Uyvy, [102, 63, 240, 63].repeat(32));
+        let picture = playing(red).0.0.picture().expect("a picture");
+        assert_eq!((picture.width, picture.height), (16, 4));
+        assert_eq!(picture.colors.matrix, Matrix::Bt709);
+        assert!(!picture.colors.full_range);
         let format =
             rvf::raw_format(atdecc::stream_format::StreamFormat(0x0701_1215_0010_0004)).unwrap();
-        let white = Picture {
-            format,
-            packing: Packing::Yuv420Pairs,
-            data: [128, 235, 235].repeat(32),
-            at: None,
-            last_at: None,
-            missing: 0,
-        };
-        let (size, [red_level, green, blue, _]) = first_pixel(&mut converter, &white);
+        let white = raw(format, Packing::Yuv420Pairs, [128, 235, 235].repeat(32));
+        let (size, [red, green, blue, _]) = shown(white);
         assert_eq!(size, (16, 4));
         assert!(
-            red_level > 250 && green > 250 && blue > 250,
-            "{red_level} {green} {blue}"
+            red > 250 && green > 250 && blue > 250,
+            "{red} {green} {blue}"
         );
     }
 }

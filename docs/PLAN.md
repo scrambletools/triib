@@ -79,7 +79,7 @@ dependency.
 | Concurrency | No tokio. Network thread per interface with a poll loop and timers; real time threads for streaming and audio; `std::sync::mpsc` into an iced subscription (prev's `External` + `post()` pattern) |
 | Processes | GUI process (controller) and `avb-endpointd`, the person's `avb-endpointd@<interface>` unit from the avb crates, shared with plaa, for the host entities, so they run with or without triib open; on a Mac, `triib --monitor` for Listen, so a Core Audio call that hangs leaves the app alone |
 | Platform layer | `avb-net`: raw Ethernet frames, interfaces and hardware timestamps per operating system, the only platform code the protocol crates use. Audio (cpal) and the media clock live in `avb-stream` |
-| Settings, cache, presets | TOML settings through `triib-store`; the entity model cache keeps raw descriptor bytes, decoded by `atdecc` on load, so the protocol crates need no serde; TOML presets in the data folder |
+| Settings, cache, presets | TOML settings through scramble-ui's `scramble-system`; the entity model cache keeps raw descriptor bytes, decoded by `atdecc` on load, so the protocol crates need no serde; TOML presets in the data folder |
 | Interface text | Fluent files under `i18n/`, 38 languages, as prev |
 | Packages | .deb, .rpm, AUR, tarball, macOS .pkg, Windows .msi and .zip. No Flatpak or AppImage: raw sockets cannot be granted to either |
 
@@ -148,7 +148,6 @@ crates.io, where triib takes them from.
 
 ```
 crates/
-  triib-store     settings and cache files
   triib-cli       headless controller
   triib           the iced app, including the entity store the GUI draws
 ```

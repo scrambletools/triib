@@ -106,6 +106,19 @@ impl State {
         }
     }
 
+    fn label(self) -> String {
+        match self {
+            State::Connected => fl!("netmap-connected"),
+            State::Waiting => fl!("matrix-legend-waiting"),
+            State::Trouble => fl!("matrix-legend-trouble"),
+            State::Working => fl!("matrix-working"),
+            State::Open => fl!("matrix-legend-open"),
+            State::Change => fl!("matrix-legend-change"),
+            State::Incompatible => fl!("matrix-legend-incompatible"),
+            State::OtherDomain => fl!("matrix-legend-other-domain"),
+        }
+    }
+
     pub fn color(self, scheme: &Scheme) -> Color {
         match self {
             State::Connected => scheme.primary,
@@ -156,7 +169,34 @@ pub struct Grid {
     pub selected: Option<EntityId>,
 }
 
+impl Heading {
+    fn said(&self) -> String {
+        format!("{} {}", self.name, self.detail)
+    }
+}
+
+/// The name of a line, after the talker or listener it is under.
+fn full_name(headings: &[Heading], index: usize) -> String {
+    let heading = &headings[index];
+    let owner = headings[..index]
+        .iter()
+        .rfind(|heading| heading.collapsed.is_some())
+        .filter(|_| heading.collapsed.is_none());
+    match owner {
+        Some(owner) => format!("{}, {}", owner.said(), heading.said()),
+        None => heading.said(),
+    }
+}
+
 impl Grid {
+    fn column_name(&self, column: usize) -> String {
+        full_name(&self.columns, column)
+    }
+
+    fn row_name(&self, row: usize) -> String {
+        full_name(&self.rows, row)
+    }
+
     pub fn cell(&self, row: usize, column: usize) -> Cell {
         self.cells
             .get(row * self.columns.len() + column)
@@ -1107,7 +1147,7 @@ fn say(triib: &Triib, grid: &Grid, talkers: &[Group<'_>], listeners: &[Group<'_>
 
 /// What each cell icon means.
 fn legend<'a>() -> Element<'a, Message> {
-    let entry = |state: State, label: String| -> Element<'a, Message> {
+    let entry = |state: State| -> Element<'a, Message> {
         let (glyph, filled) = state.icon();
         let glyph = if filled {
             icon::filled(glyph, 20)
@@ -1118,20 +1158,20 @@ fn legend<'a>() -> Element<'a, Message> {
             glyph.style(move |theme: &Theme| iced::widget::text::Style {
                 color: Some(state.color(&Scheme::of(theme))),
             }),
-            styled(label, Type::BodySmall).style(style::on_surface_variant),
+            styled(state.label(), Type::BodySmall).style(style::on_surface_variant),
         ]
         .spacing(6)
         .align_y(Center)
         .into()
     };
     row![
-        entry(State::Connected, fl!("netmap-connected")),
-        entry(State::Waiting, fl!("matrix-legend-waiting")),
-        entry(State::Trouble, fl!("matrix-legend-trouble")),
-        entry(State::Open, fl!("matrix-legend-open")),
-        entry(State::Change, fl!("matrix-legend-change")),
-        entry(State::Incompatible, fl!("matrix-legend-incompatible")),
-        entry(State::OtherDomain, fl!("matrix-legend-other-domain")),
+        entry(State::Connected),
+        entry(State::Waiting),
+        entry(State::Trouble),
+        entry(State::Open),
+        entry(State::Change),
+        entry(State::Incompatible),
+        entry(State::OtherDomain),
     ]
     .spacing(20)
     .wrap()

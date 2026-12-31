@@ -40,11 +40,20 @@ An H.264 stream's picture size can be changed.
 - Every package carries THIRD-PARTY-LICENSES.txt, the license notices of
   the third-party code in triib.
 
+- triib works with screen readers: VoiceOver on macOS, Narrator and NVDA
+  on Windows and Orca on Linux. The connection matrix and the network map
+  say what they show, and each connection can be made from there.
+
 ### Changed
 
 - triib's Linux packages no longer carry avb-endpointd and gptpd, which
   come as packages of their own beside it. triib, foon and plaa now
   install on one computer, where their packages conflicted before.
+- The video preview shows a stream's pictures at their full size and when
+  they are due. On a Mac its graphics hardware decodes them.
+- triib shares its settings files, dialogs, outside control and theme with
+  Scramble Tools' other apps. Settings, saved keys and `triib --mcp` from
+  1.8.0 keep working.
 - A stream's bandwidth counts one more octet a frame, and at least a
   minimum frame, as AVB Core has it.
 - triib is now under the GNU General Public License, version 3 or later,

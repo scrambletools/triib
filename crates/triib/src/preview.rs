@@ -6,11 +6,27 @@
 ))]
 mod session;
 
+/// Where this build cannot preview video.
+#[cfg(not(all(
+    any(target_os = "linux", target_os = "macos"),
+    feature = "video-preview"
+)))]
+mod session {
+    #[derive(Debug, Clone)]
+    pub enum Playing {}
+
+    impl Playing {
+        pub fn view(&self) -> iced::Element<'_, crate::app::Message> {
+            match *self {}
+        }
+    }
+}
+
 use atdecc::EntityId;
 use atdecc::descriptor::{DescriptorType, StreamDescriptor};
 use atdecc::model::EntityModel;
 use avb_stream::rvf::RawFormat;
-use iced::widget::{container, image};
+use iced::widget::container;
 use iced::{Center, Color, Element, Fill, Length, Subscription, Task};
 use scramble_ui::button::{self, Kind, Size};
 use scramble_ui::font::{Type, styled};
@@ -19,6 +35,7 @@ use scramble_ui::{column, row, style};
 
 use crate::app::{Message, Triib};
 use crate::fl;
+use session::Playing;
 
 /// The height of the picture's frame in the pane.
 const PICTURE_HEIGHT: f32 = 200.0;
@@ -40,7 +57,7 @@ pub struct Preview {
     pub stream: (EntityId, bool, u16),
     /// The stream's name and its entity's as the preview began, shown while the entity is away.
     pub names: (String, String),
-    pub picture: Option<image::Handle>,
+    pub playing: Option<Playing>,
     /// Frames, lost, pictures, dropped, late and skipped, as `avb_stream::cvf::Counts` reads them.
     pub counts: [u64; 6],
     pub failure: Option<String>,
@@ -64,7 +81,7 @@ impl Preview {
 pub enum Event {
     /// The threads began on the stream's source, first or after it changed.
     Started,
-    Picture(image::Handle),
+    Playing(Playing),
     Counts([u64; 6]),
     Failed(String),
 }
@@ -99,7 +116,7 @@ pub fn update(triib: &mut Triib, ask: Ask) -> Task<Message> {
             triib.preview = source_of(triib, entity, input, index).map(|_| Preview {
                 stream: (entity, input, index),
                 names,
-                picture: None,
+                playing: None,
                 counts: [0; 6],
                 failure: None,
             });
@@ -109,11 +126,11 @@ pub fn update(triib: &mut Triib, ask: Ask) -> Task<Message> {
             if let Some(preview) = &mut triib.preview {
                 match event {
                     Event::Started => {
-                        preview.picture = None;
+                        preview.playing = None;
                         preview.counts = [0; 6];
                         preview.failure = None;
                     }
-                    Event::Picture(picture) => preview.picture = Some(picture),
+                    Event::Playing(playing) => preview.playing = Some(playing),
                     Event::Counts(counts) => preview.counts = counts,
                     Event::Failed(reason) => preview.failure = Some(reason),
                 }
@@ -259,14 +276,10 @@ fn pane(triib: &Triib) -> Option<Element<'_, Message>> {
         Some(_) => None,
         None => sourceless(triib, entity, &entity_name, input, index),
     };
-    let shown: Element<'_, Message> = match (away, &preview.failure, &preview.picture) {
+    let shown: Element<'_, Message> = match (away, &preview.failure, &preview.playing) {
         (Some(reason), _, _) => note(reason),
         (None, Some(reason), _) => note(fl!("preview-failed", reason = reason.clone())),
-        (None, None, Some(picture)) => image(picture.clone())
-            .width(Fill)
-            .height(Fill)
-            .content_fit(iced::ContentFit::Contain)
-            .into(),
+        (None, None, Some(playing)) => playing.view(),
         (None, None, None) => note(fl!("preview-waiting")),
     };
     let frame = container(shown)
@@ -409,22 +422,47 @@ pub(crate) mod tests {
         }
     }
 
-    /// Color bars, 640×360, for pictures of the pane.
-    pub(crate) fn bars() -> image::Handle {
-        const COLORS: [[u8; 4]; 7] = [
-            [191, 191, 191, 255],
-            [191, 191, 0, 255],
-            [0, 191, 191, 255],
-            [0, 191, 0, 255],
-            [191, 0, 191, 255],
-            [191, 0, 0, 255],
-            [0, 0, 191, 255],
+    /// Color bars playing, for pictures of the pane; none where this build cannot play them.
+    #[cfg(not(all(
+        any(target_os = "linux", target_os = "macos"),
+        feature = "video-preview"
+    )))]
+    pub(crate) fn bars() -> Option<Playing> {
+        None
+    }
+
+    /// Color bars playing, 640×360, for pictures of the pane.
+    #[cfg(all(
+        any(target_os = "linux", target_os = "macos"),
+        feature = "video-preview"
+    ))]
+    pub(crate) fn bars() -> Option<Playing> {
+        use scramble_media::{LiveItem, LiveRaw, Matrix, Sampling};
+
+        const COLORS: [[u8; 3]; 7] = [
+            [180, 128, 128],
+            [162, 44, 142],
+            [131, 156, 44],
+            [112, 72, 58],
+            [84, 184, 198],
+            [65, 100, 212],
+            [35, 212, 114],
         ];
-        let (width, height) = (640_usize, 360_usize);
-        let pixels: Vec<u8> = (0..height)
-            .flat_map(|_| (0..width).flat_map(|column| COLORS[column * COLORS.len() / width]))
-            .collect();
-        image::Handle::from_rgba(640, 360, pixels)
+        let plane = |sample: usize, width: usize| -> Vec<u8> {
+            let row = (0..width).map(|column| COLORS[column * COLORS.len() / width][sample]);
+            row.collect::<Vec<u8>>().repeat(360)
+        };
+        Some(session::tests::playing(LiveItem::Raw(LiveRaw {
+            width: 640,
+            height: 360,
+            sampling: Sampling::Yuv422,
+            y: plane(0, 640),
+            cb: plane(1, 320),
+            cr: plane(2, 320),
+            matrix: Matrix::Bt601,
+            full_range: false,
+            at: None,
+        })))
     }
 
     fn sample(
@@ -514,11 +552,14 @@ pub(crate) mod tests {
         models.insert(WIRED_ESP, model);
         let mut triib = sample(entities, models);
         let _ = update(&mut triib, Ask::Start(WIRED_ESP, true, 0));
-        let _ = update(&mut triib, Ask::Event(Event::Picture(bars())));
+        if let Some(playing) = bars() {
+            let _ = update(&mut triib, Ask::Event(Event::Playing(playing)));
+            assert!(triib.preview.as_ref().unwrap().playing.is_some());
+        }
         let _ = update(&mut triib, Ask::Event(Event::Counts([9, 1, 3, 0, 2, 0])));
         let _ = update(&mut triib, Ask::Event(Event::Started));
         let preview = triib.preview.as_ref().unwrap();
-        assert!(preview.picture.is_none() && preview.counts == [0; 6]);
+        assert!(preview.playing.is_none() && preview.counts == [0; 6]);
         assert_eq!(
             preview.descriptor(),
             (WIRED_ESP, DescriptorType::STREAM_INPUT, 0)

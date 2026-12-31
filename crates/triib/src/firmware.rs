@@ -25,6 +25,7 @@ use atdecc::model::EntityModel;
 use atdecc::upload::{Failure, Stage};
 use iced::widget::space;
 use iced::{Center, Element, Fill, Task};
+use scramble_system::files::Dialog;
 use scramble_ui::button::{self, Kind, Size};
 use scramble_ui::component;
 use scramble_ui::font::{Type, styled};
@@ -287,7 +288,9 @@ fn ended(update: &Update) -> bool {
 
 /// Where what images took is kept.
 fn learned_file() -> Option<PathBuf> {
-    triib_store::paths::state_dir().map(|dir| dir.join("firmware-images.json"))
+    crate::edition::APP
+        .state_dir()
+        .map(|dir| dir.join("firmware-images.json"))
 }
 
 /// What an image took is kept under its entity model and name.
@@ -424,7 +427,8 @@ pub fn update(triib: &mut Triib, ask: Ask) -> Task<crate::app::Message> {
                 return Task::none();
             };
             let title = fl!("firmware-choose-title", image = image_name(&object));
-            return Task::perform(crate::dialog::choose_file(title), move |result| {
+            return Task::perform(Dialog::new(title).one(), move |result| {
+                let result = result.map(|file| file.map(|file| file.path));
                 crate::app::Message::Firmware(Ask::Chosen(entity, index, result))
             });
         }

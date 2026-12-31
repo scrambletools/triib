@@ -15,12 +15,11 @@ use atdecc::stream_format::Fit;
 use atdecc::{DescriptorType, EntityId, StreamFormat};
 use iced::Task;
 use schemars::JsonSchema;
+use scramble_control::{Answer, Error, Hints, Output, code};
 use serde::Deserialize;
-use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::app::{Message, NetworkState, Triib};
-use crate::control::{Call, Error, code};
 use crate::describe;
 use crate::netmap::Status;
 use crate::network::{Action, Name, NameTarget, Remedy};
@@ -38,167 +37,7 @@ pub enum Kind {
     Update,
 }
 
-/// What a tool gives back.
-#[derive(Debug, Clone)]
-pub enum Output {
-    /// An object, as structured content and the same as text for agents
-    /// that read only text.
-    Json(Value),
-    Text(String),
-}
-
-impl Output {
-    /// The output as an MCP tool result.
-    fn into_result(self) -> Value {
-        match self {
-            Output::Json(value) => json!({
-                "content": [{ "type": "text", "text": value.to_string() }],
-                "structuredContent": value,
-            }),
-            Output::Text(text) => json!({ "content": [{ "type": "text", "text": text }] }),
-        }
-    }
-}
-
-/// Where a tool's answer goes. A tool that waits on a device keeps it and
-/// answers once the device has; dropped unanswered, it tells the agent
-/// triib did not answer.
-#[derive(Debug, Clone)]
-pub struct Answer(pub Call);
-
-impl Answer {
-    pub fn send(&self, result: Result<Output, Error>) {
-        self.0.reply(result.map(Output::into_result));
-    }
-}
-
-type Run = Box<dyn Fn(&mut Triib, Value, Answer) -> Task<Message> + Send + Sync>;
-
-pub struct Tool {
-    pub name: &'static str,
-    pub title: &'static str,
-    pub kind: Kind,
-    description: &'static str,
-    schema: fn() -> Value,
-    run: Run,
-}
-
-/// A tool whose input is `I`, read from the call's arguments.
-fn tool<I: DeserializeOwned + JsonSchema + 'static>(
-    name: &'static str,
-    title: &'static str,
-    kind: Kind,
-    description: &'static str,
-    run: fn(&mut Triib, I, Answer) -> Task<Message>,
-) -> Tool {
-    Tool {
-        name,
-        title,
-        kind,
-        description,
-        schema: || {
-            let mut schema = serde_json::to_value(schemars::schema_for!(I)).unwrap_or_default();
-            // The tool's own name and description say what these would.
-            if let Some(schema) = schema.as_object_mut() {
-                schema.remove("$schema");
-                schema.remove("title");
-                schema.remove("description");
-                // Some clients need properties even when there are none.
-                schema.entry("properties").or_insert_with(|| json!({}));
-            }
-            compact(&mut schema);
-            schema
-        },
-        run: Box::new(
-            move |app, arguments, answer| match serde_json::from_value::<I>(arguments) {
-                Ok(input) => run(app, input, answer),
-                Err(error) => reply(
-                    &answer,
-                    Err(Error::new(code::INVALID_PARAMS, format!("{name}: {error}"))),
-                ),
-            },
-        ),
-    }
-}
-
-/// Leaves out what a schema says only for a validator, as every agent
-/// reads the schemas on every turn and triib checks the input itself: the
-/// number formats and their bounds, `null` beside optional fields' types,
-/// shared definitions (written where they are used instead) and the line
-/// breaks of descriptions.
-fn compact(schema: &mut Value) {
-    let definitions = schema
-        .as_object_mut()
-        .and_then(|schema| schema.remove("$defs"))
-        .unwrap_or_default();
-    schema
-        .as_object_mut()
-        .map(|schema| schema.remove("additionalProperties"));
-    tidy(schema, &definitions);
-}
-
-fn tidy(value: &mut Value, definitions: &Value) {
-    match value {
-        Value::Object(object) => {
-            // An optional field is one of a type or null: the type alone.
-            if let Some(Value::Array(any)) = object.get("anyOf")
-                && any.len() == 2
-                && let Some(other) = any.iter().find(|one| one["type"] != "null")
-                && any.iter().any(|one| one["type"] == "null")
-            {
-                let other = other.clone();
-                object.remove("anyOf");
-                if let Value::Object(other) = other {
-                    for (key, value) in other {
-                        object.entry(key).or_insert(value);
-                    }
-                }
-            }
-            if let Some(name) = object
-                .get("$ref")
-                .and_then(Value::as_str)
-                .and_then(|reference| reference.strip_prefix("#/$defs/"))
-                && let Some(Value::Object(definition)) = definitions.get(name).cloned()
-            {
-                object.remove("$ref");
-                for (key, value) in definition {
-                    object.entry(key).or_insert(value);
-                }
-            }
-            if let Some(Value::Array(types)) = object.get("type")
-                && types.len() == 2
-                && let Some(only) = types.iter().find(|one| *one != "null").cloned()
-            {
-                object.insert("type".into(), only);
-            }
-            if let Some(Value::String(format)) = object.remove("format")
-                && format.starts_with("uint")
-            {
-                if object.get("minimum") == Some(&json!(0)) {
-                    object.remove("minimum");
-                }
-                if object.get("maximum").is_some() {
-                    object.remove("maximum");
-                }
-            }
-            if let Some(Value::String(description)) = object.get_mut("description") {
-                *description = description.replace('\n', " ");
-            }
-            for (key, value) in object.iter_mut() {
-                match (key.as_str(), value) {
-                    // Field names are not schemas, but their values are.
-                    ("properties", Value::Object(fields)) => fields
-                        .values_mut()
-                        .for_each(|field| tidy(field, definitions)),
-                    ("enum" | "required", _) => {}
-                    (_, value) => tidy(value, definitions),
-                }
-            }
-        }
-        Value::Array(values) => values.iter_mut().for_each(|value| tidy(value, definitions)),
-        _ => {}
-    }
-}
+type Tool = scramble_control::Tool<Triib, Kind, Task<Message>>;
 
 /// Answers `answer` with `result` at once.
 fn reply(answer: &Answer, result: Result<Output, Error>) -> Task<Message> {
@@ -416,16 +255,16 @@ struct SetMonitor {
 /// Every tool, in the order agents see them.
 static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
     vec![
-        tool(
+        Tool::new(
             "status",
             "Status",
             Kind::Read,
             "Says what triib runs on: the network interface it controls, whether its \
              network is running, its own controller entity ID, how many entities it has \
              found, and this computer's own entities.",
-            |app, _: Nothing, answer| reply(&answer, Ok(Output::Json(status(app)))),
+            |app, _: Nothing, answer| reply(answer, Ok(Output::Json(status(app)))),
         ),
-        tool(
+        Tool::new(
             "list_entities",
             "List entities",
             Kind::Read,
@@ -435,12 +274,12 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              and whether it is one of this computer's own.",
             |app, _: Nothing, answer| {
                 reply(
-                    &answer,
+                    answer,
                     Ok(Output::Json(json!({ "entities": entities(app) }))),
                 )
             },
         ),
-        tool(
+        Tool::new(
             "describe_entity",
             "Describe an entity",
             Kind::Read,
@@ -454,10 +293,10 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 let result = entity_id(&on.entity_id)
                     .and_then(|entity| describe(app, entity))
                     .map(Output::Json);
-                reply(&answer, result)
+                reply(answer, result)
             },
         ),
-        tool(
+        Tool::new(
             "list_connections",
             "List connections",
             Kind::Read,
@@ -466,12 +305,12 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              is going: receiving, waiting for the stream, or failed and why.",
             |app, _: Nothing, answer| {
                 reply(
-                    &answer,
+                    answer,
                     Ok(Output::Json(json!({ "connections": connections(app) }))),
                 )
             },
         ),
-        tool(
+        Tool::new(
             "list_problems",
             "List problems",
             Kind::Read,
@@ -486,12 +325,12 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              stream_diagnostics and clock_tree.",
             |app, _: Nothing, answer| {
                 reply(
-                    &answer,
+                    answer,
                     Ok(Output::Json(json!({ "problems": problems(app) }))),
                 )
             },
         ),
-        tool(
+        Tool::new(
             "stream_diagnostics",
             "Stream diagnostics",
             Kind::Read,
@@ -506,7 +345,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              from an old one. Answers after a second, or once the sample is done.",
             |app, input: StreamOf, answer| start_sampling(app, input, answer),
         ),
-        tool(
+        Tool::new(
             "clock_tree",
             "Clock tree",
             Kind::Read,
@@ -521,10 +360,10 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              Lite's PTP, how far the last Sync stood from its time, and the neighbor's \
              rate.",
             |app, _: Nothing, answer| {
-                reply(&answer, Ok(Output::Json(crate::netmap::clock_tree(app).1)))
+                reply(answer, Ok(Output::Json(crate::netmap::clock_tree(app).1)))
             },
         ),
-        tool(
+        Tool::new(
             "connect",
             "Connect a stream",
             Kind::Change,
@@ -539,13 +378,13 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                     entity_id(&input.listener_entity_id),
                 ) {
                     (Ok(talker), Ok(listener)) => (talker, listener),
-                    (Err(error), _) | (_, Err(error)) => return reply(&answer, Err(error)),
+                    (Err(error), _) | (_, Err(error)) => return reply(answer, Err(error)),
                 };
                 let (output, input_index) = ((talker, input.output), (listener, input.input));
                 if input.despite_formats != Some(true)
                     && let Some(why) = formats_differ(app, output, input_index)
                 {
-                    return reply(&answer, Err(Error::new(code::INVALID_PARAMS, why)));
+                    return reply(answer, Err(Error::new(code::INVALID_PARAMS, why)));
                 }
                 act(
                     app,
@@ -557,7 +396,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 )
             },
         ),
-        tool(
+        Tool::new(
             "disconnect",
             "Disconnect a stream",
             Kind::Change,
@@ -571,10 +410,10 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                         listener: (listener, input.input),
                     },
                 ),
-                Err(error) => reply(&answer, Err(error)),
+                Err(error) => reply(answer, Err(error)),
             },
         ),
-        tool(
+        Tool::new(
             "set_stream_format",
             "Set a stream's format",
             Kind::Change,
@@ -585,14 +424,14 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
             |app, input: SetFormat, answer| {
                 let entity = match entity_id(&input.entity_id) {
                     Ok(entity) => entity,
-                    Err(error) => return reply(&answer, Err(error)),
+                    Err(error) => return reply(answer, Err(error)),
                 };
                 let Some(format) = u64::from_str_radix(input.format.trim_start_matches("0x"), 16)
                     .ok()
                     .map(StreamFormat)
                 else {
                     return reply(
-                        &answer,
+                        answer,
                         Err(Error::new(
                             code::INVALID_PARAMS,
                             "a format is 0x and 16 hex digits, as describe_entity lists them",
@@ -614,7 +453,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 )
             },
         ),
-        tool(
+        Tool::new(
             "set_picture_size",
             "Set an H.264 stream's picture size",
             Kind::Change,
@@ -625,7 +464,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
             |app, input: SetSize, answer| {
                 let entity = match entity_id(&input.entity_id) {
                     Ok(entity) => entity,
-                    Err(error) => return reply(&answer, Err(error)),
+                    Err(error) => return reply(answer, Err(error)),
                 };
                 let side = matches!(input.direction, Direction::Input);
                 let size = (input.width, input.height);
@@ -641,7 +480,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 });
                 let Some((descriptor_type, cluster)) = found else {
                     return reply(
-                        &answer,
+                        answer,
                         Err(Error::new(
                             code::INVALID_PARAMS,
                             "describe_entity lists no such picture size for that stream",
@@ -661,7 +500,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 )
             },
         ),
-        tool(
+        Tool::new(
             "set_sampling_rate",
             "Set a sampling rate",
             Kind::Change,
@@ -677,10 +516,10 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                         rate: SamplingRate(input.hertz),
                     },
                 ),
-                Err(error) => reply(&answer, Err(error)),
+                Err(error) => reply(answer, Err(error)),
             },
         ),
-        tool(
+        Tool::new(
             "set_clock_source",
             "Set a clock source",
             Kind::Change,
@@ -697,10 +536,10 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                         source: input.clock_source,
                     },
                 ),
-                Err(error) => reply(&answer, Err(error)),
+                Err(error) => reply(answer, Err(error)),
             },
         ),
-        tool(
+        Tool::new(
             "rename",
             "Rename",
             Kind::Change,
@@ -709,11 +548,11 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
             |app, input: Rename, answer| {
                 let entity = match entity_id(&input.entity_id) {
                     Ok(entity) => entity,
-                    Err(error) => return reply(&answer, Err(error)),
+                    Err(error) => return reply(answer, Err(error)),
                 };
                 let Some(name) = Name::new(&input.name) else {
                     return reply(
-                        &answer,
+                        answer,
                         Err(Error::new(
                             code::INVALID_PARAMS,
                             "a name holds 64 bytes at most",
@@ -738,7 +577,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                     }
                     _ => {
                         return reply(
-                            &answer,
+                            answer,
                             Err(Error::new(
                                 code::INVALID_PARAMS,
                                 "what is entity, group, input:N or output:N",
@@ -749,7 +588,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 act(app, answer, Action::Rename { target, name })
             },
         ),
-        tool(
+        Tool::new(
             "identify",
             "Identify an entity",
             Kind::Change,
@@ -757,10 +596,10 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              the user can find it.",
             |app, on: On, answer| match entity_id(&on.entity_id) {
                 Ok(entity) => act(app, answer, Action::Identify(entity)),
-                Err(error) => reply(&answer, Err(error)),
+                Err(error) => reply(answer, Err(error)),
             },
         ),
-        tool(
+        Tool::new(
             "firmware_status",
             "Firmware updates",
             Kind::Read,
@@ -776,7 +615,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
             |app, input: FirmwareOf, answer| {
                 let entities: Vec<EntityId> = match input.entity_id.as_deref().map(entity_id) {
                     Some(Ok(entity)) => vec![entity],
-                    Some(Err(error)) => return reply(&answer, Err(error)),
+                    Some(Err(error)) => return reply(answer, Err(error)),
                     None => app
                         .models
                         .iter()
@@ -791,10 +630,10 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 let result = found
                     .map(|found| Output::Json(json!({ "entities": found })))
                     .map_err(|message| Error::new(code::INVALID_PARAMS, message));
-                reply(&answer, result)
+                reply(answer, result)
             },
         ),
-        tool(
+        Tool::new(
             "update_firmware",
             "Update firmware",
             Kind::Update,
@@ -812,13 +651,13 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              it, but a coprocessor may have no way back.",
             |app, input: UpdateFirmware, answer| match start_update(app, &input) {
                 Ok(key) => {
-                    app.agents.firmware_waits.push((key, answer));
+                    app.agents.firmware_waits.push((key, answer.clone()));
                     Task::none()
                 }
-                Err(error) => reply(&answer, Err(error)),
+                Err(error) => reply(answer, Err(error)),
             },
         ),
-        tool(
+        Tool::new(
             "stop_firmware_update",
             "Stop a firmware update",
             Kind::Change,
@@ -828,7 +667,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
             |app, input: StopFirmware, answer| {
                 let entity = match entity_id(&input.entity_id) {
                     Ok(entity) => entity,
-                    Err(error) => return reply(&answer, Err(error)),
+                    Err(error) => return reply(answer, Err(error)),
                 };
                 let under_way: Vec<u16> = app
                     .firmware
@@ -854,7 +693,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 };
                 let Some(index) = index else {
                     return reply(
-                        &answer,
+                        answer,
                         Err(Error::new(
                             code::INVALID_PARAMS,
                             "no update that can be stopped is under way to that image; \
@@ -866,7 +705,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                     network.abort_upload(entity, index);
                 }
                 reply(
-                    &answer,
+                    answer,
                     Ok(Output::Text(format!(
                         "Stopping the update to {}.",
                         app.entity_name_of(entity)
@@ -874,7 +713,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 )
             },
         ),
-        tool(
+        Tool::new(
             "device_log",
             "Device log",
             Kind::Read,
@@ -888,7 +727,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              Only for an entity that keeps a log, as describe_entity says.",
             start_log_read,
         ),
-        tool(
+        Tool::new(
             "save_crash_dump",
             "Save a crash dump",
             Kind::Read,
@@ -901,7 +740,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
             |app, input: SaveCrashDump, answer| {
                 let entity = match entity_id(&input.entity_id) {
                     Ok(entity) => entity,
-                    Err(error) => return reply(&answer, Err(error)),
+                    Err(error) => return reply(answer, Err(error)),
                 };
                 let keeps = app
                     .models
@@ -909,7 +748,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                     .and_then(|model| crate::device_log::keeps(model).1);
                 if keeps.is_none() {
                     return reply(
-                        &answer,
+                        answer,
                         Err(Error::new(
                             code::INVALID_PARAMS,
                             format!(
@@ -920,21 +759,21 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                     );
                 }
                 let file = input.file.map(std::path::PathBuf::from).unwrap_or_else(|| {
-                    let home = triib_store::paths::home().unwrap_or_default();
+                    let home = scramble_system::folders::home().unwrap_or_default();
                     let downloads = home.join("Downloads");
                     let folder = if downloads.is_dir() { downloads } else { home };
                     folder.join(triib_devicelog::crash::file_name(entity))
                 });
                 match crate::device_log::read_crash(app, entity, file) {
                     Ok(()) => {
-                        app.agents.crash_waits.push((entity, answer));
+                        app.agents.crash_waits.push((entity, answer.clone()));
                         Task::none()
                     }
-                    Err(why) => reply(&answer, Err(Error::new(code::INTERNAL_ERROR, why))),
+                    Err(why) => reply(answer, Err(Error::new(code::INTERNAL_ERROR, why))),
                 }
             },
         ),
-        tool(
+        Tool::new(
             "list_audio_devices",
             "List audio devices",
             Kind::Read,
@@ -945,7 +784,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              hear as sent.",
             |app, _: Nothing, answer| {
                 reply(
-                    &answer,
+                    answer,
                     Ok(Output::Json(json!({
                         "inputs": app.audio_devices.0,
                         "outputs": app.audio_devices.1,
@@ -955,7 +794,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 )
             },
         ),
-        tool(
+        Tool::new(
             "audio_monitor",
             "Audio monitor",
             Kind::Read,
@@ -963,9 +802,9 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
              on, the input and its channels, the output and the gain, and what the monitor \
              is doing: starting, waiting for the input or the output to be there, or \
              playing, with the loudest level in the last second.",
-            |app, _: Nothing, answer| reply(&answer, Ok(Output::Json(monitor(app)))),
+            |app, _: Nothing, answer| reply(answer, Ok(Output::Json(monitor(app)))),
         ),
-        tool(
+        Tool::new(
             "set_audio_monitor",
             "Set the audio monitor",
             Kind::Change,
@@ -1007,7 +846,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 }
                 if listen.side == crate::monitor::Side::Sent && !crate::monitor::hears_sent() {
                     return reply(
-                        &answer,
+                        answer,
                         Err(Error::new(
                             code::INVALID_PARAMS,
                             "hearing what a device sends takes a Mac with macOS 14.2 or later",
@@ -1016,7 +855,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                 }
                 if listen.enabled && listen.input.is_none() {
                     return reply(
-                        &answer,
+                        answer,
                         Err(Error::new(
                             code::INVALID_PARAMS,
                             "name the input, as list_audio_devices lists them",
@@ -1024,7 +863,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
                     );
                 }
                 app.set_listen(listen);
-                reply(&answer, Ok(Output::Json(monitor(app))))
+                reply(answer, Ok(Output::Json(monitor(app))))
             },
         ),
     ]
@@ -1240,10 +1079,10 @@ pub struct LogRead {
 
 /// Starts device_log: follows the entity's log for the seconds asked,
 /// unless the user follows it already, whose lines are given at once.
-fn start_log_read(app: &mut Triib, input: DeviceLogOf, answer: Answer) -> Task<Message> {
+fn start_log_read(app: &mut Triib, input: DeviceLogOf, answer: &Answer) -> Task<Message> {
     let entity = match entity_id(&input.entity_id) {
         Ok(entity) => entity,
-        Err(error) => return reply(&answer, Err(error)),
+        Err(error) => return reply(answer, Err(error)),
     };
     let keeps = app
         .models
@@ -1251,7 +1090,7 @@ fn start_log_read(app: &mut Triib, input: DeviceLogOf, answer: Answer) -> Task<M
         .is_some_and(|model| crate::device_log::keeps(model).0);
     if !keeps {
         return reply(
-            &answer,
+            answer,
             Err(Error::new(
                 code::INVALID_PARAMS,
                 format!(
@@ -1263,7 +1102,7 @@ fn start_log_read(app: &mut Triib, input: DeviceLogOf, answer: Answer) -> Task<M
     }
     let Some(network) = app.network() else {
         return reply(
-            &answer,
+            answer,
             Err(Error::new(
                 code::INTERNAL_ERROR,
                 "triib's network is not running; status says why",
@@ -1271,7 +1110,7 @@ fn start_log_read(app: &mut Triib, input: DeviceLogOf, answer: Answer) -> Task<M
         );
     };
     let read = LogRead {
-        answer,
+        answer: answer.clone(),
         entity,
         lines: input.lines.unwrap_or(LOG_LINES).clamp(1, MOST_LOG_LINES) as usize,
     };
@@ -1375,25 +1214,18 @@ pub fn list() -> Value {
         TOOLS
             .iter()
             .filter(|tool| offered(tool.name))
-            .map(|tool| {
-                json!({
-                    "name": tool.name,
-                    "title": tool.title,
-                    "description": tool.description,
-                    "inputSchema": (tool.schema)(),
-                    "annotations": annotations(tool.kind),
-                })
-            })
+            .map(|tool| tool.listed(tool.kind.hints(), None))
             .collect(),
     )
 }
 
-/// MCP's hints for clients: what only reads, and what changes devices.
-fn annotations(kind: Kind) -> Value {
-    match kind {
-        Kind::Read => json!({ "readOnlyHint": true }),
-        Kind::Change => json!({ "readOnlyHint": false, "destructiveHint": false }),
-        Kind::Update => json!({ "readOnlyHint": false, "destructiveHint": true }),
+impl Kind {
+    fn hints(self) -> Hints {
+        Hints {
+            reads_only: self == Kind::Read,
+            is_final: self == Kind::Update,
+            reaches_out: false,
+        }
     }
 }
 
@@ -1404,15 +1236,8 @@ pub fn find(name: &str) -> Option<&'static Tool> {
 
 /// Whether this triib has the tool: the App Store's does not listen.
 fn offered(name: &str) -> bool {
-    !triib_store::paths::APP_STORE
+    !crate::edition::APP_STORE
         || !["list_audio_devices", "audio_monitor", "set_audio_monitor"].contains(&name)
-}
-
-impl Tool {
-    /// Runs the tool on `arguments`; it answers through `answer`.
-    pub fn start(&self, app: &mut Triib, arguments: Value, answer: Answer) -> Task<Message> {
-        (self.run)(app, arguments, answer)
-    }
 }
 
 /// An entity ID from text: 0x and 16 hex digits, or the digits alone.
@@ -1432,10 +1257,10 @@ fn entity_id(text: &str) -> Result<EntityId, Error> {
 
 /// Sends `action` to the network, answering once it is done, unless
 /// triib has no network running or does not know the entity.
-fn act(app: &mut Triib, answer: Answer, action: Action) -> Task<Message> {
+fn act(app: &mut Triib, answer: &Answer, action: Action) -> Task<Message> {
     if !matches!(app.network_state, NetworkState::Running { .. }) {
         return reply(
-            &answer,
+            answer,
             Err(Error::new(
                 code::INTERNAL_ERROR,
                 "triib's network is not running; status says why",
@@ -1454,14 +1279,14 @@ fn act(app: &mut Triib, answer: Answer, action: Action) -> Task<Message> {
     };
     if !app.entities.contains_key(&entity) {
         return reply(
-            &answer,
+            answer,
             Err(Error::new(
                 code::INVALID_PARAMS,
                 format!("triib knows no entity {entity}; list_entities gives them"),
             )),
         );
     }
-    app.agents.waits.push((action, answer));
+    app.agents.waits.push((action, answer.clone()));
     app.update(Message::Act(action))
 }
 
@@ -1967,7 +1792,7 @@ enum Step {
 
 /// `message`, after `wait`.
 fn after(wait: Duration, message: Message) -> Task<Message> {
-    let (ready, waited) = tokio::sync::oneshot::channel();
+    let (ready, waited) = iced::futures::channel::oneshot::channel();
     std::thread::spawn(move || {
         std::thread::sleep(wait);
         let _ = ready.send(());
@@ -1977,10 +1802,10 @@ fn after(wait: Duration, message: Message) -> Task<Message> {
 
 /// Starts stream_diagnostics: asks the entity how the stream stands, and
 /// reads what it said a moment later.
-fn start_sampling(app: &mut Triib, input: StreamOf, answer: Answer) -> Task<Message> {
+fn start_sampling(app: &mut Triib, input: StreamOf, answer: &Answer) -> Task<Message> {
     let entity = match entity_id(&input.entity_id) {
         Ok(entity) => entity,
-        Err(error) => return reply(&answer, Err(error)),
+        Err(error) => return reply(answer, Err(error)),
     };
     let descriptor_type = match input.direction {
         Direction::Input => DescriptorType::STREAM_INPUT,
@@ -1988,7 +1813,7 @@ fn start_sampling(app: &mut Triib, input: StreamOf, answer: Answer) -> Task<Mess
     };
     if !matches!(app.network_state, NetworkState::Running { .. }) {
         return reply(
-            &answer,
+            answer,
             Err(Error::new(
                 code::INTERNAL_ERROR,
                 "triib's network is not running; status says why",
@@ -1996,13 +1821,13 @@ fn start_sampling(app: &mut Triib, input: StreamOf, answer: Answer) -> Task<Mess
         );
     }
     if let Err(error) = stream_diagnostics(app, entity, descriptor_type, input.index, None) {
-        return reply(&answer, Err(error));
+        return reply(answer, Err(error));
     }
     app.refresh_stream(entity, descriptor_type, input.index);
     after(
         ANSWER_TIME,
         Message::StreamSampled(Sampling {
-            answer,
+            answer: answer.clone(),
             entity,
             descriptor_type,
             index: input.index,
@@ -2270,6 +2095,8 @@ fn stream_diagnostics(
 
 #[cfg(test)]
 mod tests {
+    use scramble_control::{Call, Caller};
+
     use super::*;
 
     /// The bench with a host entity that takes firmware, and that entity.
@@ -2542,7 +2369,10 @@ mod tests {
             let call = Call::local(name, Value::Null, move |result| {
                 let _ = sender.send(result);
             });
-            let _ = find(name).unwrap().start(app, arguments, Answer(call));
+            let _ =
+                find(name)
+                    .unwrap()
+                    .start(app, arguments, &Answer::new(call, Caller::default()));
             answered
                 .recv_timeout(std::time::Duration::from_secs(5))
                 .unwrap()
@@ -2579,7 +2409,7 @@ mod tests {
         let _ = find("set_audio_monitor").unwrap().start(
             &mut app,
             json!({ "side": "sent", "stream": 1 }),
-            Answer(call),
+            &Answer::new(call, Caller::default()),
         );
         let sent = answered
             .recv_timeout(std::time::Duration::from_secs(5))
@@ -2611,7 +2441,7 @@ mod tests {
     #[test]
     fn every_schema_is_a_compact_object() {
         for tool in TOOLS.iter() {
-            let schema = (tool.schema)();
+            let schema = tool.listed(tool.kind.hints(), None)["inputSchema"].clone();
             assert_eq!(schema["type"], "object", "{}: {schema}", tool.name);
             assert!(schema["properties"].is_object(), "{}: {schema}", tool.name);
             let text = schema.to_string();
@@ -2633,7 +2463,15 @@ mod tests {
             }
         }
         // A field named as a schema keyword is a field all the same.
-        let format = (find("set_stream_format").expect("set_stream_format").schema)();
+        let format = list()
+            .as_array()
+            .and_then(|tools| {
+                tools
+                    .iter()
+                    .find(|tool| tool["name"] == "set_stream_format")
+            })
+            .expect("set_stream_format")["inputSchema"]
+            .clone();
         assert_eq!(format["properties"]["format"]["type"], "string");
         assert_eq!(format["properties"]["direction"]["enum"][0], "input");
     }
@@ -2762,7 +2600,9 @@ mod tests {
         let call = Call::local(name, Value::Null, move |result| {
             let _ = sender.send(result);
         });
-        let _ = find(name).unwrap().start(app, arguments, Answer(call));
+        let _ = find(name)
+            .unwrap()
+            .start(app, arguments, &Answer::new(call, Caller::default()));
         answered.recv_timeout(Duration::from_secs(5)).unwrap()
     }
 
@@ -2881,7 +2721,7 @@ mod tests {
             let _ = sampled(
                 app,
                 Sampling {
-                    answer: Answer(call),
+                    answer: Answer::new(call, Caller::default()),
                     entity: esp,
                     descriptor_type: DescriptorType::STREAM_INPUT,
                     index: 0,

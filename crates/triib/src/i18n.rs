@@ -7,85 +7,32 @@
 //! is adding its folder; no code changes. The words of the standards stay
 //! as they write them, as `docs/GLOSSARY.md` sets out.
 
-use std::collections::BTreeSet;
-use std::sync::{LazyLock, Mutex, PoisonError, RwLock};
+use std::sync::LazyLock;
 
-use i18n_embed::fluent::{FluentLanguageLoader, fluent_language_loader};
-use i18n_embed::unic_langid::{CharacterDirection, LanguageIdentifier};
-use i18n_embed::{DesktopLanguageRequester, LanguageLoader};
 use rust_embed::RustEmbed;
+pub use scramble_system::words::lasting;
+use scramble_system::words::{self, Words};
 
 #[derive(RustEmbed)]
 #[folder = "../../i18n/"]
 struct Localizations;
 
-/// The loaded text, in the first language the user asks for that triib
-/// has, else English.
-pub static LOADER: LazyLock<FluentLanguageLoader> = LazyLock::new(|| {
-    let loader = fluent_language_loader!();
-    select(&loader);
-    loader
-});
-
-/// The language chosen in Settings; none follows the system.
-static CHOSEN: RwLock<Option<LanguageIdentifier>> = RwLock::new(None);
-
-/// Loads the best language for the user's requests into `loader`.
-fn select(loader: &FluentLanguageLoader) {
-    let _ = i18n_embed::select(loader, &Localizations, &requested_languages());
-    // Values placed in a sentence are wrapped in direction marks so a
-    // Latin entity name keeps its order inside right to left text; left to
-    // right languages need no marks.
-    let right_to_left = direction_of(&loader.current_language()) == CharacterDirection::RTL;
-    loader.set_use_isolating(right_to_left);
-    scramble_ui::dir::set_right_to_left(right_to_left);
-}
-
-/// The languages the user asks for, most wanted first: `TRIIB_LANG` (a
-/// language tag such as `he` or `pt-BR`, for trying translations), then
-/// the one chosen in Settings, then the system's.
-fn requested_languages() -> Vec<LanguageIdentifier> {
-    let chosen = CHOSEN
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone();
-    // Tests compare English text, whatever the machine's language, unless
-    // one picks a language, as the pictures do.
-    if cfg!(test) {
-        return vec![chosen.unwrap_or_else(|| "en".parse().expect("a language tag"))];
-    }
-    let mut languages: Vec<LanguageIdentifier> = std::env::var("TRIIB_LANG")
-        .ok()
-        .and_then(|tag| tag.parse().ok())
-        .into_iter()
-        .chain(chosen)
-        .collect();
-    languages.extend(DesktopLanguageRequester::requested_languages());
-    with_aliases(languages)
-}
-
-/// `languages` with, after each macrolanguage tag, the language triib has
-/// for it: systems name Norwegian `no`, which triib's `nb` answers.
-fn with_aliases(languages: Vec<LanguageIdentifier>) -> Vec<LanguageIdentifier> {
-    let mut out = Vec::with_capacity(languages.len());
-    for language in languages {
-        let alias = (language.language.as_str() == "no").then(|| {
-            let mut bokmal = language.clone();
-            bokmal.language = "nb".parse().expect("a language subtag");
-            bokmal
-        });
-        out.push(language);
-        out.extend(alias);
-    }
-    out
-}
+/// The loaded text.
+pub static WORDS: LazyLock<Words> = LazyLock::new(|| Words::new(&Localizations, "triib", "en"));
 
 /// Shows the interface in the language tagged `tag` (such as `he`), or in
 /// the system's language for `None` or a tag triib has no text for. Text
 /// shown from then on is in that language.
 pub fn set_language(tag: Option<&str>) {
-    *CHOSEN.write().unwrap_or_else(PoisonError::into_inner) = tag.and_then(|tag| tag.parse().ok());
-    select(&LOADER);
+    // Tests compare English text, whatever the machine's language, unless
+    // one picks a language, as the pictures do.
+    let wanted = if cfg!(test) {
+        vec![tag.unwrap_or("en").to_owned()]
+    } else {
+        words::wanted("TRIIB_LANG", tag)
+    };
+    let shown = WORDS.show(&wanted);
+    scramble_ui::dir::set_right_to_left(shown.right_to_left);
     // scramble-ui's components name their own buttons.
     scramble_ui::labels::set(scramble_ui::labels::Labels {
         close: crate::fl!("common-close"),
@@ -93,54 +40,20 @@ pub fn set_language(tag: Option<&str>) {
         keep_toolbar_shown: crate::fl!("common-keep-toolbar-shown"),
         auto_hide_toolbar: crate::fl!("common-auto-hide-toolbar"),
     });
-    scramble_ui::update::set_language(&LOADER.current_language().to_string());
+    scramble_ui::set_language(&shown.tag);
 }
 
 /// The languages triib has text for: each one's tag and its name in its
 /// own language, such as ("he", "עברית"), sorted by tag.
 pub fn languages() -> &'static [(String, String)] {
-    static LANGUAGES: LazyLock<Vec<(String, String)>> = LazyLock::new(|| {
-        let mut languages: Vec<(String, String)> = available()
-            .into_iter()
-            .map(|language| (language.to_string(), name_of(&language)))
-            .collect();
-        languages.sort();
-        languages
-    });
+    static LANGUAGES: LazyLock<Vec<(String, String)>> = LazyLock::new(|| WORDS.languages());
     &LANGUAGES
-}
-
-/// `language`'s name for itself, from its own file.
-fn name_of(language: &LanguageIdentifier) -> String {
-    let loader = fluent_language_loader!();
-    let _ = loader.load_languages(&Localizations, std::slice::from_ref(language));
-    loader.get("language-name")
 }
 
 /// The name of the language the system asks for, as triib would show it
 /// when following the system.
 pub fn system_language_name() -> String {
-    let loader = fluent_language_loader!();
-    let _ = i18n_embed::select(
-        &loader,
-        &Localizations,
-        &DesktopLanguageRequester::requested_languages(),
-    );
-    loader.get("language-name")
-}
-
-/// Text that must outlive the view showing it, such as a tab's label or a
-/// placeholder iced borrows. Each distinct text is kept once for the life
-/// of triib, so after a language change the new text is kept too.
-pub fn lasting(text: String) -> &'static str {
-    static KEPT: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
-    let mut kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(found) = kept.get(text.as_str()) {
-        return found;
-    }
-    let text: &'static str = Box::leak(text.into_boxed_str());
-    kept.insert(text);
-    text
+    WORDS.name_of(&words::system())
 }
 
 /// Interface text in its language's direction: in a right to left
@@ -162,12 +75,18 @@ pub fn thousands_separator() -> String {
 /// A mark the language writes numbers and lists with, unmarked by
 /// [`directed`]: `common-list-separator` and the like.
 fn mark(key: &str) -> String {
-    LOADER.get(key)
+    WORDS.get(key)
+}
+
+/// The interface's language without its region, such as `pt`.
+fn language() -> String {
+    let tag = WORDS.shown().tag;
+    tag.split('-').next().unwrap_or_default().to_owned()
 }
 
 /// `text` in capitals as the interface's language writes them.
 pub fn uppercase(text: &str) -> String {
-    uppercase_in(LOADER.current_language().language.as_str(), text)
+    uppercase_in(&language(), text)
 }
 
 /// `text` with a capital first letter, as the interface's language writes
@@ -175,12 +94,7 @@ pub fn uppercase(text: &str) -> String {
 pub fn capitalized(text: &str) -> String {
     let mut characters = text.chars();
     match characters.next() {
-        Some(first) => {
-            uppercase_in(
-                LOADER.current_language().language.as_str(),
-                &first.to_string(),
-            ) + characters.as_str()
-        }
+        Some(first) => uppercase_in(&language(), &first.to_string()) + characters.as_str(),
         None => String::new(),
     }
 }
@@ -231,27 +145,16 @@ pub fn list(parts: impl IntoIterator<Item = String>) -> String {
     )
 }
 
-fn direction_of(language: &LanguageIdentifier) -> CharacterDirection {
-    language.character_direction()
-}
-
-/// The languages triib has text for.
-pub fn available() -> Vec<LanguageIdentifier> {
-    LOADER
-        .available_languages(&Localizations)
-        .unwrap_or_default()
-}
-
 /// Text for `key` from `i18n/<language>/triib.ftl`, with Fluent arguments:
 /// `fl!("entity-count", count = entities)`, in the language's direction.
 /// Checked against the English file at compile time.
 #[macro_export]
 macro_rules! fl {
     ($key:literal) => {{
-        $crate::i18n::directed(i18n_embed_fl::fl!($crate::i18n::LOADER, $key))
+        $crate::i18n::directed(i18n_embed_fl::fl!($crate::i18n::WORDS, $key))
     }};
     ($key:literal, $($args:tt)*) => {{
-        $crate::i18n::directed(i18n_embed_fl::fl!($crate::i18n::LOADER, $key, $($args)*))
+        $crate::i18n::directed(i18n_embed_fl::fl!($crate::i18n::WORDS, $key, $($args)*))
     }};
 }
 
@@ -366,21 +269,8 @@ mod tests {
     }
 
     #[test]
-    fn norwegian_asks_for_bokmal() {
-        let asked: Vec<LanguageIdentifier> = vec!["no-NO".parse().unwrap(), "en".parse().unwrap()];
-        let tags: Vec<String> = with_aliases(asked).iter().map(|l| l.to_string()).collect();
-        assert_eq!(tags, ["no-NO", "nb-NO", "en"]);
-    }
-
-    #[test]
-    fn every_language_loads() {
-        for language in languages() {
-            let id: LanguageIdentifier = language.parse().expect("folder names are language tags");
-            let loader = fluent_language_loader!();
-            loader
-                .load_languages(&Localizations, &[id])
-                .unwrap_or_else(|error| panic!("{language}: {error}"));
-        }
+    fn the_translations_fit() {
+        assert_eq!(WORDS.problems(), Vec::<String>::new());
     }
 
     /// Translations may lack keys, which then show in English, but may not
@@ -440,13 +330,12 @@ mod tests {
     #[test]
     fn counts_pick_their_plural_forms() {
         let render = |language: &str, key: &str, count: i64| {
-            let loader = fluent_language_loader!();
-            let id: LanguageIdentifier = language.parse().unwrap();
-            loader.load_languages(&Localizations, &[id]).unwrap();
-            loader.set_use_isolating(false);
+            let words = Words::new(&Localizations, "triib", "en");
+            words.show(&[language.to_owned()]);
+            words.set_use_isolating(false);
             let mut args = std::collections::HashMap::new();
             args.insert("count", count);
-            loader.get_args(key, args)
+            words.get_args(key, args)
         };
         for language in languages() {
             for key in [

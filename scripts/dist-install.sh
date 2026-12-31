@@ -28,7 +28,7 @@ install -Dm755 "$binaries/triib-cli" "$destdir$prefix/bin/triib-cli"
 install -Dm755 "$binaries/triib-netraw" "$destdir$prefix/lib/triib/triib-netraw"
 install -Dm755 "$root/packaging/linux/endpoint-check" "$destdir$prefix/lib/triib/endpoint-check"
 if [ -n "${FFMPEG_DIR:-}" ]; then
-    for library in avcodec avutil swscale; do
+    for library in avcodec avdevice avfilter avformat avutil swresample swscale; do
         soname=$(readelf -d "$FFMPEG_DIR/lib/lib$library.so" | sed -n 's/.*(SONAME).*\[\(.*\)\]/\1/p')
         install -Dm644 "$FFMPEG_DIR/lib/$soname" "$destdir$prefix/lib/triib/$soname"
     done

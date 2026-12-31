@@ -11,7 +11,8 @@ use iced::advanced::graphics::geometry::Renderer as _;
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer::{self, Quad};
 use iced::advanced::text::{Alignment, Shaping};
-use iced::advanced::widget::{Tree, Widget, tree};
+use iced::advanced::widget::operation::scrollable::{self, AbsoluteOffset, RelativeOffset};
+use iced::advanced::widget::{Operation, Tree, Widget, tree};
 use iced::advanced::{Clipboard, Renderer as _, Shell};
 use iced::alignment::Vertical;
 use iced::font::Weight;
@@ -24,10 +25,12 @@ use iced::{
 };
 use scramble_ui::font::{ICONS, ICONS_FILLED, TEXT};
 use scramble_ui::icon::Icon;
+use scramble_ui::spoken::{self, Meaning, Role};
 use scramble_ui::{Scheme, blend, faded};
 
-use super::{Cell, FormatMenu, Grid, Hover, Line, Side, State};
+use super::{Cell, FormatMenu, Grid, Heading, Hover, Line, Side, State};
 use crate::app::Message;
+use crate::fl;
 use crate::network::Action;
 use crate::text::{Fitted, fit, measure};
 
@@ -364,6 +367,144 @@ impl Matrix {
     }
 }
 
+impl Matrix {
+    fn tell_columns(&self, operation: &mut dyn Operation, corner: Vector) {
+        for (column, heading) in self.grid.columns.iter().enumerate() {
+            // A heading leans right by as much as it rises.
+            let part = |from: f32, to: f32| {
+                let middle = f32::midpoint(from, to);
+                Rectangle {
+                    x: column as f32 * CELL + middle,
+                    y: HEADER - to,
+                    width: CELL,
+                    height: to - from,
+                } + corner
+            };
+            let from = if heading.collapsed.is_some() {
+                self.tell_chevron(operation, part(4.0, 24.0), Side::Talker, column);
+                24.0
+            } else {
+                4.0
+            };
+            self.tell_heading(operation, part(from, 76.0), heading, || {
+                self.grid.column_name(column)
+            });
+        }
+    }
+
+    fn tell_rows(&self, operation: &mut dyn Operation, corner: Vector, width: f32) {
+        for (row, heading) in self.grid.rows.iter().enumerate() {
+            let part = |from: f32, to: f32| {
+                Rectangle {
+                    x: from,
+                    y: row as f32 * CELL,
+                    width: to - from,
+                    height: CELL,
+                } + corner
+            };
+            let from = if heading.collapsed.is_some() {
+                let end = 8.0 + CHEVRON_REACH;
+                self.tell_chevron(operation, part(0.0, end), Side::Listener, row);
+                end
+            } else {
+                0.0
+            };
+            self.tell_heading(operation, part(from, width), heading, || {
+                self.grid.row_name(row)
+            });
+        }
+    }
+
+    fn tell_chevron(
+        &self,
+        operation: &mut dyn Operation,
+        bounds: Rectangle,
+        side: Side,
+        index: usize,
+    ) {
+        let (heading, name) = match side {
+            Side::Talker => (&self.grid.columns[index], fl!("matrix-talker-outputs")),
+            Side::Listener => (&self.grid.rows[index], fl!("matrix-listener-inputs")),
+        };
+        spoken::tell(operation, bounds, || {
+            Meaning::button(format!("{}, {name}", heading.said()))
+                .open(heading.collapsed == Some(false))
+        });
+    }
+
+    fn tell_heading(
+        &self,
+        operation: &mut dyn Operation,
+        bounds: Rectangle,
+        heading: &Heading,
+        name: impl FnOnce() -> String,
+    ) {
+        spoken::tell(operation, bounds, || {
+            Meaning::button(name()).selected(self.grid.selected == Some(heading.line.entity()))
+        });
+    }
+
+    fn tell_cells(&self, operation: &mut dyn Operation, corner: Vector) {
+        for row in 0..self.grid.rows.len() {
+            for column in 0..self.grid.columns.len() {
+                let cell = self.grid.cell(row, column);
+                let bounds = Rectangle {
+                    x: column as f32 * CELL,
+                    y: row as f32 * CELL,
+                    width: CELL,
+                    height: CELL,
+                } + corner;
+                let route = || {
+                    let talker = self.grid.column_name(column);
+                    format!(
+                        "{talker} {} {}",
+                        crate::i18n::arrow(&talker),
+                        self.grid.row_name(row)
+                    )
+                };
+                match cell {
+                    Cell::Blank | Cell::Own => {}
+                    Cell::Count(count) => spoken::tell(operation, bounds, || {
+                        let said = if count == 0 {
+                            fl!("matrix-group-none")
+                        } else {
+                            fl!("matrix-group-connected", count = count)
+                        };
+                        Meaning::new(Role::Text).label(format!("{}. {said}", route()))
+                    }),
+                    Cell::Stream { state, action } => spoken::tell(operation, bounds, || {
+                        Meaning::new(Role::Checkbox)
+                            .label(format!("{}. {}", route(), state.label()))
+                            .selected(matches!(
+                                state,
+                                State::Connected | State::Waiting | State::Trouble
+                            ))
+                            .enabled(action.is_some())
+                    }),
+                }
+            }
+        }
+    }
+}
+
+/// Lets a screen reader bring a row into view.
+struct Scrolled<'a> {
+    state: &'a mut Memory,
+    max: Vector,
+}
+
+impl scrollable::Scrollable for Scrolled<'_> {
+    fn snap_to(&mut self, _offset: RelativeOffset<Option<f32>>) {}
+
+    fn scroll_to(&mut self, _offset: AbsoluteOffset<Option<f32>>) {}
+
+    fn scroll_by(&mut self, offset: AbsoluteOffset, _bounds: Rectangle, _content: Rectangle) {
+        let at = &mut self.state.offset;
+        at.x = (at.x + offset.x).clamp(0.0, self.max.x);
+        at.y = (at.y + offset.y).clamp(0.0, self.max.y);
+    }
+}
+
 /// Moves the dragged thumb's grab point to `point`.
 fn drag_to(parts: &Parts, state: &mut Memory, drag: Drag, point: Point) {
     let offset = parts.clamp(state.offset);
@@ -419,6 +560,55 @@ impl Widget<Message, Theme, iced::Renderer> for Matrix {
             .min(max.height)
             .max(LEAST_HEIGHT.min(content.height));
         layout::Node::new(Size::new(width, height))
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        _renderer: &iced::Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        let state = tree.state.downcast_mut::<Memory>();
+        let bounds = layout.bounds();
+        let parts = Parts::new(&self.grid, bounds.size());
+        let offset = parts.drawn(state.offset);
+        let max = parts.max;
+        let corner = Vector::new(bounds.x, bounds.y);
+        let below = corner + Vector::new(0.0, HEADER);
+        let beside = below + Vector::new(parts.headings_x(), 0.0);
+        let mut region = |operation: &mut dyn Operation, at: Vector, size, content, moved| {
+            let at = Point::ORIGIN + at;
+            let mut scrolled = Scrolled { state, max };
+            operation.scrollable(
+                None,
+                Rectangle::new(at, size),
+                Rectangle::new(at, content),
+                moved,
+                &mut scrolled,
+            );
+        };
+        let across = Size::new(parts.headings_x() + parts.heading, HEADER);
+        region(
+            operation,
+            corner,
+            across,
+            across,
+            Vector::new(offset.x, 0.0),
+        );
+        operation.traverse(&mut |operation| self.tell_columns(operation, corner));
+        let headings = Size::new(parts.heading, parts.view.height);
+        let rows = Size::new(parts.heading, parts.content.height);
+        region(
+            operation,
+            beside,
+            headings,
+            rows,
+            Vector::new(0.0, offset.y),
+        );
+        operation.traverse(&mut |operation| self.tell_rows(operation, beside, parts.heading));
+        region(operation, below, parts.view, parts.content, offset);
+        operation.traverse(&mut |operation| self.tell_cells(operation, below));
     }
 
     fn update(

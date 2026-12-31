@@ -94,6 +94,9 @@ while IFS= read -r -d '' binary; do
         *) problems+=("$name links $library, which macOS does not have") ;;
         esac
     done < <(otool -L "$binary" | tail -n +2 | awk '{print $1}')
+    # It came with macOS 12.3.
+    otool -l "$binary" | grep -B 2 'name .*/ScreenCaptureKit ' | grep -q 'cmd LC_LOAD_DYLIB' &&
+        problems+=("$name needs ScreenCaptureKit to start")
     lipo -archs "$binary" | grep -qw "$arch" || problems+=("$name has no $arch code")
     # LC_BUILD_VERSION's minos, or for a target before macOS 10.14, as an
     # Intel build's is, LC_VERSION_MIN_MACOSX's version.

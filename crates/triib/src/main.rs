@@ -4,13 +4,12 @@
 mod agents;
 mod app;
 mod column_resize;
-mod control;
 mod controls_view;
 mod crash;
 mod describe;
 mod device_log;
 mod diagnostics_view;
-mod dialog;
+mod edition;
 mod entity_table;
 mod firmware;
 mod header_band;
@@ -27,9 +26,7 @@ mod mac;
 mod mac_meters;
 mod mapping_view;
 mod matrix;
-mod mcp;
-#[cfg(target_os = "macos")]
-mod menu_macos;
+mod menu;
 mod meters;
 mod monitor;
 mod netmap;
@@ -37,16 +34,12 @@ mod network;
 mod presets;
 mod preview;
 mod rendering;
-#[cfg(target_os = "macos")]
-mod sandbox_macos;
 mod settings;
 mod settings_view;
 mod storage;
 #[cfg(test)]
 mod store_pictures;
 mod text;
-#[cfg(target_os = "macos")]
-mod title_bar_macos;
 mod tools;
 mod topology;
 mod update;
@@ -56,15 +49,15 @@ mod view;
 mod wireless_view;
 
 use std::io::Write;
-use std::sync::{Mutex, OnceLock};
 
-use iced::futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
-use scramble_ui::{font, omarchy};
+use scramble_control::{Call, channel, mcp};
+use scramble_system::sandbox;
+use scramble_ui::inbox::Inbox;
+use scramble_ui::{font, menu_bar};
 
 /// Events from background threads, delivered through a subscription.
 #[derive(Debug, Clone)]
 pub enum External {
-    OmarchyThemeChanged,
     Interfaces(Vec<avb_net::Interface>),
     Network(network::Report),
     /// What avb-endpointd says it is doing, or `None` when it is not
@@ -81,28 +74,31 @@ pub enum External {
     Monitor(monitor::Status),
     /// A request on the control channel, for `triib --mcp` and other
     /// programs.
-    Control(control::Call),
-    /// An item chosen in the menu bar.
-    #[cfg(target_os = "macos")]
-    Menu(menu_macos::Item),
+    Control(Call),
 }
 
-static EXTERNAL_EVENTS: Mutex<Option<UnboundedReceiver<External>>> = Mutex::new(None);
-static EXTERNAL_SENDER: OnceLock<UnboundedSender<External>> = OnceLock::new();
+pub static EXTERNAL: Inbox<External> = Inbox::new();
 
 /// Sends `event` to the app from any thread.
 pub fn post(event: External) {
-    if let Some(sender) = EXTERNAL_SENDER.get() {
-        let _ = sender.unbounded_send(event);
-    }
+    EXTERNAL.send(event);
 }
+
+/// What agents read first over `triib --mcp`.
+const INSTRUCTIONS: &str = "Controls triib, an ATDECC (IEEE 1722.1) and Milan controller for \
+AVB networks, running on the user's desktop, where the user may be watching. It acts on the \
+network interface chosen in triib. Entities are AVB devices, known by their entity ID, \
+written as 0x and 16 hex digits; their stream outputs and inputs are numbered from 0. \
+list_entities gives the entities, describe_entity one's streams, formats, clocks and \
+controls, list_connections what each listener input is bound to. Changes go to the devices \
+on the network and take effect there at once, for everyone; there is no undo.";
 
 /// How often interfaces are looked at again, for links going up or down
 /// and adapters plugged in.
 const INTERFACE_POLL: std::time::Duration = std::time::Duration::from_secs(2);
 
 fn main() -> iced::Result {
-    if !triib_store::paths::APP_STORE
+    if !edition::APP_STORE
         && let Some(code) = scramble_ui::update::run_helper(&update::APP)
     {
         std::process::exit(code);
@@ -112,7 +108,8 @@ fn main() -> iced::Result {
         match argument.as_str() {
             "--version" | "-V" => println!("triib {}", env!("CARGO_PKG_VERSION")),
             "--mcp" => {
-                if let Err(error) = mcp::run() {
+                if let Err(error) = mcp::run(&edition::APP, env!("CARGO_PKG_VERSION"), INSTRUCTIONS)
+                {
                     // eprintln! panics once the agent has closed stderr.
                     let _ = writeln!(std::io::stderr(), "triib --mcp: {error}");
                     std::process::exit(1);
@@ -138,76 +135,67 @@ fn main() -> iced::Result {
     use_netraw();
     rendering::choose();
     scramble_ui::input::remember_interface_thread();
-    let (sender, receiver) = mpsc::unbounded();
-    let _ = EXTERNAL_SENDER.set(sender);
-    *EXTERNAL_EVENTS
-        .lock()
-        .unwrap_or_else(|error| error.into_inner()) = Some(receiver);
-
-    let omarchy_dir = omarchy::current_theme_dir();
-    if let Some(dir) = omarchy_dir.clone() {
-        omarchy::watch(dir, || post(External::OmarchyThemeChanged));
-    }
-    #[cfg(target_os = "macos")]
-    if triib_store::paths::APP_STORE {
-        sandbox_macos::restore();
-    }
+    sandbox::regain_folders(&edition::APP);
     watch_interfaces();
     serve_control();
-    #[cfg(target_os = "macos")]
-    menu_macos::set_handler();
     if host::SUPPORTED {
         watch_endpoints();
-    } else if !triib_store::paths::APP_STORE {
+    } else if !edition::APP_STORE {
         watch_audio_devices();
     }
 
-    iced::application(
-        move || app::Triib::boot(omarchy_dir.clone()),
-        update,
-        app::Triib::view,
-    )
-    .settings(iced::Settings {
-        id: Some(app::APP_ID.to_owned()),
-        fonts: font::files().collect(),
-        default_font: font::TEXT,
-        default_text_size: font::DEFAULT_SIZE.into(),
-        antialiasing: true,
-        ..iced::Settings::default()
-    })
-    .window(iced::window::Settings {
-        size: iced::Size::new(1280.0, 800.0),
-        icon: window_icon(),
-        min_size: Some(iced::Size::new(360.0, 480.0)),
-        // On Linux, the app id desktops match windows and launchers by.
-        #[cfg(target_os = "linux")]
-        platform_specific: iced::window::settings::PlatformSpecific {
-            application_id: app::APP_ID.to_owned(),
-            ..Default::default()
-        },
-        // On macOS, the title bar is transparent over triib's own chrome,
-        // which runs up behind it; see `Triib::title_bar`.
-        #[cfg(target_os = "macos")]
-        platform_specific: iced::window::settings::PlatformSpecific {
-            titlebar_transparent: true,
-            fullsize_content_view: true,
-            ..Default::default()
-        },
-        ..iced::window::Settings::default()
-    })
-    .title(app::Triib::title)
-    .theme(app::Triib::theme)
-    .subscription(app::Triib::subscription)
-    .run()
+    iced::application(boot, update, app::Triib::view)
+        .settings(iced::Settings {
+            id: Some(app::APP_ID.to_owned()),
+            fonts: font::files().collect(),
+            default_font: font::TEXT,
+            default_text_size: font::DEFAULT_SIZE.into(),
+            antialiasing: true,
+            ..iced::Settings::default()
+        })
+        .window(iced::window::Settings {
+            size: iced::Size::new(1280.0, 800.0),
+            icon: window_icon(),
+            min_size: Some(iced::Size::new(360.0, 480.0)),
+            // On Linux, the app id desktops match windows and launchers by.
+            #[cfg(target_os = "linux")]
+            platform_specific: iced::window::settings::PlatformSpecific {
+                application_id: app::APP_ID.to_owned(),
+                ..Default::default()
+            },
+            // On macOS, the title bar is transparent over triib's own chrome,
+            // which runs up behind it; see `Triib::title_bar`.
+            #[cfg(target_os = "macos")]
+            platform_specific: iced::window::settings::PlatformSpecific {
+                titlebar_transparent: true,
+                fullsize_content_view: true,
+                ..Default::default()
+            },
+            ..iced::window::Settings::default()
+        })
+        .title(app::Triib::title)
+        .theme(app::Triib::theme)
+        .subscription(app::Triib::subscription)
+        .run()
 }
 
-/// Runs `message`; on macOS the menu bar's checks then follow what it
-/// changed, however it came.
+fn boot() -> (app::Triib, iced::Task<app::Message>) {
+    let (triib, task) = app::Triib::boot();
+    show_menus(&triib);
+    (triib, task)
+}
+
 fn update(triib: &mut app::Triib, message: app::Message) -> iced::Task<app::Message> {
     let task = triib.update(message);
-    #[cfg(target_os = "macos")]
-    menu_macos::check(&triib.settings);
+    show_menus(triib);
     task
+}
+
+/// Puts up the menu bar, whose checks and language follow the settings.
+fn show_menus(triib: &app::Triib) {
+    if cfg!(target_os = "macos") {
+        menu_bar::show(&menu::menus(&triib.settings));
+    }
 }
 
 /// Has raw sockets come from triib-netraw, or avb-endpointd's helper where that cannot start.
@@ -238,8 +226,8 @@ fn prefer_vulkan() {
 /// Opens the control channel, whose calls the app answers; triib runs
 /// without it where it cannot be opened.
 fn serve_control() {
-    let opened = control::address()
-        .and_then(|address| control::serve(address, |call| post(External::Control(call))));
+    let opened = channel::Address::of(&edition::APP)
+        .and_then(|address| channel::serve(address, |call| post(External::Control(call))));
     if let Err(error) = opened {
         eprintln!("triib: running without the control channel: {error}");
     }
@@ -346,15 +334,6 @@ fn watch_endpoints() {
                 std::thread::sleep(std::time::Duration::from_secs(2));
             }
         });
-}
-
-/// Hands the receiver to the subscription once.
-fn external_events() -> impl iced::futures::Stream<Item = External> {
-    let receiver = EXTERNAL_EVENTS
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .take();
-    iced::futures::StreamExt::flatten(iced::futures::stream::iter(receiver))
 }
 
 #[cfg(test)]

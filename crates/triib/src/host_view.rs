@@ -70,7 +70,7 @@ pub fn starting_step(triib: &Triib, entity_id: EntityId) -> String {
 /// What the Entities view's bar says of this computer's own entities: why
 /// it cannot have any, or what they wait on.
 pub fn note(triib: &Triib) -> Option<String> {
-    if triib_store::paths::APP_STORE {
+    if crate::edition::APP_STORE {
         let interface = triib.interface()?.name.clone();
         return Some(fl!("mac-avb-held", interface = interface));
     }

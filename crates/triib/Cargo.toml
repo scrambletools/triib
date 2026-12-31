@@ -12,20 +12,22 @@ repository.workspace = true
 workspace = true
 
 [features]
-# Watching a video stream in the inspector, decoded by FFmpeg on Linux and macOS.
-video-preview = ["dep:ffmpeg-next"]
+# Watching a video stream in the inspector, played by scramble-media on Linux and macOS.
+video-preview = ["dep:scramble-media", "dep:scramble-media-view"]
 # The Mac App Store's triib, for packaging/macos/bundle.sh --app-store.
-app-store = ["triib-store/app-store", "dep:raw-ether", "raw-ether/ethernet-channel", "dep:winit", "winit/macos-public-api"]
+app-store = ["dep:raw-ether", "raw-ether/ethernet-channel", "dep:winit", "winit/macos-public-api"]
 
 [dependencies]
 iced = { version = "0.14", features = ["advanced", "canvas"] }
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 scramble-ui = { workspace = true, features = ["update"] }
+scramble-system = { workspace = true, features = ["settings", "words"] }
+# Outside control: the control channel, and `triib --mcp` for AI agents.
+scramble-control = { workspace = true, features = ["channel", "mcp", "tools"] }
 atdecc = { workspace = true, features = ["std"] }
 avb-mrp.workspace = true
 avb-net = { workspace = true, features = ["std"] }
-triib-store.workspace = true
 triib-devicelog.workspace = true
 triib-firmware.workspace = true
 avb-endpointd.workspace = true
@@ -33,25 +35,16 @@ avb-stream.workspace = true
 i18n-embed = { version = "0.16", features = ["desktop-requester", "fluent-system"] }
 i18n-embed-fl = "0.10"
 rust-embed = { version = "8", features = ["debug-embed"] }
-# Outside control: the control channel, and `triib --mcp` for AI agents.
-interprocess = "2"
 serde_json = "1"
-rmcp = { version = "3", default-features = false, features = ["server", "transport-io"] }
-tokio = { version = "1", features = ["rt", "sync"] }
 schemars = "1"
 
-# The folder dialogs Settings opens: the XDG desktop portal on Linux, the
-# system's own dialogs elsewhere, as prev has them.
 [target.'cfg(target_os = "linux")'.dependencies]
-ashpd = { version = "0.13", default-features = false, features = ["async-io", "file_chooser"] }
 # The portal's helper drops triib's capabilities.
 libc = "0.2"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
-ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-scaling"], optional = true }
-
-[target.'cfg(not(target_os = "linux"))'.dependencies]
-rfd = { version = "0.15", default-features = false }
+scramble-media = { workspace = true, optional = true }
+scramble-media-view = { workspace = true, optional = true }
 
 # The Core Audio device macOS makes of the Mac's own AVB entity.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -61,8 +54,6 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 # A tap on what the Mac sends, through an aggregate device around it.
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSString", "NSURL", "NSUserDefaults", "NSUUID", "NSValue"] }
-# The menu bar.
-muda = { version = "0.20", default-features = false }
 # The title bar, transparent over triib's toolbar.
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSView", "NSWindow", "objc2-core-foundation"] }
 # The tap's functions, looked up when used, as macOS before 14.2 lacks them.
@@ -70,10 +61,6 @@ libc = "0.2"
 # avb-net's sockets, which the app-store feature makes Ethernet channels.
 raw-ether = { workspace = true, optional = true }
 winit = { workspace = true, optional = true }
-
-[target.'cfg(windows)'.dependencies]
-# `triib --mcp` keeps its pipes from the triib it starts.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console"] }
 
 [dev-dependencies]
 iced_test = "0.14"

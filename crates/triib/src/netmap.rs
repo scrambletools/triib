@@ -840,7 +840,7 @@ fn topology_of(triib: &Triib) -> Topology {
     // The App Store's triib never listens for gPTP, so this computer's
     // place is no problem of the network's to show, and it is left out.
     let placed = matches!(triib.network_state, NetworkState::Running { .. })
-        && !triib_store::paths::APP_STORE
+        && !crate::edition::APP_STORE
         && !shown_by_entities;
     let host = placed.then(|| match Plugged::of(&triib.peers, entity) {
         _ if triib.cannot_listen.is_some() => HostReport::CannotListen,

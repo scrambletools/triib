@@ -15,6 +15,7 @@ use iced::widget::{slider, toggler};
 use iced::{Center, Element, Fill, Length, Theme};
 use scramble_ui::component::Backdrop;
 use scramble_ui::font::{Type, styled};
+use scramble_ui::spoken::{Meaning, Role, spoken};
 use scramble_ui::{Scheme, button, dropdown, style};
 
 use crate::app::{Message, Triib};
@@ -232,6 +233,7 @@ fn level<'a>(
     .style(|theme: &Theme, status| {
         style::slider(Backdrop::ContainerLow.color(&Scheme::of(theme)))(theme, status)
     });
+    let rail = spoken(Meaning::new(Role::Slider).value(text.to_string()), rail);
     iced::widget::row![
         rail,
         styled(text.to_string(), Type::BodyMedium)

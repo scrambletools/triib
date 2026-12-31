@@ -12,6 +12,7 @@ use scramble_ui::button::{self, Kind};
 use scramble_ui::dropdown::{self, Entry};
 use scramble_ui::font::{TEXT, Type, styled};
 use scramble_ui::icon::{self, Icon};
+use scramble_ui::spoken::{Meaning, spoken};
 use scramble_ui::{component, dir, style};
 
 use crate::app::{Message, Triib};
@@ -293,7 +294,12 @@ fn media_clock_cell<'a>(
     });
     match picker {
         // As wide as its column, as the table lays fixed cells out apart.
-        Some(picker) => container(picker).width(Length::Fixed(width)).into(),
+        Some(picker) => {
+            let name = Meaning::hint(EntityField::MediaClock.label());
+            container(spoken(name, picker))
+                .width(Length::Fixed(width))
+                .into()
+        }
         // Its text where a picker's starts, so the column's values line
         // up.
         None => {
@@ -782,9 +788,11 @@ mod tests {
 
         // The columns survive saving and loading.
         let file = std::env::temp_dir().join(format!("triib-columns-{}.toml", std::process::id()));
-        triib_store::save(&file, &triib.settings).unwrap();
+        scramble_system::settings::save(&file, &triib.settings).unwrap();
         let saved = std::fs::read_to_string(&file).unwrap();
-        let loaded: Settings = triib_store::load_or_create(&file).unwrap();
+        let loaded: Settings = scramble_system::settings::load_or_create(&file, None)
+            .unwrap()
+            .0;
         let _ = std::fs::remove_file(&file);
         assert!(saved.contains("\"mac-address\""), "{saved}");
         assert_eq!(loaded.entity_columns, before);
@@ -1022,8 +1030,11 @@ mod tests {
 
         // Fields, order and widths survive saving and loading.
         let file = std::env::temp_dir().join(format!("triib-widths-{}.toml", std::process::id()));
-        triib_store::save(&file, &triib.settings).unwrap();
-        let loaded: crate::settings::Settings = triib_store::load_or_create(&file).unwrap();
+        scramble_system::settings::save(&file, &triib.settings).unwrap();
+        let loaded: crate::settings::Settings =
+            scramble_system::settings::load_or_create(&file, None)
+                .unwrap()
+                .0;
         let _ = std::fs::remove_file(&file);
         assert_eq!(loaded.entity_columns, triib.settings.entity_columns);
         assert_eq!(

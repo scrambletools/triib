@@ -24,12 +24,15 @@ raw-ether = "0.2.3"
 winit = { version = "0.30.13", default-features = false }
 # This computer's entities run in avb-endpointd, shared with plaa.
 avb-endpointd = "0.8.0"
-triib-store = { path = "crates/triib-store", version = "2.0.0" }
 triib-firmware = { path = "crates/triib-firmware", version = "2.0.0" }
 triib-devicelog = { path = "crates/triib-devicelog", version = "2.0.0" }
 # Pinned by revision, as prev pins it. A git-ignored .cargo/config.toml can
 # point it at a local checkout while changing both (see the README).
-scramble-ui = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff", version = "0.1.0" }
+scramble-ui = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad", version = "0.1.0" }
+scramble-system = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad", version = "0.1.0" }
+scramble-control = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad", version = "0.1.0" }
+scramble-media = { git = "https://github.com/scrambletools/scramble-media", rev = "35d85a20bf3bfa56fe7f05633244a036725fc7c4", version = "0.1.0" }
+scramble-media-view = { git = "https://github.com/scrambletools/scramble-media", rev = "35d85a20bf3bfa56fe7f05633244a036725fc7c4", version = "0.1.0" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -42,15 +45,14 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
-# Right to left text in text inputs, the keyboard layout in use, drawing
-# on the CPU when the GPU's window surface can't be set up, and windows as
-# large as the GPU allows; the copies live with scramble-ui, see its
-# vendor/PATCHES.md.
+# scramble-ui's fixes to iced and its window crates; see its vendor/PATCHES.md.
 [patch.crates-io]
-iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
-iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
-iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
-winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "79ce32c031f67edaeb03d6171fa42ba629b9afff" }
+iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
+iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
+iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
+iced_winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
+smithay-clipboard = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
+winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
 # Until atdecc 0.6.2 is on crates.io.
 atdecc = { git = "https://github.com/scrambletools/avb", rev = "400c55b7832f30f17097d79b9a2011e238ea9611" }
 avb-mrp = { git = "https://github.com/scrambletools/avb", rev = "400c55b7832f30f17097d79b9a2011e238ea9611" }

@@ -1,7 +1,7 @@
 //! The app's settings and window state, kept in `triib.toml`.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use atdecc::EntityId;
 
@@ -16,38 +16,22 @@ pub const SYSTEM_LANGUAGE: &str = "system";
 /// Where presets are kept unless the settings say otherwise: `presets` in
 /// the data folder.
 pub fn default_presets_folder() -> PathBuf {
-    triib_store::paths::data_dir()
+    crate::edition::APP
+        .data_dir()
         .map(|dir| dir.join("presets"))
         .unwrap_or_default()
 }
 
-/// Paths written with `~` for the home folder, and read back expanded.
-mod home_path {
-    use std::path::{Path, PathBuf};
-
-    use serde::{Deserialize, Deserializer, Serializer};
-
-    pub fn serialize<S: Serializer>(path: &Path, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&triib_store::paths::abbreviate_home(path).to_string_lossy())
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<PathBuf, D::Error> {
-        let text = String::deserialize(deserializer)?;
-        Ok(triib_store::paths::expand_home(Path::new(&text)))
-    }
-}
-
 /// A path read with `~` for the home folder, and never written.
 mod old_home_path {
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
 
-    use serde::{Deserialize, Deserializer};
+    use serde::Deserializer;
 
     pub fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
     ) -> Result<Option<PathBuf>, D::Error> {
-        let text = String::deserialize(deserializer)?;
-        Ok(Some(triib_store::paths::expand_home(Path::new(&text))))
+        scramble_system::settings::home_path::deserialize(deserializer).map(Some)
     }
 }
 
@@ -170,7 +154,7 @@ pub struct Settings {
     /// Leave interfaces without a PTP hardware clock out of it.
     pub hide_unclocked_interfaces: bool,
     /// The folder presets are kept in.
-    #[serde(with = "home_path")]
+    #[serde(with = "scramble_system::settings::home_path")]
     pub presets_folder: PathBuf,
     /// The file this computer's entities were listed in before
     /// avb-endpointd ran them, read for an interface without a file of its
@@ -458,11 +442,14 @@ impl Settings {
         if cfg!(test) {
             return (Self::default(), None);
         }
-        let Some(path) = triib_store::paths::config_file() else {
+        let Some(path) = crate::edition::APP.config_file() else {
             return (Self::default(), Some(crate::fl!("settings-no-place")));
         };
-        match triib_store::load_or_create::<Self>(&path) {
-            Ok(settings) => (settings.tidied(), None),
+        match scramble_system::settings::load_or_create::<Self>(&path, None) {
+            Ok((settings, unsaved)) => (
+                settings.tidied(),
+                unsaved.map(|error| unsaved_text(&path, &error)),
+            ),
             Err(error) => (
                 Self::default(),
                 Some(crate::fl!(
@@ -494,16 +481,19 @@ impl Settings {
         if cfg!(test) {
             return Ok(());
         }
-        let path =
-            triib_store::paths::config_file().ok_or_else(|| crate::fl!("settings-no-place"))?;
-        triib_store::save(&path, self).map_err(|error| {
-            crate::fl!(
-                "settings-unsaved",
-                path = path.display().to_string(),
-                error = error.to_string()
-            )
-        })
+        let path = crate::edition::APP
+            .config_file()
+            .ok_or_else(|| crate::fl!("settings-no-place"))?;
+        scramble_system::settings::save(&path, self).map_err(|error| unsaved_text(&path, &error))
     }
+}
+
+fn unsaved_text(path: &Path, error: &std::io::Error) -> String {
+    crate::fl!(
+        "settings-unsaved",
+        path = path.display().to_string(),
+        error = error.to_string()
+    )
 }
 
 #[cfg(test)]
@@ -513,7 +503,7 @@ mod tests {
     #[test]
     fn names_given_up_load_as_what_took_their_place() {
         let file = std::env::temp_dir().join(format!("triib-renamed-{}.toml", std::process::id()));
-        triib_store::save(&file, &Settings::default()).unwrap();
+        scramble_system::settings::save(&file, &Settings::default()).unwrap();
         // The media clock view and the clock source column, as an older
         // triib saved them, beside the media clock column, and the
         // grandmaster's column by its older name.
@@ -524,8 +514,9 @@ mod tests {
             .replace("\"grandmaster\"", "\"btc\"");
         assert_ne!(older, saved);
         std::fs::write(&file, older).unwrap();
-        let loaded = triib_store::load_or_create::<Settings>(&file)
+        let loaded = scramble_system::settings::load_or_create::<Settings>(&file, None)
             .unwrap()
+            .0
             .tidied();
         let _ = std::fs::remove_file(&file);
         assert_eq!(loaded.view, View::Entities);
@@ -538,7 +529,9 @@ mod tests {
         );
         assert_ne!(older, saved);
         std::fs::write(&file, older).unwrap();
-        let loaded = triib_store::load_or_create::<Settings>(&file).unwrap();
+        let loaded = scramble_system::settings::load_or_create::<Settings>(&file, None)
+            .unwrap()
+            .0;
         let _ = std::fs::remove_file(&file);
         assert_eq!(
             loaded.entity_column_widths.get(&EntityField::Grandmaster),
@@ -547,7 +540,9 @@ mod tests {
 
         // The log view, now a panel.
         std::fs::write(&file, saved.replace("view = \"matrix\"", "view = \"log\"")).unwrap();
-        let loaded = triib_store::load_or_create::<Settings>(&file).unwrap();
+        let loaded = scramble_system::settings::load_or_create::<Settings>(&file, None)
+            .unwrap()
+            .0;
         let _ = std::fs::remove_file(&file);
         assert_eq!(loaded.view, View::Matrix);
         assert!(!loaded.log);
@@ -564,8 +559,8 @@ mod tests {
         // Folded again, unfolded.
         settings.matrix_collapsed.toggle(Side::Listener, amp);
         let file = std::env::temp_dir().join(format!("triib-folded-{}.toml", std::process::id()));
-        triib_store::save(&file, &settings).unwrap();
-        let loaded = triib_store::load::<Settings>(&file).unwrap();
+        scramble_system::settings::save(&file, &settings).unwrap();
+        let loaded = scramble_system::settings::load::<Settings>(&file).unwrap();
         let _ = std::fs::remove_file(&file);
         let folded = &loaded.matrix_collapsed;
         assert!(folded.contains(Side::Talker, synthia));

@@ -12,6 +12,7 @@ use atdecc::EntityId;
 use atdecc::model::EntityModel;
 use iced::widget::{container, space};
 use iced::{Center, Element, Fill, Font, Task};
+use scramble_system::files::Dialog;
 use scramble_ui::button::{self, Kind, Size};
 use scramble_ui::font::{Type, styled};
 use scramble_ui::icon::Icon;
@@ -242,7 +243,7 @@ pub fn update(triib: &mut Triib, ask: Ask) -> Task<Message> {
             let name = triib.entity_name_of(entity);
             let title = fl!("device-log-save-title", entity = name.as_str());
             let file = format!("{}.log", file_stem(&name, entity));
-            return Task::perform(crate::dialog::choose_save_file(title, file), |result| {
+            return Task::perform(save_path(title, file), |result| {
                 Message::DeviceLog(Ask::SaveTo(result))
             });
         }
@@ -266,10 +267,9 @@ pub fn update(triib: &mut Triib, ask: Ask) -> Task<Message> {
             let name = triib.entity_name_of(entity);
             let title = fl!("device-log-crash-save-title", entity = name.as_str());
             let file = crash::file_name(entity);
-            return Task::perform(
-                crate::dialog::choose_save_file(title, file),
-                move |result| Message::DeviceLog(Ask::CrashTo(entity, result)),
-            );
+            return Task::perform(save_path(title, file), move |result| {
+                Message::DeviceLog(Ask::CrashTo(entity, result))
+            });
         }
         Ask::CrashTo(entity, Ok(Some(path))) => {
             if let Err(why) = read_crash(triib, entity, path) {
@@ -710,6 +710,12 @@ fn line_view(line: &Line) -> Element<'_, Message> {
         Line::Away => mark(fl!("device-log-went-away")),
         Line::Back => mark(fl!("device-log-came-back")),
     }
+}
+
+/// Asks where to save a file, offering `name`; none when cancelled.
+async fn save_path(title: String, name: String) -> Result<Option<PathBuf>, String> {
+    let saved = Dialog::new(title).save(&name).await?;
+    Ok(saved.map(|saved| saved.file.path))
 }
 
 #[cfg(test)]

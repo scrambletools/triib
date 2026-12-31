@@ -391,8 +391,9 @@ and `clang` on Arch).
 The video preview, which shows a video stream's pictures at the bottom
 of the inspector, is a build feature on Linux and macOS:
 `cargo build -p triib --features video-preview`. It needs FFmpeg's
-headers (`libavcodec-dev` and `libswscale-dev` on Debian and Ubuntu,
-`ffmpeg-free-devel` on Fedora, `ffmpeg` on Arch). On a Mac, build the
+headers (`libavcodec-dev`, `libavdevice-dev`, `libavfilter-dev`,
+`libavformat-dev`, `libswresample-dev` and `libswscale-dev` on Debian and
+Ubuntu, `ffmpeg-free-devel` on Fedora, `ffmpeg` on Arch). On a Mac, build the
 FFmpeg the app carries with `scripts/ffmpeg-build.sh` and set
 `FFMPEG_DIR` to the folder it installed in, for cargo and for
 `packaging/macos/bundle.sh`.
@@ -411,7 +412,6 @@ whether raw Ethernet is ready.
 |---|---|
 | `triib` | The app |
 | `triib-cli` | Headless controller |
-| `triib-store` | Settings and cache files |
 
 The AVB crates live in [scrambletools/avb](https://github.com/scrambletools/avb),
 shared with other apps and taken from crates.io: `atdecc` (IEEE 1722.1

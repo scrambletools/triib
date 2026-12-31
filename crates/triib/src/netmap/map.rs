@@ -19,7 +19,7 @@ use iced::advanced::graphics::geometry::Renderer as _;
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::text::{Alignment, Shaping};
-use iced::advanced::widget::{Tree, Widget, tree};
+use iced::advanced::widget::{Operation, Tree, Widget, tree};
 use iced::advanced::{Clipboard, Renderer as _, Shell};
 use iced::alignment::Vertical;
 use iced::font::Weight;
@@ -32,6 +32,7 @@ use iced::{
     window,
 };
 use scramble_ui::font::{ICONS, TEXT};
+use scramble_ui::spoken::{self, Meaning};
 use scramble_ui::{Scheme, blend, faded, motion};
 
 use super::{Card, Focus, Map, Paint, Status};
@@ -1292,6 +1293,31 @@ impl Default for Memory {
 }
 
 impl NetMap {
+    /// What a screen reader is told, each at its place in the map's own measure.
+    fn told(&self) -> Vec<(Rectangle, Meaning)> {
+        let heading = |text: &String| Meaning::new(spoken::Role::Heading).label(text);
+        let labels = self.placement.labels.iter().map(|(place, label)| {
+            let size = Size::new(DEVICE.width, 1.0);
+            (Rectangle::new(*place, size), heading(label))
+        });
+        let bands = self.placement.bands.iter().map(|(area, label)| {
+            let size = Size::new(area.width, 1.0);
+            (Rectangle::new(area.position(), size), heading(label))
+        });
+        let cards = self.placement.cards.iter().zip(&self.map.cards);
+        let cards = cards.filter_map(|(area, card)| {
+            let words = [&card.name, &card.tag, &card.subtitle];
+            let words: Vec<&str> = words
+                .into_iter()
+                .map(String::as_str)
+                .filter(|word| !word.is_empty())
+                .collect();
+            let chosen = self.map.focus == Some(card.focus);
+            Some(((*area)?, Meaning::button(words.join(", ")).selected(chosen)))
+        });
+        labels.chain(bands).chain(cards).collect()
+    }
+
     /// Whether anything flows, so the map keeps drawing frames.
     fn animates(&self) -> bool {
         self.map
@@ -1553,6 +1579,25 @@ impl Widget<Message, Theme, iced::Renderer> for NetMap {
         _limits: &layout::Limits,
     ) -> layout::Node {
         layout::Node::new(self.size)
+    }
+
+    fn operate(
+        &mut self,
+        _tree: &mut Tree,
+        layout: Layout<'_>,
+        _renderer: &iced::Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        if !spoken::is_listening(operation) {
+            return;
+        }
+        let corner = layout.bounds().position() - Point::ORIGIN + self.origin;
+        let mut things = self.told();
+        things
+            .sort_by(|(one, _), (two, _)| (one.y.total_cmp(&two.y)).then(one.x.total_cmp(&two.x)));
+        for (bounds, meaning) in things {
+            spoken::tell(operation, bounds * self.scale + corner, || meaning);
+        }
     }
 
     fn update(

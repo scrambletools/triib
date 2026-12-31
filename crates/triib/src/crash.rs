@@ -14,7 +14,9 @@ const LIMIT: u64 = 1 << 20;
 /// `$XDG_STATE_HOME/triib/crash.log`, or
 /// `~/Library/Application Support/triib/crash.log`.
 pub fn file() -> Option<PathBuf> {
-    triib_store::paths::state_dir().map(|dir| dir.join("crash.log"))
+    crate::edition::APP
+        .state_dir()
+        .map(|dir| dir.join("crash.log"))
 }
 
 /// Writes a report for every panic, on any thread, before Rust's own hook
@@ -55,7 +57,7 @@ fn report(thread: &str, location: Option<&Location>, message: &str, at: SystemTi
     let place = location
         .map(|location| format!(" at {location}"))
         .unwrap_or_default();
-    let build = if triib_store::paths::PRODUCTION {
+    let build = if crate::edition::PRODUCTION {
         ""
     } else {
         ", development build"

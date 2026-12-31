@@ -20,6 +20,7 @@ use scramble_ui::button::{self, Kind, Size};
 use scramble_ui::component::{self, TOOLBAR_HEIGHT};
 use scramble_ui::font::{Type, styled};
 use scramble_ui::icon::{self, Icon};
+use scramble_ui::spoken::{Meaning, Role, spoken};
 use scramble_ui::{Scheme, dir, dropdown, style};
 
 use crate::app::{Message, NetworkState, Triib};
@@ -470,6 +471,7 @@ pub(crate) fn filter_tool<'a>(
         scramble_ui::popover::surface(rows)
     });
     let tool = button::icon_button(Icon::FilterList)
+        .named(tip.clone())
         .selected(in_use)
         .on_press(menu(!open));
     let anchor = if open {
@@ -825,12 +827,13 @@ fn beside<'a>(
     width: f32,
 ) -> Element<'a, Message> {
     let label: String = label.into();
+    let name = label.clone();
     scramble_ui::row![
         styled(label, Type::BodyMedium)
             .style(style::on_surface_variant)
             .width(Length::Fixed(width))
             .align_x(dir::text_start()),
-        container(value)
+        container(spoken(Meaning::hint(name), value))
             .width(Fill)
             .align_x(dir::horizontal_start()),
     ]
@@ -846,11 +849,12 @@ pub(crate) fn stacked<'a>(
     value: impl Into<Element<'a, Message>>,
 ) -> Element<'a, Message> {
     let label: String = label.into();
+    let name = label.clone();
     scramble_ui::column![
         styled(label, Type::BodyMedium)
             .style(style::on_surface_variant)
             .align_x(dir::text_start()),
-        container(value)
+        container(spoken(Meaning::hint(name), value))
             .width(Fill)
             .align_x(dir::horizontal_start()),
     ]
@@ -2315,8 +2319,13 @@ fn status_bar_at(triib: &Triib, width: f32) -> Element<'_, Message> {
             space::horizontal(),
             match notice {
                 Some(notice) => iced::widget::row![
-                    styled(notice, Type::LabelMedium).style(style::error_text),
-                    button::icon_button(Icon::Close).on_press(Message::DismissNotice),
+                    spoken(
+                        Meaning::new(Role::Alert),
+                        styled(notice, Type::LabelMedium).style(style::error_text)
+                    ),
+                    button::icon_button(Icon::Close)
+                        .named(scramble_ui::labels::get().close)
+                        .on_press(Message::DismissNotice),
                 ]
                 .spacing(4)
                 .align_y(Center)
@@ -2366,7 +2375,7 @@ fn alarm_line(triib: &Triib, full: bool) -> Element<'_, Message> {
             count = (alarms.len() - 1)
         );
     }
-    iced::widget::mouse_area(
+    let alarm = iced::widget::mouse_area(
         iced::widget::row![
             icon::icon(Icon::Warning, 16).style(style::error_text),
             styled(text, Type::LabelMedium).style(style::error_text),
@@ -2375,8 +2384,8 @@ fn alarm_line(triib: &Triib, full: bool) -> Element<'_, Message> {
         .align_y(Center),
     )
     .on_press(Message::AlarmOpened(first.entity))
-    .interaction(iced::mouse::Interaction::Pointer)
-    .into()
+    .interaction(iced::mouse::Interaction::Pointer);
+    spoken(Meaning::new(Role::Button), alarm)
 }
 
 fn speed_text(megabits: u32) -> String {
@@ -3616,7 +3625,7 @@ pub(crate) mod tests {
                 triib.preview = Some(crate::preview::Preview {
                     stream,
                     names: Default::default(),
-                    picture: Some(crate::preview::tests::bars()),
+                    playing: crate::preview::tests::bars(),
                     counts: [4512, 3, 4509, 0, 2, 0],
                     failure: None,
                 });
@@ -3948,7 +3957,7 @@ pub(crate) mod tests {
         triib.preview = Some(crate::preview::Preview {
             stream: (MAC_MINI, false, 0),
             names: Default::default(),
-            picture: None,
+            playing: None,
             counts: [0; 6],
             failure: None,
         });
@@ -4065,6 +4074,35 @@ pub(crate) mod tests {
         triib
     }
 
+    /// What a screen reader is told of the window, and what each thing's press does.
+    pub fn heard(triib: &Triib, size: Size) -> Vec<(scramble_ui::spoken::Said, Vec<Message>)> {
+        use iced_test::core::renderer::Headless;
+        use iced_test::runtime::user_interface::{Cache, UserInterface};
+
+        let mut renderer = iced::futures::executor::block_on(<iced::Renderer as Headless>::new(
+            scramble_ui::font::TEXT,
+            16.0.into(),
+            Some("tiny-skia"),
+        ))
+        .expect("a renderer");
+        let mut interface =
+            UserInterface::build(window(triib), size, Cache::default(), &mut renderer);
+        let mut listener = scramble_ui::spoken::Listener::default();
+        interface.operate(&renderer, &mut listener);
+        let mut heard = listener.finish();
+        heard.recognize(&[], &mut 0);
+        let press = |id| {
+            let mut simulator = simulate(triib, size);
+            if let Some(middle) = heard.middle(id, size) {
+                simulator.point_at(middle);
+                let _ = simulator.simulate(iced_test::simulator::click());
+            }
+            simulator.into_messages().collect()
+        };
+        let told = heard.said.iter().filter(|said| said.role.is_pressed());
+        told.map(|said| (said.clone(), press(said.id))).collect()
+    }
+
     pub fn simulate(triib: &Triib, size: Size) -> iced_test::Simulator<'_, Message> {
         iced_test::Simulator::with_size(
             iced::Settings {
@@ -4075,6 +4113,71 @@ pub(crate) mod tests {
             size,
             window(triib),
         )
+    }
+
+    /// All a screen reader can press is named, and each matrix cell, heading and map card does its own thing.
+    #[test]
+    fn a_screen_reader_can_work_the_matrix_and_the_map() {
+        use crate::settings::View;
+        use scramble_ui::spoken::Role;
+
+        let interface = avb_net::Interface {
+            name: "enp6s0".to_owned(),
+            mac: avb_net::MacAddress([0x9c, 0x6b, 0x00, 0x30, 0x9a, 0x2b]),
+            up: true,
+            speed: None,
+            physical: true,
+            wireless: false,
+            hardware_clock: None,
+        };
+        let (entities, models) = bench();
+        let mut triib = Triib::sample(Settings::default(), interface, entities, models);
+        let size = Size::new(1600.0, 1200.0);
+        let everything = |triib: &Triib| {
+            for (said, _) in heard(triib, size) {
+                assert!(!said.label.is_empty(), "{said:?}");
+            }
+        };
+        triib.selected = Some(WIRED_ESP);
+        everything(&triib);
+        triib.settings_open = true;
+        everything(&triib);
+        assert!(
+            heard(&triib, size)
+                .iter()
+                .all(|(said, _)| said.label != "Presets")
+        );
+        triib.settings_open = false;
+        triib.presets_open = true;
+        everything(&triib);
+        triib.presets_open = false;
+        triib.selected = None;
+        for view in [View::Matrix, View::Network, View::Entities] {
+            triib.settings.view = view;
+            let told = heard(&triib, size);
+            let (mut cells, mut chevrons, mut cards) = (0, 0, 0);
+            for (said, messages) in &told {
+                assert!(!said.label.is_empty(), "{view:?}: {said:?}");
+                let act = messages.iter().any(|message| {
+                    matches!(message, Message::Act(_) | Message::MatrixFormatsOpened(_))
+                });
+                if view == View::Matrix && said.role == Role::Checkbox {
+                    assert_eq!(act, said.enabled, "{said:?}: {messages:?}");
+                    cells += 1;
+                }
+                let toggled =
+                    |message: &Message| matches!(message, Message::MatrixCollapseToggled(..));
+                chevrons += usize::from(messages.iter().any(toggled));
+                let focused =
+                    |message: &Message| matches!(message, Message::NetworkFocused(Some(_)));
+                cards += usize::from(messages.iter().any(focused));
+            }
+            match view {
+                View::Matrix => assert!(cells > 0 && chevrons > 0),
+                View::Network => assert!(cards > 0),
+                _ => {}
+            }
+        }
     }
 
     /// Where the window manager draws no title bar, the toolbar ends with a
