@@ -28,7 +28,7 @@ $SystemDlls = @(
     'dwmapi.dll', 'dwrite.dll', 'dxgi.dll', 'gdi32.dll', 'imm32.dll', 'iphlpapi.dll',
     'kernel32.dll', 'kernelbase.dll', 'mmdevapi.dll', 'ntdll.dll', 'ole32.dll',
     'oleaut32.dll', 'opengl32.dll', 'propsys.dll', 'secur32.dll', 'shcore.dll',
-    'shell32.dll', 'shlwapi.dll', 'user32.dll', 'userenv.dll', 'uxtheme.dll',
+    'shell32.dll', 'shlwapi.dll', 'uiautomationcore.dll', 'user32.dll', 'userenv.dll', 'uxtheme.dll',
     'version.dll', 'winmm.dll', 'winsqlite3.dll', 'ws2_32.dll'
 )
 
