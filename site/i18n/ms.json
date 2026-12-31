@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Selepas pautan berunding semula, seperti apabila kabel dipasang semula, atlantic membiarkan cap masanya dalam bingkai PTP yang diterima dan gptpd tidak dapat menggunakan satu pun daripadanya, jadi avb-endpointd memulakan semula antara muka melalui <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "Entiti milik Mac itu sendiri memerlukan port Ethernet AVB, dan pemasang memberi amaran jika Mac tiada port itu",
- "b7f67f19b6d4": "Tiada entiti hos: Windows tidak memberikan cap masa perkakasan bagi bingkai gPTP yang dihantar dari ruang pengguna, walaupun pada Intel I210"
+ "b7f67f19b6d4": "Tiada entiti hos: Windows tidak memberikan cap masa perkakasan bagi bingkai gPTP yang dihantar dari ruang pengguna, walaupun pada Intel I210",
+ "377259fdf1a3": "Sokongan triib",
+ "a48ed82ff84d": "Cara mendapatkan bantuan untuk triib dan melaporkan masalah.",
+ "f32d5a3b17e6": "Sokongan",
+ "6a1a76e7cfb2": "Untuk bantuan tentang triib, tulis kepada <a1>help@scramble.tools</a1>. Nyatakan versi triib yang anda gunakan dan sistem tempat triib berjalan.",
+ "9f937e046cc4": "Anda juga boleh melaporkan masalah secara terbuka, atau melihat laporan orang lain, di <a1>halaman isu triib di GitHub</a1>."
 }

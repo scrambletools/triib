@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "După ce legătura se renegociază, ca atunci când un cablu este introdus din nou, atlantic își lasă marcajul temporal în cadrele PTP primite și gptpd nu poate folosi niciunul dintre ele, așa că avb-endpointd repornește interfața prin <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "Entitatea proprie a Mac-ului are nevoie de un port Ethernet AVB, iar programul de instalare avertizează când Mac-ul nu are niciunul",
- "b7f67f19b6d4": "Fără entități gazdă: Windows nu oferă marcaje temporale hardware pentru cadrele gPTP trimise din spațiul utilizator, nici pe Intel I210"
+ "b7f67f19b6d4": "Fără entități gazdă: Windows nu oferă marcaje temporale hardware pentru cadrele gPTP trimise din spațiul utilizator, nici pe Intel I210",
+ "377259fdf1a3": "Asistență triib",
+ "a48ed82ff84d": "Cum obțineți ajutor pentru triib și cum raportați probleme.",
+ "f32d5a3b17e6": "Asistență",
+ "6a1a76e7cfb2": "Pentru ajutor cu triib, scrieți la <a1>help@scramble.tools</a1>. Precizați ce versiune de triib folosiți și pe ce sistem rulează.",
+ "9f937e046cc4": "Puteți și să raportați o problemă public, sau să vedeți ce au raportat alții, în <a1>tichetele triib de pe GitHub</a1>."
 }

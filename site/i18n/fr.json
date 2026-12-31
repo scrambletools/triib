@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Après une renégociation de la liaison, par exemple quand un câble est rebranché, atlantic laisse son horodatage dans les trames PTP reçues et gptpd ne peut en utiliser aucune, si bien qu’avb-endpointd redémarre l’interface via <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "L’entité propre au Mac nécessite un port Ethernet compatible AVB, et le programme d’installation avertit quand le Mac n’en a pas",
- "b7f67f19b6d4": "Pas d’entités de l’hôte : Windows ne fournit pas d’horodatages matériels pour les trames gPTP envoyées depuis l’espace utilisateur, pas même sur l’Intel I210"
+ "b7f67f19b6d4": "Pas d’entités de l’hôte : Windows ne fournit pas d’horodatages matériels pour les trames gPTP envoyées depuis l’espace utilisateur, pas même sur l’Intel I210",
+ "377259fdf1a3": "Assistance triib",
+ "a48ed82ff84d": "Comment obtenir de l’aide pour triib et signaler un problème.",
+ "f32d5a3b17e6": "Assistance",
+ "6a1a76e7cfb2": "Pour obtenir de l’aide avec triib, écrivez à <a1>help@scramble.tools</a1>. Précisez la version de triib que vous utilisez et le système sur lequel elle fonctionne.",
+ "9f937e046cc4": "Vous pouvez aussi signaler un problème publiquement, ou voir ce que d’autres ont signalé, dans les <a1>tickets de triib sur GitHub</a1>."
 }

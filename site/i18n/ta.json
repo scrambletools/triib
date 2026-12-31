@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Link மீண்டும் negotiate ஆன பிறகு, எ.கா. கேபிள் மீண்டும் செருகப்படும்போது, atlantic பெறப்பட்ட PTP frames-இல் தன் timestamp-ஐ விட்டுவிடுகிறது, gptpd அவற்றில் எதையும் பயன்படுத்த முடியாது; எனவே avb-endpointd, <code>avb-link-reset@&lt;interface&gt;</code> மூலம் interface-ஐ மறுதொடக்கம் செய்கிறது",
  "14dc3445a314": "Mac-இன் சொந்த entity-க்கு ஒரு AVB Ethernet port தேவை; Mac-இல் அது இல்லையென்றால் நிறுவி எச்சரிக்கிறது",
- "b7f67f19b6d4": "ஹோஸ்ட் entities இல்லை: user space-இலிருந்து அனுப்பப்படும் gPTP frames-க்கு Windows hardware timestamps தருவதில்லை, Intel I210-இலும் கூட"
+ "b7f67f19b6d4": "ஹோஸ்ட் entities இல்லை: user space-இலிருந்து அனுப்பப்படும் gPTP frames-க்கு Windows hardware timestamps தருவதில்லை, Intel I210-இலும் கூட",
+ "377259fdf1a3": "triib ஆதரவு",
+ "a48ed82ff84d": "triib குறித்து உதவி பெறுவதும் சிக்கல்களைப் புகாரளிப்பதும் எப்படி.",
+ "f32d5a3b17e6": "ஆதரவு",
+ "6a1a76e7cfb2": "triib குறித்த உதவிக்கு <a1>help@scramble.tools</a1> என்ற முகவரிக்கு எழுதுங்கள். நீங்கள் பயன்படுத்தும் triib பதிப்பையும் அது இயங்கும் கணினி அமைப்பையும் குறிப்பிடுங்கள்.",
+ "9f937e046cc4": "<a1>GitHub-இல் உள்ள triib சிக்கல்கள் பக்கத்தில்</a1> ஒரு சிக்கலைப் பொதுவில் புகாரளிக்கலாம் அல்லது மற்றவர்கள் புகாரளித்தவற்றைப் பார்க்கலாம்."
 }

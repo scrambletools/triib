@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Kun linkki on neuvoteltu uudelleen, esimerkiksi kun kaapeli kytketään takaisin, atlantic jättää aikaleimansa vastaanotettuihin PTP-kehyksiin, eikä gptpd voi käyttää niistä yhtäkään, joten avb-endpointd käynnistää liitännän uudelleen <code>avb-link-reset@&lt;interface&gt;</code>-yksikön kautta",
  "14dc3445a314": "Macin oma entiteetti tarvitsee AVB-Ethernet-portin, ja asennusohjelma varoittaa, jos Macissa ei ole sellaista",
- "b7f67f19b6d4": "Ei isännän entiteettejä: Windows ei anna laitteistoaikaleimoja käyttäjätilasta lähetetyille gPTP-kehyksille, ei myöskään Intel I210:ssä"
+ "b7f67f19b6d4": "Ei isännän entiteettejä: Windows ei anna laitteistoaikaleimoja käyttäjätilasta lähetetyille gPTP-kehyksille, ei myöskään Intel I210:ssä",
+ "377259fdf1a3": "triibin tuki",
+ "a48ed82ff84d": "Näin saat apua triibin käyttöön ja ilmoitat ongelmista.",
+ "f32d5a3b17e6": "Tuki",
+ "6a1a76e7cfb2": "Jos tarvitset apua triibin kanssa, kirjoita osoitteeseen <a1>help@scramble.tools</a1>. Kerro, mitä triibin versiota käytät ja missä järjestelmässä se toimii.",
+ "9f937e046cc4": "Voit myös ilmoittaa ongelmasta julkisesti tai katsoa, mitä muut ovat ilmoittaneet, <a1>triibin GitHub-sivulla</a1>."
 }

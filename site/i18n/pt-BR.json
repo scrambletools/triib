@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Depois que o link é renegociado, como quando um cabo é reconectado, o atlantic deixa seu timestamp nos quadros PTP recebidos e o gptpd não consegue usar nenhum deles, então o avb-endpointd reinicia a interface pelo <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "A entidade do próprio Mac precisa de uma porta Ethernet compatível com AVB, e o instalador avisa quando o Mac não tem nenhuma",
- "b7f67f19b6d4": "Sem entidades do host: o Windows não fornece timestamps de hardware para quadros gPTP enviados do espaço de usuário, nem mesmo na Intel I210"
+ "b7f67f19b6d4": "Sem entidades do host: o Windows não fornece timestamps de hardware para quadros gPTP enviados do espaço de usuário, nem mesmo na Intel I210",
+ "377259fdf1a3": "Suporte do triib",
+ "a48ed82ff84d": "Como obter ajuda com o triib e relatar problemas.",
+ "f32d5a3b17e6": "Suporte",
+ "6a1a76e7cfb2": "Para obter ajuda com o triib, escreva para <a1>help@scramble.tools</a1>. Informe qual versão do triib você usa e em qual sistema ele é executado.",
+ "9f937e046cc4": "Você também pode relatar um problema publicamente, ou ver o que outras pessoas relataram, nas <a1>issues do triib no GitHub</a1>."
 }

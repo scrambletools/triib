@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Etter at linken er reforhandlet, som når en kabel settes i igjen, lar atlantic tidsstempelet sitt bli liggende i mottatte PTP-rammer, og gptpd kan ikke bruke noen av dem, så avb-endpointd starter grensesnittet på nytt via <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "Mac-maskinens egen entitet trenger en Ethernet-port med AVB, og installasjonsprogrammet advarer når Mac-maskinen ikke har noen",
- "b7f67f19b6d4": "Ingen vertsentiteter: Windows gir ingen maskinvaretidsstempler for gPTP-rammer sendt fra user space, heller ikke på Intel I210"
+ "b7f67f19b6d4": "Ingen vertsentiteter: Windows gir ingen maskinvaretidsstempler for gPTP-rammer sendt fra user space, heller ikke på Intel I210",
+ "377259fdf1a3": "Støtte for triib",
+ "a48ed82ff84d": "Slik får du hjelp med triib og melder fra om problemer.",
+ "f32d5a3b17e6": "Støtte",
+ "6a1a76e7cfb2": "Skriv til <a1>help@scramble.tools</a1> for å få hjelp med triib. Oppgi hvilken versjon av triib du bruker, og hvilket system den kjører på.",
+ "9f937e046cc4": "Du kan også melde fra om et problem offentlig, eller se hva andre har meldt, i <a1>triibs saker på GitHub</a1>."
 }

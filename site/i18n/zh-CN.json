@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "链路重新协商后（例如重新插上网线时），atlantic 会把时间戳留在收到的 PTP 帧中，gptpd 一个也无法使用，因此 avb-endpointd 会通过 <code>avb-link-reset@&lt;interface&gt;</code> 重启接口",
  "14dc3445a314": "Mac 自身的实体需要支持 AVB 的以太网口，Mac 没有这种网口时，安装程序会发出警告",
- "b7f67f19b6d4": "无主机实体：Windows 不为从用户空间发送的 gPTP 帧提供硬件时间戳，Intel I210 上也是如此"
+ "b7f67f19b6d4": "无主机实体：Windows 不为从用户空间发送的 gPTP 帧提供硬件时间戳，Intel I210 上也是如此",
+ "377259fdf1a3": "triib 支持",
+ "a48ed82ff84d": "如何获取 triib 的帮助和报告问题。",
+ "f32d5a3b17e6": "支持",
+ "6a1a76e7cfb2": "如需 triib 方面的帮助，请写信至 <a1>help@scramble.tools</a1>。请说明您使用的 triib 版本以及运行它的系统。",
+ "9f937e046cc4": "您也可以在 <a1>GitHub 上的 triib 议题</a1>中公开报告问题，或查看他人报告的问题。"
 }

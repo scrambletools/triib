@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Link yeniden anlaştıktan sonra, örneğin bir kablo yeniden takıldığında, atlantic kendi zaman damgasını alınan PTP çerçevelerinin içinde bırakır ve gptpd bunların hiçbirini kullanamaz; bu yüzden avb-endpointd arayüzü <code>avb-link-reset@&lt;interface&gt;</code> üzerinden yeniden başlatır",
  "14dc3445a314": "Mac'in kendi varlığı AVB destekli bir Ethernet portu gerektirir ve Mac'te böyle bir port yoksa yükleyici uyarır",
- "b7f67f19b6d4": "Ana bilgisayar varlığı yok: Windows, kullanıcı alanından gönderilen gPTP çerçeveleri için donanım zaman damgası vermez; Intel I210'da da"
+ "b7f67f19b6d4": "Ana bilgisayar varlığı yok: Windows, kullanıcı alanından gönderilen gPTP çerçeveleri için donanım zaman damgası vermez; Intel I210'da da",
+ "377259fdf1a3": "triib desteği",
+ "a48ed82ff84d": "triib için nasıl yardım alınır ve sorunlar nasıl bildirilir.",
+ "f32d5a3b17e6": "Destek",
+ "6a1a76e7cfb2": "triib ile ilgili yardım için <a1>help@scramble.tools</a1> adresine yazın. Hangi triib sürümünü kullandığınızı ve hangi sistemde çalıştığını belirtin.",
+ "9f937e046cc4": "<a1>triib’in GitHub’daki sorun kayıtlarında</a1> bir sorunu herkese açık olarak bildirebilir veya başkalarının bildirdiklerini görebilirsiniz."
 }

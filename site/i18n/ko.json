@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "케이블을 다시 꽂을 때처럼 링크가 재협상되면 atlantic이 수신한 PTP 프레임에 타임스탬프를 남겨 두어 gptpd가 그중 어느 것도 쓸 수 없으므로, avb-endpointd가 <code>avb-link-reset@&lt;interface&gt;</code>를 통해 인터페이스를 다시 시작함",
  "14dc3445a314": "Mac 자체의 엔티티에는 AVB를 지원하는 이더넷 포트가 필요하며, Mac에 없으면 설치 프로그램이 경고함",
- "b7f67f19b6d4": "호스트 엔티티 없음: Windows는 사용자 공간에서 보낸 gPTP 프레임에 하드웨어 타임스탬프를 제공하지 않으며, Intel I210에서도 마찬가지임"
+ "b7f67f19b6d4": "호스트 엔티티 없음: Windows는 사용자 공간에서 보낸 gPTP 프레임에 하드웨어 타임스탬프를 제공하지 않으며, Intel I210에서도 마찬가지임",
+ "377259fdf1a3": "triib 지원",
+ "a48ed82ff84d": "triib에 대한 도움을 받고 문제를 신고하는 방법.",
+ "f32d5a3b17e6": "지원",
+ "6a1a76e7cfb2": "triib에 대한 도움이 필요하면 <a1>help@scramble.tools</a1> 주소로 문의하세요. 사용 중인 triib 버전과 실행 중인 시스템을 알려 주세요.",
+ "9f937e046cc4": "<a1>GitHub의 triib 이슈</a1>에서 문제를 공개적으로 신고하거나 다른 사람이 신고한 내용을 볼 수도 있습니다."
 }

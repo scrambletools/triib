@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 CATALOGS = SITE / "i18n"
 APP_I18N = ROOT / "i18n"
-PAGES = ["index.html", "guide.html", "specs.html"]
+PAGES = ["index.html", "guide.html", "specs.html", "support.html"]
 ORIGIN = "https://triib.run"
 # Languages that read right to left.
 RIGHT_TO_LEFT = {"ar", "fa", "he", "ur"}

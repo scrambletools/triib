@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Tras renegociarse el enlace, como cuando se vuelve a conectar un cable, atlantic deja su marca de tiempo dentro de las tramas PTP recibidas y gptpd no puede usar ninguna, así que avb-endpointd reinicia la interfaz mediante <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "La entidad propia del Mac necesita un puerto Ethernet compatible con AVB, y el instalador avisa si el Mac no tiene ninguno",
- "b7f67f19b6d4": "Sin entidades del equipo: Windows no da marcas de tiempo de hardware para las tramas gPTP enviadas desde el espacio de usuario, tampoco con la Intel I210"
+ "b7f67f19b6d4": "Sin entidades del equipo: Windows no da marcas de tiempo de hardware para las tramas gPTP enviadas desde el espacio de usuario, tampoco con la Intel I210",
+ "377259fdf1a3": "Soporte de triib",
+ "a48ed82ff84d": "Cómo obtener ayuda con triib e informar de problemas.",
+ "f32d5a3b17e6": "Soporte",
+ "6a1a76e7cfb2": "Para obtener ayuda con triib, escriba a <a1>help@scramble.tools</a1>. Indique qué versión de triib usa y en qué sistema se ejecuta.",
+ "9f937e046cc4": "También puede informar de un problema públicamente, o ver lo que han comunicado otras personas, en las <a1>incidencias de triib en GitHub</a1>."
 }

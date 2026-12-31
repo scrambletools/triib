@@ -23,6 +23,10 @@
   "page": "index.html",
   "text": "Specs"
  },
+ "f32d5a3b17e6": {
+  "page": "index.html",
+  "text": "Support"
+ },
  "c60f2f817f12": {
   "page": "index.html",
   "text": "Source on GitHub"
@@ -1680,6 +1684,23 @@
  "6aaf39a732de": {
   "page": "specs.html",
   "text": "triib's specifications: the systems it runs on, the standards and profiles it speaks, its own entities, its languages, the agents that can use it, the software it is built on, and where it keeps its settings.",
+  "attribute": true
+ },
+ "377259fdf1a3": {
+  "page": "support.html",
+  "text": "triib support"
+ },
+ "6a1a76e7cfb2": {
+  "page": "support.html",
+  "text": "For help with triib, write to <a1>help@scramble.tools</a1>. Say which version of triib you use and which system it runs on."
+ },
+ "9f937e046cc4": {
+  "page": "support.html",
+  "text": "You can also report a problem publicly, or see what others have reported, in <a1>triib's issues on GitHub</a1>."
+ },
+ "a48ed82ff84d": {
+  "page": "support.html",
+  "text": "How to get help with triib and report problems.",
   "attribute": true
  },
  "extra:policy-note": {

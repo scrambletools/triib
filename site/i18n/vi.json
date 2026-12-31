@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Sau khi liên kết thương lượng lại, như khi cắm lại cáp, atlantic để dấu thời gian của nó lại trong các khung PTP nhận được và gptpd không dùng được khung nào, nên avb-endpointd khởi động lại giao diện qua <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "Thực thể của chính máy Mac cần một cổng Ethernet hỗ trợ AVB, và trình cài đặt sẽ cảnh báo khi máy Mac không có cổng này",
- "b7f67f19b6d4": "Không có thực thể máy chủ: Windows không cung cấp dấu thời gian phần cứng cho các khung gPTP gửi từ user space, kể cả trên Intel I210"
+ "b7f67f19b6d4": "Không có thực thể máy chủ: Windows không cung cấp dấu thời gian phần cứng cho các khung gPTP gửi từ user space, kể cả trên Intel I210",
+ "377259fdf1a3": "Hỗ trợ triib",
+ "a48ed82ff84d": "Cách nhận trợ giúp về triib và báo cáo sự cố.",
+ "f32d5a3b17e6": "Hỗ trợ",
+ "6a1a76e7cfb2": "Để được trợ giúp về triib, hãy viết thư đến <a1>help@scramble.tools</a1>. Hãy cho biết bạn dùng phiên bản triib nào và triib chạy trên hệ thống nào.",
+ "9f937e046cc4": "Bạn cũng có thể báo cáo sự cố công khai, hoặc xem những gì người khác đã báo cáo, tại <a1>trang vấn đề của triib trên GitHub</a1>."
 }

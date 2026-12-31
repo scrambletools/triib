@@ -413,5 +413,10 @@
  "31a418686f3d": "Marvell AQC107",
  "be036a9c2abb": "Dopo una rinegoziazione del collegamento, come quando si ricollega un cavo, atlantic lascia il suo timestamp nei frame PTP ricevuti e gptpd non può usarne nessuno, quindi avb-endpointd riavvia l’interfaccia tramite <code>avb-link-reset@&lt;interface&gt;</code>",
  "14dc3445a314": "L’entità del Mac stesso richiede una porta Ethernet compatibile AVB, e il programma di installazione avvisa se il Mac non ne ha una",
- "b7f67f19b6d4": "Nessuna entità dell’host: Windows non fornisce timestamp hardware per i frame gPTP inviati dallo spazio utente, nemmeno sulla Intel I210"
+ "b7f67f19b6d4": "Nessuna entità dell’host: Windows non fornisce timestamp hardware per i frame gPTP inviati dallo spazio utente, nemmeno sulla Intel I210",
+ "377259fdf1a3": "Assistenza per triib",
+ "a48ed82ff84d": "Come ottenere aiuto con triib e segnalare problemi.",
+ "f32d5a3b17e6": "Assistenza",
+ "6a1a76e7cfb2": "Per ricevere aiuto con triib, scrivi a <a1>help@scramble.tools</a1>. Indica quale versione di triib usi e su quale sistema è in esecuzione.",
+ "9f937e046cc4": "Puoi anche segnalare un problema pubblicamente, o vedere che cosa hanno segnalato altri, nelle <a1>segnalazioni di triib su GitHub</a1>."
 }
