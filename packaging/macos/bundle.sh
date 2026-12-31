@@ -208,6 +208,7 @@ if $store; then
 fi
 plutil -lint "$app/Contents/Info.plist" >/dev/null
 
+chmod -R a+rX "$app"
 # Extended attributes would go into the package as AppleDouble files.
 xattr -cr "$app"
 # The hardened runtime, which notarization asks for, every build alike;

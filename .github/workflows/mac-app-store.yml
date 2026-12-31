@@ -86,6 +86,8 @@ jobs:
               /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.networking.$name" "$RUNNER_TEMP/profile.plist" | grep -Fx true
             done
           fi
+      - name: Check that everyone can read what the package holds
+        run: packaging/tests/macos/package-modes.sh dist/*.pkg
       - name: Check for private Apple APIs
         run: packaging/tests/macos/private-apis.sh dist/triib.app
       - if: always() && env.SIGNING == 'true'
