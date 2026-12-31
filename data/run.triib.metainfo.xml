@@ -67,6 +67,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="2.0.0" date="2026-12-31">
+      <description>
+        <p>triib is now under the GNU General Public License, version 3 or later. On Linux, triib installs beside foon and plaa: avb-endpointd and gptpd, which run this computer's own entities, come as packages of their own, and triib works without them. There are ready-made Arch packages, which update from Settings as the Debian and RPM packages do. An H.264 stream's picture size can be changed in the inspector. triib starts on RISC-V and on older computers, where it crashed before its window opened.</p>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-27">
       <description>
         <p>A video stream's preview shows raw video too, and follows its stream when the talker restarts or takes a new stream ID or address. The Connections view can show only video streams. Recalling a preset no longer waits 20 seconds when it changes this computer's entities, and a preset keeps the names controllers gave them. The Linux packages carry avb-endpointd 0.8.0, whose entities keep those names after a restart and their video streams to TSLAN Basic Video.</p>

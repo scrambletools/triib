@@ -1,9 +1,9 @@
 # Debian, RPM and Arch packages, made with nfpm (https://nfpm.goreleaser.com):
 #
 #   scripts/dist-install.sh target/release stage /usr
-#   VERSION=1.8.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p deb
-#   VERSION=1.8.0 ARCH=x86_64 nfpm package -f packaging/nfpm.yaml -p rpm
-#   VERSION=1.8.0 ARCH=x86_64 nfpm package -f packaging/nfpm.yaml -p archlinux
+#   VERSION=2.0.0 ARCH=amd64 nfpm package -f packaging/nfpm.yaml -p deb
+#   VERSION=2.0.0 ARCH=x86_64 nfpm package -f packaging/nfpm.yaml -p rpm
+#   VERSION=2.0.0 ARCH=x86_64 nfpm package -f packaging/nfpm.yaml -p archlinux
 name: triib
 arch: ${ARCH}
 platform: linux

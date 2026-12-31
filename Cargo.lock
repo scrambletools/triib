@@ -4675,7 +4675,7 @@ dependencies = [
 
 [[package]]
 name = "triib"
-version = "1.8.0"
+version = "2.0.0"
 dependencies = [
  "ashpd",
  "atdecc",
@@ -4716,7 +4716,7 @@ dependencies = [
 
 [[package]]
 name = "triib-cli"
-version = "1.8.0"
+version = "2.0.0"
 dependencies = [
  "atdecc",
  "avb-net",
@@ -4726,7 +4726,7 @@ dependencies = [
 
 [[package]]
 name = "triib-devicelog"
-version = "1.8.0"
+version = "2.0.0"
 dependencies = [
  "atdecc",
  "avb-net",
@@ -4734,18 +4734,18 @@ dependencies = [
 
 [[package]]
 name = "triib-firmware"
-version = "1.8.0"
+version = "2.0.0"
 
 [[package]]
 name = "triib-netraw"
-version = "1.8.0"
+version = "2.0.0"
 dependencies = [
  "avb-net",
 ]
 
 [[package]]
 name = "triib-store"
-version = "1.8.0"
+version = "2.0.0"
 dependencies = [
  "serde",
  "tempfile",

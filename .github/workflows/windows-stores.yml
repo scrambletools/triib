@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Published version, such as 1.8.0
+        description: Published version, such as 2.0.0
         required: true
       only:
         description: Where to
