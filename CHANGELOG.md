@@ -45,6 +45,10 @@ be changed.
   on Windows and Orca on Linux. The connection matrix and the network map
   say what they show, and each connection can be made from there.
 
+- triib can be controlled from its app for iPhone and iPad, which is being
+  tested. Turn on "Allow phones and tablets" in Settings, then compare the
+  six digits on both screens once. It is off until you turn it on.
+
 ### Changed
 
 - triib's Linux packages no longer carry avb-endpointd and gptpd, which
