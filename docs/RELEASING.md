@@ -429,15 +429,16 @@ The bot changes nothing else in the recipe. The first request, and a
 change to the recipe, such as a new dependency or build step, is a pull
 request of ours, which goes through the shared process in
 [publishing](https://github.com/scrambletools/publishing) and never from
-this repository. That process has no step for Omarchy yet, so nothing can
-be sent until it has. A release that needs one can fail to build there, or
+this repository. A release that needs one can fail to build there, or
 lack a new dependency when run, until it is merged, so send it as soon as
 the release is published.
 
 The Omarchy workflow (`omarchy.yml`) prepares and tests the recipe, and
-sends nothing. **No release starts it.** Run it by hand, with
-`gh workflow run omarchy.yml -f tag=vX.Y.Z`, or without a tag for the latest release, and for a change to the recipe with
-`-f change="what changes and why"`, which becomes the pull request's text:
+sends nothing. **No release starts it.** Once the release is published,
+run it by hand on its tag, as the shared process takes no other run:
+`gh workflow run omarchy.yml --ref vX.Y.Z -f tag=vX.Y.Z`. For a change to
+the recipe add `-f change="what changes and why"`, which becomes the pull
+request's text:
 
 1. It takes the `PKGBUILD` and `triib.install` in `packaging/omarchy`,
    with the release's version and checksum, into a copy of omarchy-pkgs
@@ -447,11 +448,13 @@ sends nothing. **No release starts it.** Run it by hand, with
    on both architectures, triib's tests included, and installs, runs and
    removes the x86_64 one as the installer tests do.
 3. It keeps the commit as a patch, the recipe, and the pull request's
-   text (`request.md`) in the run's `omarchy-recipe` artifact, for the
-   shared process to send.
+   text (`request.md`) in the run's `omarchy-recipe` artifact.
 
-The first request publishes triib on Omarchy, and needs the owner's
-approval.
+publishing's Upload workflow, with the platform `omarchy`, the version
+and that run's number, checks the patch. With `until` at `upload` it also
+pushes it to our fork and links the filled-in pull request. Opening that
+link is what sends it to Omarchy. The first request publishes triib there,
+and needs the owner's approval.
 
 The workflow warns when Omarchy's maintainers stopped the bot from
 following triib, or changed the recipe since the version they have.
