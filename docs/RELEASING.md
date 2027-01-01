@@ -18,8 +18,6 @@ Everything a release ships is built from this repository:
 | `packaging/arch/triib/` | The PKGBUILD, for Omarchy and anyone building it on Arch, which builds triib from source and whose install script does the same |
 | `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | The recipe for the Omarchy Package Repository, and what prepares and tests it, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
-| `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
-| `.github/workflows/winget.yml` | Checks the MSIs of a published release and prepares winget's manifests, as [winget and the Microsoft Store](#winget-and-the-microsoft-store) says |
 | `packaging/macos/` | triib.app and its installer package, made by `bundle.sh --pkg` around `distribution.xml`, signed and notarized as [macOS signing](#macos-signing) says, with the capture access helper |
 | `.github/workflows/release.yml` | Builds all of them for a tag and drafts the GitHub release once the installer tests pass |
 | `packaging/tests/` | The installer tests: each package installed, upgraded, run and removed in a clean system, as [Installer tests](#installer-tests) says |
@@ -184,10 +182,7 @@ A release with the updater can only update to a later one. Anyone on
    can keep serving that copy though the release's deploy reports success
    (actions/deploy-pages#383). Run `gh workflow run site.yml --ref main`
    again, which replaces it.
-   Publishing also starts the winget manifests workflow, which submits
-   nothing. For a release published with a workflow's own token, start it
-   with `gh workflow run winget.yml -f version=X.Y.Z`. Then send the
-   version to winget, as
+   Then send the version to winget, as
    [winget and the Microsoft Store](#winget-and-the-microsoft-store) says.
 5. Omarchy: nothing for a new version, once triib is in its repository:
    Omarchy's bot follows the published releases. Only a release that
@@ -282,21 +277,13 @@ change with it.
 Its Publish workflow submits a version only with the owner's approval.
 Nothing in this repository needs a token or sign-in for winget or the Store.
 
-**winget.** The package is `ScrambleTools.triib`. Publishing a release,
-other than a prerelease, runs `.github/workflows/winget.yml`. It checks
-the signatures and versions of the release's x64 and ARM64 MSIs, fills in
-the manifests in `packaging/windows/winget/`, has winget validate them and
-keeps them as the run's artifact `winget-manifests`. To run it by hand:
-
-    gh workflow run winget.yml -f version=X.Y.Z
-
-winget starts with 2.0.0. The first version goes through the shared process
-too, from the artifact `winget-manifests`, once its winget step can take a
-first version; until then it refuses a package winget doesn't have yet.
-It takes every later version from the release's public MSIs, so publish the
-release first. It starts from the manifests winget already has, not from
-the templates here: a change to the templates has to be made in
-microsoft/winget-pkgs too.
+**winget.** The package is `ScrambleTools.triib`, from 2.0.0 on. For every
+version, the first too, the shared process takes the x64 and ARM64 MSIs
+from the release on GitHub, so publish the release first. It checks their
+signatures and versions and writes the manifests, whose texts are in its
+`winget/triib.yaml` and `winget/triib.installer.yaml`: change them there.
+Name no `Scope` in them. Windows can list triib as installed for the whole
+machine, and winget offers no upgrade whose scope differs from that.
 
 **Microsoft Store.** On hold: Microsoft has been asked whether triib's need
 for Npcap can be accepted. Do not reserve the name or build a package
