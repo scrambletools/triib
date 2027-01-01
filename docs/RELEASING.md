@@ -290,13 +290,12 @@ keeps them as the run's artifact `winget-manifests`. To run it by hand:
 
     gh workflow run winget.yml -f version=X.Y.Z
 
-winget starts with 2.0.0. That first version is submitted by hand, once
-the owner approves it, as a pull request to microsoft/winget-pkgs with the
-prepared manifests in `manifests/s/ScrambleTools/triib/2.0.0/`. The
-shared process refuses a package winget doesn't have yet. It takes every
-later version from the release's public MSIs, so publish the release
-first. It starts from the manifests winget already has, not from the
-templates here: a change to the templates has to be made in
+winget starts with 2.0.0. The first version goes through the shared process
+too, from the artifact `winget-manifests`, once its winget step can take a
+first version; until then it refuses a package winget doesn't have yet.
+It takes every later version from the release's public MSIs, so publish the
+release first. It starts from the manifests winget already has, not from
+the templates here: a change to the templates has to be made in
 microsoft/winget-pkgs too.
 
 **Microsoft Store.** On hold: Microsoft has been asked whether triib's need
