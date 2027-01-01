@@ -104,7 +104,8 @@ pub struct App {
     events: UnboundedSender<Heard>,
     session: Option<Session>,
     sessions: u64,
-    started: Instant,
+    /// When the first of the triibs here now showed up.
+    first_found: Option<Instant>,
     chosen: bool,
     screen: Screen,
     pub insets: Padding,
@@ -165,7 +166,7 @@ impl App {
             events,
             session: None,
             sessions: 0,
-            started: Instant::now(),
+            first_found: None,
             chosen: false,
             screen: Screen::default(),
             insets: Padding::ZERO,
@@ -240,6 +241,10 @@ impl App {
             Message::Heard(Ok(found)) => {
                 self.refused = found.is_none();
                 self.found = found.unwrap_or_default();
+                self.first_found = match self.first_found {
+                    _ if self.found.is_empty() => None,
+                    at => at.or_else(|| Some(Instant::now())),
+                };
                 self.settle();
             }
             Message::Heard(Err((number, event))) => {
@@ -349,7 +354,7 @@ impl App {
             return;
         }
         let mut known = self.kept.known.iter();
-        let waited = self.started.elapsed() > PATIENCE;
+        let waited = self.first_found.is_some_and(|at| at.elapsed() > PATIENCE);
         let there = |key: &str| self.found.iter().find(|found| found.is(key)).cloned();
         let first = known.next().and_then(|known| there(&known.key));
         let found = match (first, &self.found[..]) {
