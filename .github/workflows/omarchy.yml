@@ -24,9 +24,6 @@ jobs:
   recipe:
     runs-on: ubuntu-24.04
     outputs:
-      version: ${{ steps.recipe.outputs.version }}
-      kind: ${{ steps.recipe.outputs.kind }}
-      subject: ${{ steps.recipe.outputs.subject }}
       base: ${{ steps.recipe.outputs.base }}
     steps:
       - uses: actions/checkout@v5
@@ -78,6 +75,8 @@ jobs:
         env:
           VERSION: ${{ steps.recipe.outputs.version }}
           SUBJECT: ${{ steps.recipe.outputs.subject }}
+          KIND: ${{ steps.recipe.outputs.kind }}
+          CHANGE: ${{ inputs.change }}
           UPSTREAM_GITHUB_TOKEN: ${{ github.token }}
         run: |
           docker run --rm -v "$PWD/pkgs:/pkgs" -w /pkgs -e PACKAGE -e OWNER="$(id -u):$(id -g)" \
@@ -106,6 +105,11 @@ jobs:
           mkdir out
           git -C pkgs format-patch -1 --stdout >"out/$PACKAGE-$VERSION.patch"
           cp -r recipe out/
+          if [ "$KIND" = new ]; then
+            cp packaging/omarchy/about.md out/request.md
+          else
+            printf '%s\n' "$CHANGE" >out/request.md
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: omarchy-recipe
@@ -159,64 +163,3 @@ jobs:
           name: omarchy-${{ matrix.arch }}
           path: package/
           retention-days: 14
-
-  offer:
-    needs: [recipe, build]
-    environment: release
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v8
-        with:
-          name: omarchy-recipe
-          path: out
-      - name: Push the branch, and link the pull request to open
-        env:
-          VERSION: ${{ needs.recipe.outputs.version }}
-          KIND: ${{ needs.recipe.outputs.kind }}
-          SUBJECT: ${{ needs.recipe.outputs.subject }}
-          CHANGE: ${{ inputs.change }}
-          BASE: ${{ needs.recipe.outputs.base }}
-          FORK: ${{ vars.OMARCHY_FORK }}
-          FORK_KEY: ${{ secrets.OMARCHY_FORK_KEY }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -z "$FORK" ]; then
-            {
-              echo "## $PACKAGE $VERSION is ready for Omarchy"
-              echo
-              echo "It passed Omarchy's checks and builds. The variable \`OMARCHY_FORK\` names no fork, so the commit is only in this run's \`omarchy-recipe\` artifact."
-            } >>"$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          branch=$PACKAGE-$VERSION
-          key=$RUNNER_TEMP/omarchy-fork
-          trap 'rm -f "$key"' EXIT
-          (umask 077 && printf '%s\n' "$FORK_KEY" >"$key")
-          gh api meta --jq '.ssh_keys[] | "github.com " + .' >"$RUNNER_TEMP/known_hosts"
-          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
-          fork=git@github.com:$FORK.git
-          if [ -n "$(git ls-remote "$fork" "refs/heads/$branch")" ]; then
-            echo "::warning::$FORK has the branch $branch already, which is left as it is. To replace it, delete it there and run this again."
-          else
-            git clone -q "$UPSTREAM" pkgs
-            cd pkgs
-            git config user.name "$(git -C .. log -1 --format=%an)"
-            git config user.email "$(git -C .. log -1 --format=%ae)"
-            git checkout -qb "$branch" "$BASE"
-            git am -q ../out/*.patch
-            git push "$fork" "$branch"
-            cd ..
-          fi
-          text=(--change "$CHANGE")
-          [ "$KIND" != new ] || text=(--about packaging/omarchy/about.md)
-          link=$(scripts/omarchy-recipe.py link --title "$SUBJECT" "${text[@]}" \
-            --head "${FORK%%/*}:${FORK#*/}:$branch" \
-            --tested "Tested: \`bin/build\` builds it for x86_64 and aarch64, running its tests, and the x86_64 package installs, runs and uninstalls in a fresh Arch container.")
-          {
-            echo "## $PACKAGE $VERSION is ready for Omarchy, and waits for you"
-            echo
-            echo "It passed Omarchy's checks and builds. Nothing has been sent to Omarchy."
-            echo
-            echo "**[Review and open the pull request]($link)**: opening it is your approval. Once Omarchy's maintainers merge it, it is public."
-          } >>"$GITHUB_STEP_SUMMARY"

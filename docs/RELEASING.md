@@ -16,7 +16,7 @@ Everything a release ships is built from this repository:
 | `packaging/linux/downloads.sh`, `packaging/linux/install.sh` | The archive the website offers for each Linux system and processor |
 | `packaging/arch/daemons/` | avb-endpointd's and gptpd's Arch packages, made with nfpm |
 | `packaging/arch/triib/` | The PKGBUILD, for Omarchy and anyone building it on Arch, which builds triib from source and whose install script does the same |
-| `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | The recipe for the Omarchy Package Repository, and what prepares the first request and changes to it, as [Omarchy](#omarchy) says |
+| `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | The recipe for the Omarchy Package Repository, and what prepares and tests it, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
 | `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
 | `scripts/store-submit.py` | Submits the MSIs to the Microsoft Store |
@@ -193,7 +193,7 @@ A release with the updater can only update to a later one. Anyone on
 5. Omarchy: nothing for a new version, once triib is in its repository:
    Omarchy's bot follows the published releases. Only a release that
    changes `packaging/omarchy/PKGBUILD` or its `triib.install` needs a
-   pull request, as [Omarchy](#omarchy) says.
+   request through the shared process, as [Omarchy](#omarchy) says.
 
 There is no AUR step. The AUR has closed registration indefinitely, so
 triib can't be published there. Arch users install the ready-made
@@ -462,13 +462,16 @@ its libraries. So:
 
 The bot changes nothing else in the recipe. The first request, and a
 change to the recipe, such as a new dependency or build step, is a pull
-request of ours. A release that needs one can fail to build there, or
+request of ours, which goes through the shared process in
+[publishing](https://github.com/scrambletools/publishing) and never from
+this repository. That process has no step for Omarchy yet, so nothing can
+be sent until it has. A release that needs one can fail to build there, or
 lack a new dependency when run, until it is merged, so send it as soon as
 the release is published.
 
-The Omarchy workflow (`omarchy.yml`) prepares those. **No release starts
-it.** Run it by hand, with `gh workflow run omarchy.yml -f tag=vX.Y.Z`, or
-without a tag for the latest release, and for a change to the recipe with
+The Omarchy workflow (`omarchy.yml`) prepares and tests the recipe, and
+sends nothing. **No release starts it.** Run it by hand, with
+`gh workflow run omarchy.yml -f tag=vX.Y.Z`, or without a tag for the latest release, and for a change to the recipe with
 `-f change="what changes and why"`, which becomes the pull request's text:
 
 1. It takes the `PKGBUILD` and `triib.install` in `packaging/omarchy`,
@@ -478,14 +481,12 @@ without a tag for the latest release, and for a change to the recipe with
 2. It runs their checks of a recipe, builds the package with their tools
    on both architectures, triib's tests included, and installs, runs and
    removes the x86_64 one as the installer tests do.
-3. It leaves the commit as a patch in the run's artifacts. Only where the
-   variable `OMARCHY_FORK` names a fork of omarchy-pkgs, and the secret
-   `OMARCHY_FORK_KEY` holds a deploy key that can write to it, does it
-   push a branch there and link the filled-in form of the pull request.
-   Neither is set.
+3. It keeps the commit as a patch, the recipe, and the pull request's
+   text (`request.md`) in the run's `omarchy-recipe` artifact, for the
+   shared process to send.
 
-It never opens a pull request: the owner does. The first one publishes
-triib on Omarchy, and needs the owner's approval.
+The first request publishes triib on Omarchy, and needs the owner's
+approval.
 
 The workflow warns when Omarchy's maintainers stopped the bot from
 following triib, or changed the recipe since the version they have.

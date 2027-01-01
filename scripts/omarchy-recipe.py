@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Puts an app's recipe into a checkout of omarchy-pkgs, and links the pull request with it."""
+"""Puts an app's recipe into a checkout of omarchy-pkgs."""
 
 import argparse
 import difflib
 import json
 import re
 import sys
-import urllib.parse
 from pathlib import Path
 
-UPSTREAM = "omacom/omarchy-pkgs"
-BRANCH = "master"
 ARCHES = ("x86_64", "aarch64")
 TAGS = r"v(?P<version>[0-9]+(?:\.[0-9]+)*)"
 
@@ -118,35 +115,18 @@ def add(args):
     print(kind)
 
 
-def link(args):
-    parts = [args.about.read_text().strip() if args.about else args.change]
-    if args.tested:
-        parts.append(args.tested)
-    query = urllib.parse.urlencode(
-        {"expand": "1", "title": args.title, "body": "\n\n".join(parts)}, quote_via=urllib.parse.quote)
-    print(f"https://github.com/{UPSTREAM}/compare/{BRANCH}...{args.head}?{query}")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, run in (("add", add), ("current", None), ("link", link)):
+    for name, run in (("add", add), ("current", None)):
         command = commands.add_parser(name)
         command.set_defaults(run=run)
-        if name != "link":
-            command.add_argument("--package", required=True)
-            command.add_argument("--pkgs", type=Path, required=True)
+        command.add_argument("--package", required=True)
+        command.add_argument("--pkgs", type=Path, required=True)
         if name == "add":
             command.add_argument("--recipe", type=Path, required=True)
             command.add_argument("--previous", type=Path)
             command.add_argument("--rebuild-on", nargs="+")
-        if name == "link":
-            text = command.add_mutually_exclusive_group(required=True)
-            text.add_argument("--about", type=Path)
-            text.add_argument("--change")
-            command.add_argument("--title", required=True)
-            command.add_argument("--head", required=True)
-            command.add_argument("--tested")
     args = parser.parse_args()
     if args.run:
         args.run(args)
