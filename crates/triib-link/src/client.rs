@@ -47,7 +47,7 @@ impl Client {
         tcp.set_nodelay(true)?;
         tcp.set_read_timeout(Some(TO_ANSWER))?;
         tcp.set_write_timeout(Some(TO_ANSWER))?;
-        let mut stream = scramble_tls::connect("triib", tcp, Trust::Anyone)?;
+        let stream = scramble_tls::connect("triib", tcp, Trust::Anyone)?;
         let key = stream
             .certificate()?
             .map(|certificate| key_of(&certificate))
