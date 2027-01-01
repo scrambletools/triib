@@ -475,6 +475,20 @@ jobs:
           IMAGE: ${{ matrix.image }}
           GH_TOKEN: ${{ github.token }}
           TRIIB_TEST_SHOTS: shots
+      - name: Beside foon 1.0.0
+        if: ${{ !startsWith(matrix.image, 'raspios') }}
+        run: |
+          mkdir -p w/triib w/old w/foon
+          cp packages/* w/triib/
+          cp previous/* w/old/ 2>/dev/null || true
+          case $ARCH in x86_64) deb=amd64 ;; aarch64) deb=arm64 ;; *) deb=$ARCH ;; esac
+          gh release download v1.0.0 --repo scrambletools/foon --dir w/foon \
+            --pattern "*_$deb.deb" --pattern "*.$ARCH.rpm" --pattern PKGBUILD
+          docker run --rm --platform "linux/${deb}" -v "$PWD/w:/w" -v "$PWD/packaging/tests/linux:/tests:ro" "$IMAGE" /tests/foon-beside.sh
+        env:
+          IMAGE: ${{ matrix.image }}
+          ARCH: ${{ matrix.arch }}
+          GH_TOKEN: ${{ github.token }}
       - if: always()
         uses: actions/upload-artifact@v7
         with:
