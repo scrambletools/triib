@@ -14,6 +14,9 @@ ditto "$app" "$archive/Products/Applications/triib.app"
 app="$archive/Products/Applications/triib.app"
 of() { plutil -extract "$1" raw "$app/Info.plist"; }
 bundle=$(of CFBundleIdentifier)
+if [ "${TRIAL:-true}" = true ]; then
+    plutil -replace ITSAppUsesNonExemptEncryption -bool false "$app/Info.plist"
+fi
 
 security cms -D -i "$PROFILE" >"$work/profile.plist"
 allowed=$(plutil -extract Entitlements.application-identifier raw "$work/profile.plist")

@@ -23,3 +23,7 @@ TestFlight's internal testers get.
 
 It shares the certificate and variable of the Mac App Store workflow (`docs/RELEASING.md`), and needs the secret
 `APP_STORE_PROFILE_IOS`, which publishing's `scripts/app-store-signing.py` saves. Until that is there, it signs nothing.
+
+A trial tells Apple that it needs no encryption documents. A release doesn't say yet, and Upload refuses it until it
+does: the app has standard encryption of its own (TLS), for which Apple wants a French declaration where it is sold in
+France.
