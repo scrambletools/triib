@@ -12,8 +12,8 @@ It targets:
 | macOS | Apple Silicon, Intel | Homebrew |
 | macOS | Apple Silicon, Intel | Mac App Store |
 | iPhone, iPad | ARM64 | App Store |
-| Android | ARM64 | [triib.run](https://triib.run) |
-| Android | ARM64 | Google Play |
+| Android: phones, tablets, desktop | x86-64, ARM64 | [triib.run](https://triib.run) |
+| Android: phones, tablets, desktop | x86-64, ARM64 | Google Play |
 | Linux: Debian, Ubuntu | x86-64, ARM64, RISC-V | [triib.run](https://triib.run) |
 | Linux: Fedora | x86-64, ARM64, RISC-V | [triib.run](https://triib.run) |
 | Linux: Arch | x86-64, ARM64, RISC-V | [triib.run](https://triib.run) |
