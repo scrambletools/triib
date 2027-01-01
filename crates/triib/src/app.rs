@@ -173,6 +173,7 @@ pub struct Triib {
     pub settings_error: Option<String>,
     /// Agents asking to control triib, and the changes they wait on.
     pub agents: crate::agents::Agents,
+    pub phones: crate::phones::Phones,
     /// The stream the Streams tab shows: the entity, whether it is an
     /// input, and its index. The entity's first stream when it is another.
     pub stream_selected: Option<(EntityId, bool, u16)>,
@@ -361,6 +362,9 @@ pub enum Message {
     DeviceLogRead(crate::tools::LogRead),
     OutsideControlToggled(bool),
     ForgetAgents,
+    PhonesToggled(bool),
+    PhoneAnswered(bool),
+    PhoneForgotten(String),
     /// A storage place, as typed in Settings.
     StorageDraft(crate::storage::Storage, String),
     /// Keeps it where typed.
@@ -459,6 +463,7 @@ impl Triib {
             settings_tab: SettingsTab::default(),
             settings_error: None,
             agents: crate::agents::Agents::default(),
+            phones: crate::phones::Phones::default(),
             stream_selected: None,
             add_stream_open: false,
             preview: None,
@@ -540,6 +545,7 @@ impl Triib {
             settings_tab: SettingsTab::default(),
             settings_error,
             agents: crate::agents::Agents::default(),
+            phones: crate::phones::Phones::default(),
             stream_selected: None,
             add_stream_open: false,
             preview: None,
@@ -552,6 +558,7 @@ impl Triib {
         triib.apply_input_direction();
         triib.start_network(false);
         triib.start_listening();
+        triib.serve_phones();
         // The window is open by the time these run.
         let tasks = Task::batch([
             iced::window::oldest()
@@ -1418,6 +1425,14 @@ impl Triib {
                     return self.menu_item(item);
                 }
             }
+            Message::External(External::Phone(event)) => return self.phone(event),
+            Message::PhonesToggled(on) => {
+                self.settings.allow_phones = on;
+                self.save_settings();
+                self.serve_phones();
+            }
+            Message::PhoneAnswered(allow) => self.phone_answered(allow),
+            Message::PhoneForgotten(key) => self.forget_phone(&key),
             Message::AgentAnswered(allow) => return self.agent_answered(allow),
             Message::AgentPromptReady => {}
             Message::StreamSampled(sampling) => return crate::tools::sampled(self, sampling),

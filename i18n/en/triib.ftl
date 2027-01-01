@@ -58,6 +58,15 @@ settings-allow-outside-control-note = Agents such as Claude Code can see and cha
 # $agents is a list of agent names, such as claude-code.
 settings-allowed-agents = Allowed: { $agents }
 settings-forget-agents = Forget
+settings-phones = Phones and tablets
+settings-allow-phones = Allow phones and tablets
+settings-allow-phones-note = The triib app on a phone or tablet can find this computer on your network, and see and change your AVB network through it. You pair each one once.
+# $port is a number, such as 17221.
+settings-phones-port = If a phone can't reach triib, let TCP port { $port } through this computer's firewall.
+# $error is the system's own words.
+settings-phones-failed = Phones can't reach triib: { $error }
+# Takes a paired phone off the list, so it can't control triib any more.
+settings-phone-remove = Remove
 # Under an available update, on Linux: what installing it also restarts.
 update-restarts-entities = Updating also restarts this computer's AVB entities, so their streams stop for a moment.
 # Why Update and Restart is dimmed while a device takes new firmware.
@@ -84,6 +93,14 @@ agent-prompt-title = Allow { $agent } to control triib?
 agent-prompt-body = { $agent } asks to use triib's outside control: to see the entities on your network and change them, connecting streams and setting formats, clocks and names. You can turn outside control off in Settings.
 agent-prompt-allow = Allow
 agent-prompt-deny = Don't allow
+
+## A phone asking to pair
+
+# $phone is the phone's name, such as Dana's iPhone.
+phone-prompt-title = Pair { $phone } with triib?
+# $digits is a number of six digits that the phone shows too.
+phone-prompt-body = { $phone } shows { $digits }. Pair it only if its digits are the same. It can then see your AVB network and connect streams. You can remove it in Settings.
+phone-prompt-allow = Pair
 
 common-cancel = Cancel
 common-save = Save

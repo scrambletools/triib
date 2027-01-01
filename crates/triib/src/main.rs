@@ -31,6 +31,7 @@ mod meters;
 mod monitor;
 mod netmap;
 mod network;
+mod phones;
 mod presets;
 mod preview;
 mod rendering;
@@ -75,6 +76,7 @@ pub enum External {
     /// A request on the control channel, for `triib --mcp` and other
     /// programs.
     Control(Call),
+    Phone(phones::Event),
 }
 
 pub static EXTERNAL: Inbox<External> = Inbox::new();

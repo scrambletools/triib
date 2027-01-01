@@ -1,0 +1,71 @@
+name: Companion app
+
+on:
+  push:
+    branches: [companion]
+    paths: ["mobile/**", "crates/triib-link/**", ".github/workflows/companion.yml"]
+  pull_request:
+    paths: ["mobile/**", "crates/triib-link/**", ".github/workflows/companion.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: companion-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            mobile
+            .
+          cache-on-failure: true
+      - if: matrix.kind == 'iPhone'
+        run: |
+          cargo fmt --check --manifest-path mobile/Cargo.toml
+          cargo test -p triib-link --locked -- --include-ignored
+          cargo clippy --locked --manifest-path mobile/Cargo.toml --target aarch64-apple-ios-sim -- -D warnings
+      - run: mobile/ios/build.sh iphonesimulator
+      - run: brew install --quiet xcodegen
+      - run: mobile/ios/test.sh mobile/target/iphonesimulator/triib.app shots ${{ matrix.kind }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.kind }}
+          path: shots/
+
+  device:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mobile
+      - run: mobile/ios/build.sh iphoneos
+      - run: ditto -c -k --keepParent mobile/target/iphoneos/triib.app triib-ios.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: triib-ios-unsigned
+          path: triib-ios.zip

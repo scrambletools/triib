@@ -101,7 +101,10 @@ pub fn window(triib: &Triib) -> Element<'_, Message> {
         space().into()
     };
     // An agent asking to control triib comes before anything else.
-    let prompt = triib.agent_prompt().unwrap_or_else(|| space().into());
+    let prompt = triib
+        .agent_prompt()
+        .or_else(|| triib.phone_prompt())
+        .unwrap_or_else(|| space().into());
     iced::widget::stack![window, dialog, prompt].into()
 }
 

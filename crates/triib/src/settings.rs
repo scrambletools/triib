@@ -203,6 +203,16 @@ pub struct Settings {
     pub outside_control: bool,
     /// The agents the user allowed, by the names they give.
     pub allowed_agents: Vec<String>,
+    /// Phones and tablets may find triib and ask to pair.
+    pub allow_phones: bool,
+    pub phones: Vec<Phone>,
+}
+
+/// A phone or tablet the user paired.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Phone {
+    pub name: String,
+    pub key: String,
 }
 
 impl Default for Settings {
@@ -238,6 +248,8 @@ impl Default for Settings {
             matrix_collapsed: Collapsed::default(),
             outside_control: true,
             allowed_agents: Vec::new(),
+            allow_phones: false,
+            phones: Vec::new(),
         }
     }
 }

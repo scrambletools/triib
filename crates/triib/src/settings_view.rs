@@ -116,6 +116,14 @@ fn general(triib: &Triib) -> iced::widget::Column<'_, Message> {
             Message::OutsideControlToggled,
         ),
         allowed_agents(triib),
+        component::section(fl!("settings-phones")),
+        switch_row(
+            fl!("settings-allow-phones"),
+            fl!("settings-allow-phones-note"),
+            triib.settings.allow_phones,
+            Message::PhonesToggled,
+        ),
+        phones(triib),
     ]
     .spacing(12);
     if !triib.updater.shown() {
@@ -142,6 +150,40 @@ fn allowed_agents(triib: &Triib) -> Element<'_, Message> {
     .spacing(16)
     .align_y(Center)
     .into()
+}
+
+/// Whether phones can reach triib, and the paired ones.
+fn phones(triib: &Triib) -> Element<'_, Message> {
+    let mut rows = scramble_ui::column![].spacing(12);
+    let quiet =
+        |text: String| aligned(styled(text, Type::BodySmall).style(style::on_surface_variant));
+    match triib.phones.state() {
+        None => {}
+        Some(Ok(port)) => {
+            rows = rows.push(quiet(fl!("settings-phones-port", port = port.to_string())));
+        }
+        Some(Err(error)) => {
+            rows = rows.push(aligned(
+                styled(
+                    fl!("settings-phones-failed", error = error),
+                    Type::BodySmall,
+                )
+                .style(style::error_text),
+            ));
+        }
+    }
+    for phone in &triib.settings.phones {
+        rows = rows.push(
+            scramble_ui::row![
+                container(aligned(styled(phone.name.as_str(), Type::BodyMedium))).width(Fill),
+                button::button(Kind::Text, fl!("settings-phone-remove"))
+                    .on_press(Message::PhoneForgotten(phone.key.clone())),
+            ]
+            .spacing(16)
+            .align_y(Center),
+        );
+    }
+    rows.into()
 }
 
 /// Where triib keeps its files, as prev's Storage tab has it: each path

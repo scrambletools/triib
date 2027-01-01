@@ -43,6 +43,7 @@ TARGETS = [
 # Texts for crates published without their own, by repository.
 UPSTREAM = {
     "AccessKit/accesskit": ["accesskit-MIT", "Apache-2.0", "accesskit-chromium"],
+    "rusticata/asn1-rs": ["asn1-rs"],
     "DoumanAsh/clipboard-win": ["clipboard-win"],
     "SSheldon/malloc_buf": ["sheldon-MIT"],
     "SSheldon/rust-block": ["sheldon-MIT"],

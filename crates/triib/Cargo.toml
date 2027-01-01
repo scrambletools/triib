@@ -28,6 +28,7 @@ scramble-control = { workspace = true, features = ["channel", "mcp", "tools"] }
 atdecc = { workspace = true, features = ["std"] }
 avb-mrp.workspace = true
 avb-net = { workspace = true, features = ["std"] }
+triib-link.workspace = true
 triib-devicelog.workspace = true
 triib-firmware.workspace = true
 avb-endpointd.workspace = true

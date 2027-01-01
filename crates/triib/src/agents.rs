@@ -51,7 +51,7 @@ impl Triib {
             allowed: &self.settings.allowed_agents,
         };
         match self.agents.consent.hear(call, rules) {
-            Heard::Ask => return prompt_shown(),
+            Heard::Ask => return ask_for_attention(),
             Heard::List(call) => call.reply(Ok(json!({ "tools": tools::list() }))),
             Heard::Run(request) => return self.run_tool(&request),
             Heard::Other(call) => call.unknown(),
@@ -85,7 +85,7 @@ impl Triib {
             .map(|request| self.run_tool(request))
             .collect();
         if answered.asks {
-            tasks.push(prompt_shown());
+            tasks.push(ask_for_attention());
         }
         Task::batch(tasks)
     }
@@ -152,7 +152,7 @@ impl Triib {
 /// A prompt came up: its buttons take clicks after a moment, and the
 /// window asks for attention until the user comes to it, as triib may be
 /// behind other windows.
-fn prompt_shown() -> Task<Message> {
+pub fn ask_for_attention() -> Task<Message> {
     let (ready, waited) = oneshot::channel();
     std::thread::spawn(move || {
         std::thread::sleep(READY);
