@@ -164,7 +164,7 @@ usage='<key>NSAudioCaptureUsageDescription</key><string>triib plays what apps se
 if $store; then
     build=${TRIIB_BUILD:-$version}
     copyright="Copyright © 2026 Scramble Tools LLC"
-    # Its only encryption is what macOS and HTTPS have.
+    # Its only encryption is macOS's own.
     usage='<key>NSLocalNetworkUsageDescription</key><string>triib finds the AVB devices on your network, and shows and changes how they are connected.</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>'
 fi

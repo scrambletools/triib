@@ -59,3 +59,9 @@ jobs:
       - uses: actions/checkout@v5
       - uses: EmbarkStudios/cargo-deny-action@v2
       - run: python3 scripts/third-party.py --check
+      - name: No encryption but Apple's in the App Store edition
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            tree=$(cargo tree --locked -p triib --features app-store -e normal,build --target $target --prefix none)
+            if grep -E '^(aes|aws-lc-rs|aws-lc-sys|chacha20|cipher|openssl|openssl-sys|ring|rustls) ' <<<"$tree"; then exit 1; fi
+          done
