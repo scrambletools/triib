@@ -19,8 +19,7 @@ Everything a release ships is built from this repository:
 | `packaging/omarchy/`, `scripts/omarchy-recipe.py`, `.github/workflows/omarchy.yml` | The recipe for the Omarchy Package Repository, and what prepares and tests it, as [Omarchy](#omarchy) says |
 | `packaging/windows/` | Windows MSI (WiX 5) and zip, made by `build.ps1` |
 | `packaging/windows/winget/`, `packaging/windows/winget.ps1` | winget's manifests, whose hashes and product codes the script takes from the MSIs |
-| `scripts/store-submit.py` | Submits the MSIs to the Microsoft Store |
-| `.github/workflows/windows-stores.yml` | Prepares both when a release is published and submits them once approved, as [winget and the Microsoft Store](#winget-and-the-microsoft-store) says |
+| `.github/workflows/winget.yml` | Checks the MSIs of a published release and prepares winget's manifests, as [winget and the Microsoft Store](#winget-and-the-microsoft-store) says |
 | `packaging/macos/` | triib.app and its installer package, made by `bundle.sh --pkg` around `distribution.xml`, signed and notarized as [macOS signing](#macos-signing) says, with the capture access helper |
 | `.github/workflows/release.yml` | Builds all of them for a tag and drafts the GitHub release once the installer tests pass |
 | `packaging/tests/` | The installer tests: each package installed, upgraded, run and removed in a clean system, as [Installer tests](#installer-tests) says |
@@ -121,7 +120,7 @@ row.
 
 | Install | How it updates |
 |---|---|
-| MSI, also from winget or the Microsoft Store, and zip | The helper installs the new one once triib quits, then starts it |
+| MSI, also from winget, and zip | The helper installs the new one once triib quits, then starts it |
 | macOS `.pkg` | The same, through Apple's `installer` behind one password prompt, once `pkgutil` finds the package signed by Scramble Tools LLC and notarized |
 | .deb, .rpm | The same, through pkexec; then `systemctl --user try-restart 'avb-endpointd@*.service'` moves this computer's entities onto the new avb-endpointd |
 | Arch, ready-made or built | The same with `pacman -U`, from 2.0.0 on; up to 1.8.0, a notice with the command that builds the latest release's `PKGBUILD` |
@@ -185,11 +184,11 @@ A release with the updater can only update to a later one. Anyone on
    can keep serving that copy though the release's deploy reports success
    (actions/deploy-pages#383). Run `gh workflow run site.yml --ref main`
    again, which replaces it.
-   Publishing also prepares the MSIs for winget and the Microsoft Store
-   in the Windows stores workflow, which waits for the owner to approve
-   the version before it submits them. For a release published with a
-   workflow's own token, start it with
-   `gh workflow run windows-stores.yml -f version=X.Y.Z`.
+   Publishing also starts the winget manifests workflow, which submits
+   nothing. For a release published with a workflow's own token, start it
+   with `gh workflow run winget.yml -f version=X.Y.Z`. Then send the
+   version to winget, as
+   [winget and the Microsoft Store](#winget-and-the-microsoft-store) says.
 5. Omarchy: nothing for a new version, once triib is in its repository:
    Omarchy's bot follows the published releases. Only a release that
    changes `packaging/omarchy/PKGBUILD` or its `triib.install` needs a
@@ -278,71 +277,38 @@ change with it.
 
 ## winget and the Microsoft Store
 
-Publishing a release runs `.github/workflows/windows-stores.yml`, which
-prepares its x64 and ARM64 MSIs for both, by their URLs in the release:
-it writes and checks winget's manifests and reads the Store's listing.
-Nothing goes out without the owner's approval of that version. The jobs
-that submit run in the environment `stores`, whose required reviewer is
-the owner: GitHub sends them a request, and Review deployments on the
-run's page approves or rejects it. A request not answered within 30 days
-fails. While the environment requires no reviewer, those jobs are
-skipped with a warning. Prereleases are left out. To run it by hand, for
-one store or both:
+**Nothing here submits to either.** Both go through the private repository
+`scrambletools/publishing`, as every store does, and its README says how.
+Its Publish workflow submits a version only with the owner's approval.
+Nothing in this repository needs a token or sign-in for winget or the Store.
 
-    gh workflow run windows-stores.yml -f version=X.Y.Z -f only=winget
+**winget.** The package is `ScrambleTools.triib`. Publishing a release,
+other than a prerelease, runs `.github/workflows/winget.yml`. It checks
+the signatures and versions of the release's x64 and ARM64 MSIs, fills in
+the manifests in `packaging/windows/winget/`, has winget validate them and
+keeps them as the run's artifact `winget-manifests`. To run it by hand:
 
-Setting up the approval, once: in the repository's Settings,
-Environments, make `stores`, turn on Required reviewers with the owner
-as the reviewer, and leave Prevent self-review off, as the owner is also
-who publishes the release.
+    gh workflow run winget.yml -f version=X.Y.Z
 
-**winget.** The package is `ScrambleTools.triib`. The workflow fills in
-the manifests in `packaging/windows/winget/`, and Microsoft's
-wingetcreate opens a pull request with them in microsoft/winget-pkgs,
-where Microsoft's checks and moderators take it from there. The first
-version goes the same way as later ones. It needs the secret
-`WINGET_TOKEN` in the environment `stores`: a classic personal access
-token with only the `public_repo` scope, as wingetcreate takes no
-fine-grained one. The pull requests come from that token's account, which
-has to accept Microsoft's contributor agreement on the first. When a
-pull request asks for a change to the manifests, make it in the
-templates too, or the next version undoes it.
+winget starts with 2.0.0. That first version is submitted by hand, once
+the owner approves it, as a pull request to microsoft/winget-pkgs with the
+prepared manifests in `manifests/s/ScrambleTools/triib/2.0.0/`. The
+shared process refuses a package winget doesn't have yet. It takes every
+later version from the release's public MSIs, so publish the release
+first. It starts from the manifests winget already has, not from the
+templates here: a change to the templates has to be made in
+microsoft/winget-pkgs too.
 
 **Microsoft Store.** On hold: Microsoft has been asked whether triib's need
-for Npcap can be accepted, and a Store version would be an MSIX package
-with triib's own updates off. Do not reserve the name or follow the
-steps below, which are for the MSIs, until that is settled.
+for Npcap can be accepted. Do not reserve the name or build a package
+until that is settled. The shared process takes MSIX packages, and triib
+builds only MSIs and a zip. A Store version would need:
 
-The Store lists the same MSIs and downloads them from
-the release. `scripts/store-submit.py` gives each package of the listing
-the new version's URL and submits it for certification, leaving the
-description and everything else as Partner Center has it. The Store does
-not update an MSI people have installed; triib's Check for Updates does.
-Setting it up, once:
-
-1. Open a company developer account in Partner Center, signed in with a
-   work account of the Entra tenant in `AZURE_TENANT_ID`, so the two are
-   connected. It is free; Microsoft verifies the company.
-2. Reserve the name triib as an MSI or EXE app, and make the first
-   submission by hand, as the API can't. Add two packages of type MSI, with
-   the release's URLs of `triib-X.Y.Z-x64.msi` and
-   `triib-X.Y.Z-arm64.msi` and the installer parameters `/qn`. Declare that
-   triib depends on a non-Microsoft driver, explain Npcap in the
-   certification notes, and begin the description with it: the Store's
-   policy 10.2.4 generally allows no such driver, but considers those
-   certified by Microsoft case by case.
-3. In Partner Center, under Account settings, Users, add the Entra
-   application of `AZURE_CLIENT_ID` with the Manager role. The workflow
-   signs in as it does for [signing](#windows-code-signing), so no secret
-   is needed, but the application needs a second federated credential like
-   the one there, whose subject ends in `:environment:stores`.
-4. Once the first submission is live, set the repository variables
-   `MSSTORE_PRODUCT_ID`, the app's Partner Center ID, and
-   `MSSTORE_SELLER_ID`, from Account settings, and run the workflow by hand.
-
-Only one submission can be in certification at a time. When a release
-comes before the last one is through, the job fails and says so; run it
-again by hand once Partner Center shows that one published.
+- MSIX packages for x64 and ARM64 with triib's own updates off, at package
+  version `X.Y.Z.0`, kept by a run on the version's tag as the artifact
+  `microsoft-store-package`, with the version in the file names
+- a first submission by hand in Partner Center, which declares the
+  dependency on Npcap
 
 ## The App Store edition
 

@@ -1,14 +1,4 @@
-# Writes a release's winget manifests from the templates in winget\,
-# with the hash and product code of each MSI, and has winget check them.
-#
-#   packaging\windows\winget.ps1 -Version 2.0.0 -Packages packages -Out manifests
-#
-# Packages holds triib-VERSION-x64.msi and triib-VERSION-arm64.msi, the
-# very files the release has.
-#
-# The templates name no Scope: Windows lists triib as machine-wide where an
-# elevated user installs it, though it goes in for that user alone, and
-# winget offers no upgrade whose Scope differs from the one listed.
+# No Scope in the templates: winget offers no upgrade whose Scope differs from the installed one.
 param(
     [Parameter(Mandatory)] [string] $Version,
     [Parameter(Mandatory)] [string] $Packages,
@@ -18,7 +8,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-# A value of an MSI's Property table.
 function Get-MsiProperty([string] $Path, [string] $Name) {
     $installer = New-Object -ComObject WindowsInstaller.Installer
     $invoke = [System.Reflection.BindingFlags]::InvokeMethod
@@ -50,7 +39,6 @@ foreach ($arch in 'x64', 'arm64') {
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 foreach ($template in Get-ChildItem (Join-Path $here 'winget\*.yaml')) {
-    # Git may check the templates out with CRLF.
     $text = [System.IO.File]::ReadAllText($template.FullName).Replace("`r`n", "`n")
     foreach ($name in $values.Keys) { $text = $text.Replace("{$name}", $values[$name]) }
     if ($text -cmatch '\{[A-Z0-9]+(_[A-Z0-9]+)?\}') { throw "$($template.Name) still has $($Matches[0])" }
@@ -60,8 +48,6 @@ foreach ($template in Get-ChildItem (Join-Path $here 'winget\*.yaml')) {
 }
 
 winget validate --manifest $Out --disable-interactivity
-# APPINSTALLER_CLI_ERROR_MANIFEST_VALIDATION_WARNING: valid, with warnings.
-# Some versions of winget warn of the schema line even as Microsoft's own
-# manifests have it.
+# -1978335192: valid, with warnings.
 if ($LASTEXITCODE -eq -1978335192) { exit 0 }
 if ($LASTEXITCODE -ne 0) { throw "winget refuses the manifests" }
