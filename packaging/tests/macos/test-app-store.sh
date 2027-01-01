@@ -134,6 +134,11 @@ port=$(awk '$1 == "triib" {sub(/.*:/, "", $9); print $9; exit}' "$work/phones.lo
 openssl s_client -connect "127.0.0.1:$port" </dev/null >"$work/tls.log" 2>&1 || true
 grep -q 'BEGIN CERTIFICATE' "$work/tls.log" || fail "it does not answer phones over TLS"
 grep -E '^ *(Protocol|Cipher) *:|^New' "$work/tls.log" || true
+keep
+quit_triib
+# Opened as an app it needs the user's Allow to reach the local network, which a program started from a shell has.
+"$triib" 2>"$work/second.log" &
+wait_for_window || fail "triib's window did not open from a shell"
 # dns-sd holds back what it says unless it writes to a terminal.
 python3 - >"$work/announced.log" <<'PYTHON'
 import os, pty, select, subprocess, time
@@ -147,7 +152,12 @@ browsing.kill()
 print(said.decode(errors="replace"))
 PYTHON
 cat "$work/announced.log"
-grep -q ' Add .*_triib\._tcp\.' "$work/announced.log" || fail "it does not announce itself on the network"
+if ! grep -q ' Add .*_triib\._tcp\.' "$work/announced.log"; then
+    /usr/bin/log show --last 3m --style compact \
+        --predicate 'eventMessage CONTAINS[c] "triib" AND (process == "mDNSResponder" OR process == "nehelper" OR process == "kernel" OR process == "sandboxd")' |
+        tail -40
+    fail "it does not announce itself on the network"
+fi
 keep
 quit_triib
 
