@@ -201,6 +201,10 @@ if $store; then
         plutil -insert "${entry%%=*}" -string "${entry#*=}" "$app/Contents/Info.plist"
     done
     plutil -insert CFBundleSupportedPlatforms -json '["MacOSX"]' "$app/Contents/Info.plist"
+    # Apple then offers the build to internal testers in TestFlight alone.
+    if [ -n "${TRIIB_TRIAL:-}" ]; then
+        plutil -insert TFInternalTestingOnly -bool true "$app/Contents/Info.plist"
+    fi
     if [ -n "${TRIIB_PROFILE:-}" ]; then
         cp "$TRIIB_PROFILE" "$app/Contents/embedded.provisionprofile"
     fi

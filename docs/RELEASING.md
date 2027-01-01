@@ -410,7 +410,9 @@ release is neither approval.
   its private methods out. Before the first submission, try the resize
   cursors on macOS 15, and on macOS 14 or earlier, where they are to be
   arrows, and Ctrl-Tab and Ctrl-Esc.
-- Run by hand, it builds from the branch given. Where the signing is not
+- Run by hand, it builds from the branch given, and marks the app
+  `TFInternalTestingOnly`: Apple then offers that build to internal
+  testers in TestFlight, and never for sale. Where the signing is not
   set up, it signs ad hoc, and names the artifact
   `app-store-package-unsigned`; a tag then builds nothing.
 
