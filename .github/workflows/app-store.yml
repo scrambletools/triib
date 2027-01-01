@@ -6,12 +6,17 @@ on:
   push:
     branches: [app-store]
   workflow_dispatch:
+    inputs:
+      run: { description: An earlier run whose package to test again, default: '' }
+
+permissions: { actions: read, contents: read }
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
   build:
+    if: ${{ !inputs.run }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
@@ -36,6 +41,7 @@ jobs:
   install:
     name: install (${{ matrix.runner }})
     needs: build
+    if: ${{ !cancelled() && needs.build.result != 'failure' }}
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +53,8 @@ jobs:
         with:
           name: app-store
           path: packages
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Install and run in the sandbox
         run: packaging/tests/macos/test-app-store.sh packages/*.pkg
         env:

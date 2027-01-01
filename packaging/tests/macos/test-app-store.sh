@@ -134,10 +134,18 @@ port=$(awk '$1 == "triib" {sub(/.*:/, "", $9); print $9; exit}' "$work/phones.lo
 openssl s_client -connect "127.0.0.1:$port" </dev/null >"$work/tls.log" 2>&1 || true
 grep -q 'BEGIN CERTIFICATE' "$work/tls.log" || fail "it does not answer phones over TLS"
 grep -E '^ *(Protocol|Cipher) *:|^New' "$work/tls.log" || true
-dns-sd -B _triib._tcp local >"$work/announced.log" 2>&1 &
-browsing=$!
-sleep 8
-kill "$browsing" 2>/dev/null || true
+# dns-sd holds back what it says unless it writes to a terminal.
+python3 - >"$work/announced.log" <<'PYTHON'
+import os, pty, select, subprocess, time
+ours, its = pty.openpty()
+browsing = subprocess.Popen(["dns-sd", "-B", "_triib._tcp", "local"], stdout=its, stderr=its)
+said, until = b"", time.monotonic() + 20
+while time.monotonic() < until and b" Add " not in said:
+    if select.select([ours], [], [], 1)[0]:
+        said += os.read(ours, 4096)
+browsing.kill()
+print(said.decode(errors="replace"))
+PYTHON
 cat "$work/announced.log"
 grep -q ' Add .*_triib\._tcp\.' "$work/announced.log" || fail "it does not announce itself on the network"
 keep
