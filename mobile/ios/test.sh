@@ -37,7 +37,12 @@ TEST_RUNNER_KIND=$kind TEST_RUNNER_SHOTS=$shots \
     xcodebuild test-without-building -project "$work/ui/Touch.xcodeproj" -scheme Touch \
     -destination "id=$device" -derivedDataPath "$work/touch" >"$shots/$kind.log" 2>&1 && passed=1
 grep -E "^SHOWN|error:|Test Case.*(passed|failed)" "$shots/$kind.log" | cut -c1-3000 || true
-[ "$passed" ] || tail -n 30 "$shots/$kind-studio.txt" "$shots/$kind-stage.txt"
+if [ -z "$passed" ]; then
+    tail -n 30 "$shots/$kind-studio.txt" "$shots/$kind-stage.txt"
+    xcrun simctl spawn "$device" log show --last 3m --style compact \
+        --predicate 'process == "triib" OR eventMessage CONTAINS "run.triib"' >"$shots/$kind-system.txt" 2>&1 || true
+    tail -n 60 "$shots/$kind-system.txt" | cut -c1-300
+fi
 xcrun simctl shutdown "$device"
 cp "$HOME"/Library/Logs/DiagnosticReports/triib* "$shots/" 2>/dev/null || true
 [ "$passed" ]
