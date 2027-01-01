@@ -37,6 +37,12 @@ settings-allow-outside-control = Besturing van buitenaf toestaan
 settings-allow-outside-control-note = Agents zoals Claude Code kunnen via triib --mcp je AVB-netwerk zien en wijzigen. triib vraagt het eerst bij elke nieuwe agent.
 settings-allowed-agents = Toegestaan: { $agents }
 settings-forget-agents = Vergeten
+settings-phones = Telefoons en tablets
+settings-allow-phones = Telefoons en tablets toestaan
+settings-allow-phones-note = De triib-app op een telefoon of tablet kan deze computer in je netwerk vinden en via deze computer je AVB-netwerk zien en wijzigen. Je koppelt elk apparaat één keer.
+settings-phones-port = Als een telefoon triib niet kan bereiken, sta dan TCP-poort { $port } toe in de firewall van deze computer.
+settings-phones-failed = Telefoons kunnen triib niet bereiken: { $error }
+settings-phone-remove = Verwijderen
 update-restarts-entities = Bijwerken herstart ook de AVB-entiteiten van deze computer, waardoor hun streams even stoppen.
 update-held-firmware = Een apparaat krijgt nieuwe firmware. Werk bij zodra dat klaar is.
 settings-storage = Opslag
@@ -54,6 +60,10 @@ agent-prompt-title = { $agent } toestaan triib te besturen?
 agent-prompt-body = { $agent } vraagt om de besturing van buitenaf van triib te gebruiken: de entiteiten in je netwerk zien en wijzigen, streams verbinden en formaten, klokken en namen instellen. Je kunt besturing van buitenaf uitzetten in Instellingen.
 agent-prompt-allow = Toestaan
 agent-prompt-deny = Niet toestaan
+
+phone-prompt-title = { $phone } koppelen met triib?
+phone-prompt-body = { $phone } toont { $digits }. Koppel het apparaat alleen als de cijfers gelijk zijn. Daarna kan het je AVB-netwerk zien en streams verbinden. Je kunt het verwijderen in Instellingen.
+phone-prompt-allow = Koppelen
 
 common-cancel = Annuleren
 common-save = Opslaan

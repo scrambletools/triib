@@ -35,6 +35,12 @@ settings-allow-outside-control = வெளிக் கட்டுப்பா�
 settings-allow-outside-control-note = Claude Code போன்ற முகவர்கள் triib --mcp மூலம் உங்கள் AVB நெட்வொர்க்கைப் பார்க்கவும் மாற்றவும் முடியும். ஒவ்வொரு புதிய முகவருக்கும் முன் triib கேட்கும்.
 settings-allowed-agents = அனுமதிக்கப்பட்டவை: { $agents }
 settings-forget-agents = மறந்துவிடு
+settings-phones = ஃபோன்கள் மற்றும் டேப்லெட்டுகள்
+settings-allow-phones = ஃபோன்கள் மற்றும் டேப்லெட்டுகளை அனுமதி
+settings-allow-phones-note = ஃபோன் அல்லது டேப்லெட்டில் உள்ள triib ஆப்ஸ் உங்கள் நெட்வொர்க்கில் இந்தக் கணினியைக் கண்டறிந்து, இதன் வழியாக உங்கள் AVB நெட்வொர்க்கைப் பார்க்கவும் மாற்றவும் முடியும். ஒவ்வொன்றையும் ஒருமுறை மட்டும் இணைத்தால் போதும்.
+settings-phones-port = ஒரு ஃபோனால் triib-ஐ அணுக முடியாவிட்டால், இந்தக் கணினியின் ஃபயர்வாலில் TCP போர்ட் { $port }-ஐ அனுமதிக்கவும்.
+settings-phones-failed = ஃபோன்களால் triib-ஐ அணுக முடியவில்லை: { $error }
+settings-phone-remove = அகற்று
 update-restarts-entities = புதுப்பித்தால் இந்தக் கணினியின் சொந்த AVB Entity-களும் மீண்டும் தொடங்கும், அதனால் அவற்றின் stream-கள் சிறிது நேரம் நிற்கும்.
 update-held-firmware = ஒரு சாதனத்துக்குப் புதிய ஃபர்ம்வேர் அனுப்பப்படுகிறது. அது முடிந்த பிறகு புதுப்பிக்கவும்.
 settings-storage = சேமிப்பிடம்
@@ -52,6 +58,10 @@ agent-prompt-title = triib-ஐக் கட்டுப்படுத்த { $
 agent-prompt-body = { $agent } triib-இன் வெளிக் கட்டுப்பாட்டைப் பயன்படுத்தக் கேட்கிறது: உங்கள் நெட்வொர்க்கில் உள்ள entities-ஐப் பார்த்து மாற்ற, streams-ஐ இணைக்க, formats, clock, பெயர்களை அமைக்க. அமைப்புகளில் வெளிக் கட்டுப்பாட்டை முடக்கலாம்.
 agent-prompt-allow = அனுமதி
 agent-prompt-deny = அனுமதிக்காதே
+
+phone-prompt-title = { $phone } சாதனத்தை triib உடன் இணைக்கவா?
+phone-prompt-body = { $phone } சாதனம் { $digits } எனக் காட்டுகிறது. இலக்கங்கள் ஒன்றாக இருந்தால் மட்டும் இணைக்கவும். அதன் பிறகு அது உங்கள் AVB நெட்வொர்க்கைப் பார்க்கவும் streams-ஐ இணைக்கவும் முடியும். அமைப்புகளில் அதை அகற்றலாம்.
+phone-prompt-allow = இணை
 
 common-cancel = ரத்துசெய்
 common-save = சேமி

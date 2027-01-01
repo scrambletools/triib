@@ -35,6 +35,12 @@ settings-allow-outside-control = Benarkan kawalan luar
 settings-allow-outside-control-note = Ejen seperti Claude Code boleh melihat dan mengubah rangkaian AVB anda melalui triib --mcp. triib akan bertanya sebelum setiap ejen baharu.
 settings-allowed-agents = Dibenarkan: { $agents }
 settings-forget-agents = Lupakan
+settings-phones = Telefon dan tablet
+settings-allow-phones = Benarkan telefon dan tablet
+settings-allow-phones-note = Aplikasi triib pada telefon atau tablet boleh mencari komputer ini pada rangkaian anda, serta melihat dan mengubah rangkaian AVB anda melaluinya. Setiap peranti digandingkan sekali sahaja.
+settings-phones-port = Jika telefon tidak dapat menyambung ke triib, benarkan port TCP { $port } dalam tembok api komputer ini.
+settings-phones-failed = Telefon tidak dapat menyambung ke triib: { $error }
+settings-phone-remove = Alih keluar
 update-restarts-entities = Kemas kini juga memulakan semula entiti AVB komputer ini, jadi strimnya berhenti seketika.
 update-held-firmware = Sebuah peranti sedang menerima perisian tegar baharu. Kemas kini selepas ia selesai.
 settings-storage = Storan
@@ -52,6 +58,10 @@ agent-prompt-title = Benarkan { $agent } mengawal triib?
 agent-prompt-body = { $agent } meminta untuk menggunakan kawalan luar triib: melihat entiti pada rangkaian anda dan mengubahnya, menyambung strim serta menetapkan format, jam dan nama. Anda boleh mematikan kawalan luar dalam Tetapan.
 agent-prompt-allow = Benarkan
 agent-prompt-deny = Jangan benarkan
+
+phone-prompt-title = Gandingkan { $phone } dengan triib?
+phone-prompt-body = { $phone } menunjukkan { $digits }. Gandingkan hanya jika digitnya sama. Selepas itu, peranti boleh melihat rangkaian AVB anda dan menyambung strim. Anda boleh mengalihnya keluar dalam Tetapan.
+phone-prompt-allow = Gandingkan
 
 common-cancel = Batal
 common-save = Simpan

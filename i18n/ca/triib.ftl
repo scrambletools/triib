@@ -38,6 +38,12 @@ settings-allow-outside-control = Permet el control extern
 settings-allow-outside-control-note = Els agents com ara Claude Code poden veure i canviar la vostra xarxa AVB mitjançant triib --mcp. El triib pregunta abans de cada agent nou.
 settings-allowed-agents = Permesos: { $agents }
 settings-forget-agents = Oblida
+settings-phones = Telèfons i tauletes
+settings-allow-phones = Permet telèfons i tauletes
+settings-allow-phones-note = L'aplicació triib d'un telèfon o una tauleta pot trobar aquest ordinador a la xarxa, i veure i canviar la xarxa AVB a través seu. Cada dispositiu s'emparella una sola vegada.
+settings-phones-port = Si un telèfon no pot connectar amb el triib, permeteu el port TCP { $port } al tallafoc d'aquest ordinador.
+settings-phones-failed = Els telèfons no poden connectar amb el triib: { $error }
+settings-phone-remove = Elimina
 update-restarts-entities = L’actualització també reinicia les entitats AVB d’aquest ordinador, i els seus fluxos s’aturen un moment.
 update-held-firmware = Un dispositiu està rebent firmware nou. Actualitza quan acabi.
 settings-storage = Emmagatzematge
@@ -55,6 +61,10 @@ agent-prompt-title = Vols permetre que { $agent } controli el triib?
 agent-prompt-body = { $agent } demana fer servir el control extern del triib: veure les entitats de la xarxa i canviar-les, connectant fluxos i definint formats, rellotges i noms. Podeu desactivar el control extern a Configuració.
 agent-prompt-allow = Permet
 agent-prompt-deny = No permetis
+
+phone-prompt-title = Voleu emparellar { $phone } amb el triib?
+phone-prompt-body = { $phone } mostra { $digits }. Emparelleu-lo només si les xifres són les mateixes. Després podrà veure la xarxa AVB i connectar fluxos. El podeu eliminar a Configuració.
+phone-prompt-allow = Emparella
 
 common-cancel = Cancel·la
 common-save = Desa

@@ -38,6 +38,12 @@ settings-allow-outside-control = Consenti il controllo esterno
 settings-allow-outside-control-note = Gli agenti come Claude Code possono vedere e modificare la tua rete AVB tramite triib --mcp. triib chiede prima di ogni nuovo agente.
 settings-allowed-agents = Consentiti: { $agents }
 settings-forget-agents = Dimentica
+settings-phones = Telefoni e tablet
+settings-allow-phones = Consenti telefoni e tablet
+settings-allow-phones-note = L'app triib su un telefono o tablet può trovare questo computer nella tua rete e, tramite esso, vedere e modificare la tua rete AVB. Ogni dispositivo si abbina una sola volta.
+settings-phones-port = Se un telefono non riesce a raggiungere triib, consenti la porta TCP { $port } nel firewall di questo computer.
+settings-phones-failed = I telefoni non riescono a raggiungere triib: { $error }
+settings-phone-remove = Rimuovi
 update-restarts-entities = L’aggiornamento riavvia anche le entità AVB di questo computer, quindi i loro flussi si fermano per un momento.
 update-held-firmware = Un dispositivo sta ricevendo un nuovo firmware. Aggiorna quando ha finito.
 settings-storage = Archiviazione
@@ -55,6 +61,10 @@ agent-prompt-title = Consentire a { $agent } di controllare triib?
 agent-prompt-body = { $agent } chiede di usare il controllo esterno di triib: vedere le entità della tua rete e modificarle, collegando flussi e impostando formati, clock e nomi. Puoi disattivare il controllo esterno in Impostazioni.
 agent-prompt-allow = Consenti
 agent-prompt-deny = Non consentire
+
+phone-prompt-title = Abbinare { $phone } a triib?
+phone-prompt-body = { $phone } mostra { $digits }. Abbinalo solo se le cifre sono uguali. Potrà poi vedere la tua rete AVB e collegare flussi. Puoi rimuoverlo in Impostazioni.
+phone-prompt-allow = Abbina
 
 common-cancel = Annulla
 common-save = Salva

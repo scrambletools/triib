@@ -38,6 +38,12 @@ settings-allow-outside-control = 外部からの操作を許可
 settings-allow-outside-control-note = Claude Codeなどのエージェントが、triib --mcpを通じてAVBネットワークを確認し、変更できるようになります。新しいエージェントごとにtriibが確認します。
 settings-allowed-agents = 許可済み：{ $agents }
 settings-forget-agents = 削除
+settings-phones = スマートフォンとタブレット
+settings-allow-phones = スマートフォンとタブレットを許可
+settings-allow-phones-note = スマートフォンやタブレットのtriibアプリが、ネットワーク上でこのコンピューターを見つけ、これを通じてAVBネットワークを表示・変更できるようになります。ペアリングは端末ごとに一度だけです。
+settings-phones-port = スマートフォンからtriibに接続できない場合は、このコンピューターのファイアウォールでTCPポート{ $port }を許可してください。
+settings-phones-failed = スマートフォンからtriibに接続できません: { $error }
+settings-phone-remove = 削除
 update-restarts-entities = アップデートすると、このコンピューターのAVBエンティティも再起動するため、そのストリームが一時的に止まります。
 update-held-firmware = デバイスに新しいファームウェアを送信中です。完了してからアップデートしてください。
 settings-storage = 保存場所
@@ -55,6 +61,10 @@ agent-prompt-title = { $agent }にtriibの操作を許可しますか？
 agent-prompt-body = { $agent }が、triibの外部からの操作を使おうとしています。ネットワーク上のエンティティを確認して変更し、ストリームを接続したり、フォーマット、クロック、名前を設定したりします。外部からの操作は「設定」でオフにできます。
 agent-prompt-allow = 許可
 agent-prompt-deny = 許可しない
+
+phone-prompt-title = { $phone }をtriibとペアリングしますか？
+phone-prompt-body = { $phone }に{ $digits }と表示されています。数字が同じ場合だけペアリングしてください。ペアリングすると、AVBネットワークの表示とストリームの接続ができるようになります。「設定」で削除できます。
+phone-prompt-allow = ペアリング
 
 common-cancel = キャンセル
 common-save = 保存

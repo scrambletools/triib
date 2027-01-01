@@ -35,6 +35,12 @@ settings-allow-outside-control = Povolit vnější ovládání
 settings-allow-outside-control-note = Agenti, například Claude Code, mohou přes triib --mcp vidět a měnit vaši síť AVB. Před každým novým agentem se triib zeptá.
 settings-allowed-agents = Povoleno: { $agents }
 settings-forget-agents = Zapomenout
+settings-phones = Telefony a tablety
+settings-allow-phones = Povolit telefony a tablety
+settings-allow-phones-note = Aplikace triib v telefonu nebo tabletu může najít tento počítač ve vaší síti a jeho prostřednictvím zobrazovat a měnit vaši síť AVB. Každé zařízení spárujete jen jednou.
+settings-phones-port = Pokud se telefon k triib nepřipojí, povolte ve firewallu tohoto počítače port TCP { $port }.
+settings-phones-failed = Telefony se k triib nemohou připojit: { $error }
+settings-phone-remove = Odebrat
 update-restarts-entities = Aktualizace také restartuje entity AVB tohoto počítače, takže se jejich streamy na chvíli zastaví.
 update-held-firmware = Zařízení právě přijímá nový firmware. Aktualizujte, až to doběhne.
 settings-storage = Úložiště
@@ -52,6 +58,10 @@ agent-prompt-title = Povolit agentovi { $agent } ovládat triib?
 agent-prompt-body = { $agent } žádá o použití vnějšího ovládání triib: aby viděl entity ve vaší síti a měnil je, propojoval streamy a nastavoval formáty, hodiny a názvy. Vnější ovládání můžete vypnout v Nastavení.
 agent-prompt-allow = Povolit
 agent-prompt-deny = Nepovolit
+
+phone-prompt-title = Spárovat { $phone } s triib?
+phone-prompt-body = { $phone } zobrazuje { $digits }. Spárujte ho, jen pokud jsou číslice stejné. Pak uvidí vaši síť AVB a bude moci propojovat streamy. Odebrat ho můžete v Nastavení.
+phone-prompt-allow = Spárovat
 
 common-cancel = Zrušit
 common-save = Uložit

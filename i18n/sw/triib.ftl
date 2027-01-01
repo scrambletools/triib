@@ -35,6 +35,12 @@ settings-allow-outside-control = Ruhusu udhibiti wa nje
 settings-allow-outside-control-note = Mawakala kama Claude Code wanaweza kuona na kubadilisha mtandao wako wa AVB, kupitia triib --mcp. triib huuliza kabla ya kila wakala mpya.
 settings-allowed-agents = Wanaoruhusiwa: { $agents }
 settings-forget-agents = Sahau
+settings-phones = Simu na kompyuta kibao
+settings-allow-phones = Ruhusu simu na kompyuta kibao
+settings-allow-phones-note = Programu ya triib kwenye simu au kompyuta kibao inaweza kupata kompyuta hii kwenye mtandao wako, na kupitia kwayo kuona na kubadilisha mtandao wako wa AVB. Unaoanisha kila kifaa mara moja tu.
+settings-phones-port = Ikiwa simu haiwezi kufikia triib, ruhusu mlango wa TCP { $port } kwenye ngome ya kompyuta hii.
+settings-phones-failed = Simu haziwezi kufikia triib: { $error }
+settings-phone-remove = Ondoa
 update-restarts-entities = Kusasisha pia huwasha upya huluki za AVB za kompyuta hii, kwa hivyo mitiririko yake husimama kwa muda mfupi.
 update-held-firmware = Kifaa kinapokea programu dhibiti mpya. Sasisha baada ya kukamilika.
 settings-storage = Hifadhi ya faili
@@ -52,6 +58,10 @@ agent-prompt-title = Ruhusu { $agent } kudhibiti triib?
 agent-prompt-body = { $agent } anaomba kutumia udhibiti wa nje wa triib: kuona huluki kwenye mtandao wako na kuzibadilisha, kuunganisha mitiririko na kuweka miundo, saa na majina. Unaweza kuzima udhibiti wa nje katika Mipangilio.
 agent-prompt-allow = Ruhusu
 agent-prompt-deny = Usiruhusu
+
+phone-prompt-title = Ungependa kuoanisha { $phone } na triib?
+phone-prompt-body = { $phone } inaonyesha { $digits }. Ioanishe tu ikiwa tarakimu ni zile zile. Kisha itaweza kuona mtandao wako wa AVB na kuunganisha mitiririko. Unaweza kuiondoa katika Mipangilio.
+phone-prompt-allow = Oanisha
 
 common-cancel = Ghairi
 common-save = Hifadhi

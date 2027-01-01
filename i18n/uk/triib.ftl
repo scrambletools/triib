@@ -35,6 +35,12 @@ settings-allow-outside-control = Дозволити зовнішнє керув�
 settings-allow-outside-control-note = Агенти, як-от Claude Code, можуть бачити й змінювати вашу мережу AVB через triib --mcp. triib питає перед кожним новим агентом.
 settings-allowed-agents = Дозволено: { $agents }
 settings-forget-agents = Забути
+settings-phones = Телефони й планшети
+settings-allow-phones = Дозволити телефони й планшети
+settings-allow-phones-note = Застосунок triib на телефоні чи планшеті може знайти цей комп’ютер у вашій мережі та через нього бачити й змінювати мережу AVB. Кожен пристрій з’єднується в пару один раз.
+settings-phones-port = Якщо телефон не може підключитися до triib, дозвольте TCP-порт { $port } у брандмауері цього комп’ютера.
+settings-phones-failed = Телефони не можуть підключитися до triib: { $error }
+settings-phone-remove = Вилучити
 update-restarts-entities = Оновлення також перезапускає сутності AVB цього комп'ютера, тому їхні потоки ненадовго зупиняться.
 update-held-firmware = Пристрій отримує нову прошивку. Оновіть, коли це завершиться.
 settings-storage = Зберігання
@@ -52,6 +58,10 @@ agent-prompt-title = Дозволити агентові { $agent } керува
 agent-prompt-body = { $agent } просить доступ до зовнішнього керування triib: бачити сутності у вашій мережі та змінювати їх — підключати потоки, задавати формати, джерела синхронізації та назви. Зовнішнє керування можна вимкнути в налаштуваннях.
 agent-prompt-allow = Дозволити
 agent-prompt-deny = Не дозволяти
+
+phone-prompt-title = Створити пару між { $phone } і triib?
+phone-prompt-body = На { $phone } показано цифри { $digits }. Створюйте пару, лише якщо цифри збігаються. Після цього пристрій зможе бачити вашу мережу AVB і підключати потоки. Вилучити його можна в налаштуваннях.
+phone-prompt-allow = Створити пару
 
 common-cancel = Скасувати
 common-save = Зберегти

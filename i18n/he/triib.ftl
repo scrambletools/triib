@@ -35,6 +35,12 @@ settings-allow-outside-control = התרת שליטה מבחוץ
 settings-allow-outside-control-note = סוכנים כמו Claude Code יכולים לראות ולשנות את רשת ה-AVB שלכם, דרך triib --mcp. triib שואל לפני כל סוכן חדש.
 settings-allowed-agents = מורשים: { $agents }
 settings-forget-agents = הסרה
+settings-phones = טלפונים וטאבלטים
+settings-allow-phones = לאפשר טלפונים וטאבלטים
+settings-allow-phones-note = אפליקציית triib בטלפון או בטאבלט יכולה למצוא את המחשב הזה ברשת שלכם, ולראות ולשנות דרכו את רשת ה-AVB. כל מכשיר משייכים פעם אחת.
+settings-phones-port = אם טלפון לא מצליח להתחבר ל-triib, יש לפתוח את פורט TCP { $port } בחומת האש של המחשב הזה.
+settings-phones-failed = טלפונים לא יכולים להתחבר ל-triib: { $error }
+settings-phone-remove = הסרה
 update-restarts-entities = העדכון מפעיל מחדש גם את ישויות ה-AVB של המחשב הזה, כך שהזרמים שלהן ייעצרו לרגע.
 update-held-firmware = מכשיר מקבל כעת קושחה חדשה. אפשר לעדכן כשזה יסתיים.
 settings-storage = אחסון
@@ -52,6 +58,10 @@ agent-prompt-title = לאפשר ל-{ $agent } לשלוט ב-triib?
 agent-prompt-body = { $agent } מבקש להשתמש בשליטה מבחוץ של triib: לראות את הישויות ברשת שלכם ולשנות אותן, לחבר זרמים ולהגדיר פורמטים, שעונים ושמות. אפשר לכבות את השליטה מבחוץ בהגדרות.
 agent-prompt-allow = אישור
 agent-prompt-deny = דחייה
+
+phone-prompt-title = לשייך את { $phone } ל-triib?
+phone-prompt-body = במכשיר { $phone } מוצגות הספרות { $digits }. יש לשייך אותו רק אם הספרות זהות. לאחר מכן הוא יוכל לראות את רשת ה-AVB ולחבר זרמים. אפשר להסיר אותו בהגדרות.
+phone-prompt-allow = שיוך
 
 common-cancel = ביטול
 common-save = שמירה

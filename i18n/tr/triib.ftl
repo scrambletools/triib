@@ -37,6 +37,12 @@ settings-allow-outside-control = Dışarıdan denetime izin ver
 settings-allow-outside-control-note = Claude Code gibi ajanlar, triib --mcp aracılığıyla AVB ağınızı görüp değiştirebilir. triib her yeni ajandan önce sorar.
 settings-allowed-agents = İzin verilenler: { $agents }
 settings-forget-agents = Unut
+settings-phones = Telefonlar ve tabletler
+settings-allow-phones = Telefonlara ve tabletlere izin ver
+settings-allow-phones-note = Telefon veya tabletteki triib uygulaması bu bilgisayarı ağınızda bulabilir, onun üzerinden AVB ağınızı görebilir ve değiştirebilir. Her cihazı bir kez eşlersiniz.
+settings-phones-port = Bir telefon triib'e ulaşamıyorsa bu bilgisayarın güvenlik duvarında { $port } numaralı TCP bağlantı noktasına izin verin.
+settings-phones-failed = Telefonlar triib'e ulaşamıyor: { $error }
+settings-phone-remove = Kaldır
 update-restarts-entities = Güncelleme bu bilgisayarın AVB varlıklarını da yeniden başlatır, bu yüzden akışları kısa bir süre durur.
 update-held-firmware = Bir cihaz yeni ürün yazılımı alıyor. Bu iş bitince güncelleyin.
 settings-storage = Depolama
@@ -54,6 +60,10 @@ agent-prompt-title = { $agent } triib'i denetleyebilsin mi?
 agent-prompt-body = { $agent }, triib'in dışarıdan denetimini kullanmak istiyor: ağınızdaki varlıkları görmek ve değiştirmek, akışları bağlamak, biçimleri, saatleri ve adları ayarlamak için. Dışarıdan denetimi Ayarlar'dan kapatabilirsiniz.
 agent-prompt-allow = İzin ver
 agent-prompt-deny = İzin verme
+
+phone-prompt-title = { $phone } triib ile eşlensin mi?
+phone-prompt-body = { $phone } şu rakamları gösteriyor: { $digits }. Yalnızca rakamlar aynıysa eşleyin. Ardından AVB ağınızı görebilir ve akışları bağlayabilir. Ayarlar'dan kaldırabilirsiniz.
+phone-prompt-allow = Eşle
 
 common-cancel = İptal
 common-save = Kaydet

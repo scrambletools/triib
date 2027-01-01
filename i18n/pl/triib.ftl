@@ -35,6 +35,12 @@ settings-allow-outside-control = Zezwalaj na sterowanie zewnętrzne
 settings-allow-outside-control-note = Agenci, tacy jak Claude Code, mogą przez triib --mcp widzieć i zmieniać Twoją sieć AVB. triib pyta przed każdym nowym agentem.
 settings-allowed-agents = Dozwolone: { $agents }
 settings-forget-agents = Zapomnij
+settings-phones = Telefony i tablety
+settings-allow-phones = Zezwalaj na telefony i tablety
+settings-allow-phones-note = Aplikacja triib na telefonie lub tablecie może znaleźć ten komputer w Twojej sieci oraz przez niego wyświetlać i zmieniać Twoją sieć AVB. Każde urządzenie parujesz raz.
+settings-phones-port = Jeśli telefon nie może połączyć się z triib, zezwól na port TCP { $port } w zaporze tego komputera.
+settings-phones-failed = Telefony nie mogą połączyć się z triib: { $error }
+settings-phone-remove = Usuń
 update-restarts-entities = Aktualizacja uruchamia też ponownie encje AVB tego komputera, więc ich strumienie na chwilę się zatrzymają.
 update-held-firmware = Urządzenie otrzymuje nowy firmware. Zaktualizuj, gdy to się skończy.
 settings-storage = Przechowywanie
@@ -52,6 +58,10 @@ agent-prompt-title = Zezwolić agentowi { $agent } na sterowanie triib?
 agent-prompt-body = { $agent } prosi o użycie sterowania zewnętrznego triib: aby widzieć encje w Twojej sieci i zmieniać je, łączyć strumienie oraz ustawiać formaty, zegary i nazwy. Sterowanie zewnętrzne możesz wyłączyć w Ustawieniach.
 agent-prompt-allow = Zezwól
 agent-prompt-deny = Nie zezwalaj
+
+phone-prompt-title = Sparować { $phone } z triib?
+phone-prompt-body = { $phone } pokazuje { $digits }. Sparuj tylko wtedy, gdy cyfry są takie same. Urządzenie będzie mogło wyświetlać Twoją sieć AVB i łączyć strumienie. Możesz je usunąć w Ustawieniach.
+phone-prompt-allow = Sparuj
 
 common-cancel = Anuluj
 common-save = Zapisz

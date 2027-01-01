@@ -35,6 +35,12 @@ settings-allow-outside-control = বাইরের নিয়ন্ত্র�
 settings-allow-outside-control-note = Claude Code-এর মতো এজেন্ট triib --mcp ব্যবহার করে আপনার AVB নেটওয়ার্ক দেখতে ও পরিবর্তন করতে পারে। প্রতিটি নতুন এজেন্টের আগে triib জিজ্ঞাসা করে।
 settings-allowed-agents = অনুমোদিত: { $agents }
 settings-forget-agents = ভুলে যান
+settings-phones = ফোন ও ট্যাবলেট
+settings-allow-phones = ফোন ও ট্যাবলেটকে অনুমতি দিন
+settings-allow-phones-note = ফোন বা ট্যাবলেটের triib অ্যাপ আপনার নেটওয়ার্কে এই কম্পিউটারটি খুঁজে পেতে পারে এবং এর মাধ্যমে আপনার AVB নেটওয়ার্ক দেখতে ও পরিবর্তন করতে পারে। প্রতিটি একবারই পেয়ার করতে হয়।
+settings-phones-port = কোনো ফোন triib-এর সঙ্গে সংযোগ করতে না পারলে এই কম্পিউটারের ফায়ারওয়ালে TCP পোর্ট { $port } খুলে দিন।
+settings-phones-failed = ফোন triib-এর সঙ্গে সংযোগ করতে পারছে না: { $error }
+settings-phone-remove = সরান
 update-restarts-entities = আপডেট করলে এই কম্পিউটারের নিজস্ব AVB Entity-ও আবার চালু হয়, তাই সেগুলোর stream কিছুক্ষণ থেমে থাকে।
 update-held-firmware = একটি ডিভাইসে নতুন ফার্মওয়্যার যাচ্ছে। সেটি শেষ হলে আপডেট করুন।
 settings-storage = স্টোরেজ
@@ -52,6 +58,10 @@ agent-prompt-title = { $agent }-কে triib নিয়ন্ত্রণ ক�
 agent-prompt-body = { $agent } triib-এর বাইরের নিয়ন্ত্রণ ব্যবহার করতে চায়: আপনার নেটওয়ার্কের entities দেখতে ও পরিবর্তন করতে, streams সংযোগ করতে এবং formats, clock ও নাম সেট করতে। সেটিংসে গিয়ে বাইরের নিয়ন্ত্রণ বন্ধ করতে পারেন।
 agent-prompt-allow = অনুমতি দিন
 agent-prompt-deny = অনুমতি দেবেন না
+
+phone-prompt-title = { $phone }-কে triib-এর সঙ্গে পেয়ার করবেন?
+phone-prompt-body = { $phone } দেখাচ্ছে { $digits }। সংখ্যাগুলো একই হলেই কেবল পেয়ার করুন। এরপর এটি আপনার AVB নেটওয়ার্ক দেখতে ও streams সংযোগ করতে পারবে। সেটিংসে এটি সরাতে পারেন।
+phone-prompt-allow = পেয়ার করুন
 
 common-cancel = বাতিল করুন
 common-save = সংরক্ষণ করুন

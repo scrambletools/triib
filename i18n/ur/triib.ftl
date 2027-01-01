@@ -35,6 +35,12 @@ settings-allow-outside-control = بیرونی کنٹرول کی اجازت دی�
 settings-allow-outside-control-note = Claude Code جیسے ایجنٹ triib --mcp کے ذریعے آپ کا AVB نیٹ ورک دیکھ اور بدل سکتے ہیں۔ ہر نئے ایجنٹ سے پہلے triib پوچھتا ہے۔
 settings-allowed-agents = اجازت یافتہ: { $agents }
 settings-forget-agents = بھول جائیں
+settings-phones = فون اور ٹیبلٹ
+settings-allow-phones = فون اور ٹیبلٹ کو اجازت دیں
+settings-allow-phones-note = فون یا ٹیبلٹ پر triib ایپ آپ کے نیٹ ورک پر اس کمپیوٹر کو تلاش کر سکتی ہے، اور اس کے ذریعے آپ کا AVB نیٹ ورک دیکھ اور بدل سکتی ہے۔ ہر ڈیوائس کو صرف ایک بار جوڑنا ہوتا ہے۔
+settings-phones-port = اگر کوئی فون triib تک نہ پہنچ سکے تو اس کمپیوٹر کے فائر وال میں TCP پورٹ { $port } کی اجازت دیں۔
+settings-phones-failed = فون triib تک نہیں پہنچ سکتے: { $error }
+settings-phone-remove = ہٹائیں
 update-restarts-entities = اپ ڈیٹ کرنے سے اس کمپیوٹر کی اپنی AVB اینٹیٹیز بھی دوبارہ شروع ہوتی ہیں، اس لیے ان کی اسٹریمز کچھ دیر کے لیے رک جاتی ہیں۔
 update-held-firmware = ایک ڈیوائس کو نیا فرم ویئر بھیجا جا رہا ہے۔ اس کے مکمل ہونے کے بعد اپ ڈیٹ کریں۔
 settings-storage = اسٹوریج
@@ -52,6 +58,10 @@ agent-prompt-title = کیا { $agent } کو triib کنٹرول کرنے کی ا�
 agent-prompt-body = { $agent } triib کا بیرونی کنٹرول استعمال کرنا چاہتا ہے: آپ کے نیٹ ورک کی اینٹیٹیز دیکھنے اور بدلنے، اسٹریمز جوڑنے اور فارمیٹس، کلاک اور نام سیٹ کرنے کے لیے۔ آپ بیرونی کنٹرول کو ترتیبات میں بند کر سکتے ہیں۔
 agent-prompt-allow = اجازت دیں
 agent-prompt-deny = اجازت نہ دیں
+
+phone-prompt-title = کیا { $phone } کو triib کے ساتھ جوڑیں؟
+phone-prompt-body = { $phone } پر { $digits } دکھائی دے رہا ہے۔ اسے صرف تب جوڑیں جب ہندسے ایک جیسے ہوں۔ پھر یہ آپ کا AVB نیٹ ورک دیکھ سکے گا اور اسٹریمز جوڑ سکے گا۔ آپ اسے ترتیبات میں ہٹا سکتے ہیں۔
+phone-prompt-allow = جوڑیں
 
 common-cancel = منسوخ کریں
 common-save = محفوظ کریں

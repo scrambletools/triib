@@ -37,6 +37,12 @@ settings-allow-outside-control = Salli ulkoinen ohjaus
 settings-allow-outside-control-note = Agentit, kuten Claude Code, voivat nähdä ja muuttaa AVB-verkkoasi komennon triib --mcp kautta. triib kysyy ennen jokaista uutta agenttia.
 settings-allowed-agents = Sallitut: { $agents }
 settings-forget-agents = Unohda
+settings-phones = Puhelimet ja tabletit
+settings-allow-phones = Salli puhelimet ja tabletit
+settings-allow-phones-note = Puhelimen tai tabletin triib-sovellus voi löytää tämän tietokoneen verkostasi sekä nähdä ja muuttaa AVB-verkkoasi sen kautta. Kukin laite liitetään pariksi kerran.
+settings-phones-port = Jos puhelin ei saa yhteyttä triib-sovellukseen, salli TCP-portti { $port } tämän tietokoneen palomuurissa.
+settings-phones-failed = Puhelimet eivät saa yhteyttä triib-sovellukseen: { $error }
+settings-phone-remove = Poista
 update-restarts-entities = Päivitys käynnistää myös tämän tietokoneen AVB-entiteetit uudelleen, joten niiden striimit katkeavat hetkeksi.
 update-held-firmware = Laite saa parhaillaan uutta laiteohjelmistoa. Päivitä, kun se on valmis.
 settings-storage = Tallennus
@@ -54,6 +60,10 @@ agent-prompt-title = Saako { $agent } ohjata triib-sovellusta?
 agent-prompt-body = { $agent } pyytää käyttää triib-sovelluksen ulkoista ohjausta: nähdä verkkosi entiteetit ja muuttaa niitä, yhdistää striimejä ja asettaa muotoja, kelloja ja nimiä. Voit poistaa ulkoisen ohjauksen käytöstä Asetuksissa.
 agent-prompt-allow = Salli
 agent-prompt-deny = Älä salli
+
+phone-prompt-title = Liitetäänkö { $phone } pariksi triib-sovelluksen kanssa?
+phone-prompt-body = { $phone } näyttää numerot { $digits }. Liitä se pariksi vain, jos numerot ovat samat. Sen jälkeen se voi nähdä AVB-verkkosi ja yhdistää striimejä. Voit poistaa sen Asetuksissa.
+phone-prompt-allow = Liitä pariksi
 
 common-cancel = Peruuta
 common-save = Tallenna

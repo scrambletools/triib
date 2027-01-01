@@ -35,6 +35,12 @@ settings-allow-outside-control = اجازهٔ کنترل از بیرون
 settings-allow-outside-control-note = عامل‌هایی مانند Claude Code می‌توانند از راه triib --mcp شبکه AVB شما را ببینند و تغییر دهند. triib پیش از هر عامل تازه می‌پرسد.
 settings-allowed-agents = مجاز: { $agents }
 settings-forget-agents = فراموش کردن
+settings-phones = تلفن‌ها و تبلت‌ها
+settings-allow-phones = اجازه به تلفن‌ها و تبلت‌ها
+settings-allow-phones-note = برنامه triib در تلفن یا تبلت می‌تواند این رایانه را در شبکه شما پیدا کند و از راه آن شبکه AVB شما را ببیند و تغییر دهد. هر دستگاه را یک بار جفت می‌کنید.
+settings-phones-port = اگر تلفنی به triib دسترسی ندارد، درگاه TCP { $port } را در دیوار آتش این رایانه باز کنید.
+settings-phones-failed = تلفن‌ها به triib دسترسی ندارند: { $error }
+settings-phone-remove = برداشتن
 update-restarts-entities = به‌روزرسانی، موجودیت‌های AVB این رایانه را هم دوباره راه‌اندازی می‌کند، پس جریان‌هایشان لحظه‌ای متوقف می‌شوند.
 update-held-firmware = یک دستگاه در حال دریافت میان‌افزار جدید است. پس از پایان آن به‌روزرسانی کنید.
 settings-storage = ذخیره‌سازی
@@ -52,6 +58,10 @@ agent-prompt-title = به { $agent } اجازهٔ کنترل triib داده شو
 agent-prompt-body = { $agent } می‌خواهد از کنترل از بیرون triib استفاده کند: موجودیت‌های شبکه شما را ببیند و تغییر دهد، جریان‌ها را وصل کند و قالب‌ها، ساعت‌ها و نام‌ها را تنظیم کند. می‌توانید کنترل از بیرون را در تنظیمات خاموش کنید.
 agent-prompt-allow = اجازه دادن
 agent-prompt-deny = اجازه ندادن
+
+phone-prompt-title = { $phone } با triib جفت شود؟
+phone-prompt-body = { $phone } رقم‌های { $digits } را نشان می‌دهد. فقط اگر رقم‌ها یکی هستند آن را جفت کنید. پس از آن می‌تواند شبکه AVB شما را ببیند و جریان‌ها را وصل کند. می‌توانید آن را در تنظیمات بردارید.
+phone-prompt-allow = جفت کردن
 
 common-cancel = لغو
 common-save = ذخیره

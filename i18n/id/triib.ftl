@@ -35,6 +35,12 @@ settings-allow-outside-control = Izinkan kendali luar
 settings-allow-outside-control-note = Agen seperti Claude Code dapat melihat dan mengubah jaringan AVB Anda melalui triib --mcp. triib akan bertanya sebelum setiap agen baru.
 settings-allowed-agents = Diizinkan: { $agents }
 settings-forget-agents = Lupakan
+settings-phones = Ponsel dan tablet
+settings-allow-phones = Izinkan ponsel dan tablet
+settings-allow-phones-note = Aplikasi triib di ponsel atau tablet dapat menemukan komputer ini di jaringan Anda, serta melihat dan mengubah jaringan AVB Anda melaluinya. Setiap perangkat cukup dipasangkan sekali.
+settings-phones-port = Jika ponsel tidak dapat terhubung ke triib, izinkan port TCP { $port } di firewall komputer ini.
+settings-phones-failed = Ponsel tidak dapat terhubung ke triib: { $error }
+settings-phone-remove = Hapus
 update-restarts-entities = Pembaruan juga memulai ulang entitas AVB milik komputer ini, sehingga stream-nya berhenti sejenak.
 update-held-firmware = Sebuah perangkat sedang menerima firmware baru. Perbarui setelah selesai.
 settings-storage = Penyimpanan
@@ -52,6 +58,10 @@ agent-prompt-title = Izinkan { $agent } mengendalikan triib?
 agent-prompt-body = { $agent } meminta untuk memakai kendali luar triib: melihat entitas di jaringan Anda dan mengubahnya, menghubungkan stream serta mengatur format, clock, dan nama. Anda dapat menonaktifkan kendali luar di Pengaturan.
 agent-prompt-allow = Izinkan
 agent-prompt-deny = Jangan izinkan
+
+phone-prompt-title = Pasangkan { $phone } dengan triib?
+phone-prompt-body = { $phone } menampilkan { $digits }. Pasangkan hanya jika angkanya sama. Setelah itu perangkat dapat melihat jaringan AVB Anda dan menghubungkan stream. Anda dapat menghapusnya di Pengaturan.
+phone-prompt-allow = Pasangkan
 
 common-cancel = Batal
 common-save = Simpan

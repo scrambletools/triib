@@ -38,6 +38,12 @@ settings-allow-outside-control = Autoriser le contrôle externe
 settings-allow-outside-control-note = Les agents comme Claude Code peuvent voir et modifier votre réseau AVB, via triib --mcp. triib demande avant chaque nouvel agent.
 settings-allowed-agents = Autorisés : { $agents }
 settings-forget-agents = Oublier
+settings-phones = Téléphones et tablettes
+settings-allow-phones = Autoriser les téléphones et tablettes
+settings-allow-phones-note = L’app triib d’un téléphone ou d’une tablette peut trouver cet ordinateur sur votre réseau, puis voir et modifier votre réseau AVB par son intermédiaire. Chaque appareil est jumelé une seule fois.
+settings-phones-port = Si un téléphone ne parvient pas à joindre triib, autorisez le port TCP { $port } dans le pare-feu de cet ordinateur.
+settings-phones-failed = Les téléphones ne peuvent pas joindre triib : { $error }
+settings-phone-remove = Retirer
 update-restarts-entities = La mise à jour relance aussi les entités AVB de cet ordinateur, dont les flux s’interrompent un instant.
 update-held-firmware = Un appareil reçoit un nouveau firmware. Mettez à jour une fois l’opération terminée.
 settings-storage = Stockage
@@ -55,6 +61,10 @@ agent-prompt-title = Autoriser { $agent } à contrôler triib ?
 agent-prompt-body = { $agent } demande à utiliser le contrôle externe de triib : voir les entités de votre réseau et les modifier, en connectant des flux et en réglant formats, horloges et noms. Vous pouvez désactiver le contrôle externe dans les Paramètres.
 agent-prompt-allow = Autoriser
 agent-prompt-deny = Ne pas autoriser
+
+phone-prompt-title = Jumeler { $phone } avec triib ?
+phone-prompt-body = { $phone } affiche { $digits }. Ne le jumelez que si les chiffres sont identiques. Il pourra ensuite voir votre réseau AVB et connecter des flux. Vous pouvez le retirer dans les Paramètres.
+phone-prompt-allow = Jumeler
 
 common-cancel = Annuler
 common-save = Enregistrer

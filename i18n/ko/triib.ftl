@@ -38,6 +38,12 @@ settings-allow-outside-control = 외부 제어 허용
 settings-allow-outside-control-note = Claude Code 같은 에이전트가 triib --mcp를 통해 AVB 네트워크를 보고 변경할 수 있습니다. 새 에이전트마다 triib가 먼저 묻습니다.
 settings-allowed-agents = 허용됨: { $agents }
 settings-forget-agents = 지우기
+settings-phones = 휴대폰 및 태블릿
+settings-allow-phones = 휴대폰 및 태블릿 허용
+settings-allow-phones-note = 휴대폰이나 태블릿의 triib 앱이 네트워크에서 이 컴퓨터를 찾고, 이를 통해 AVB 네트워크를 보고 변경할 수 있습니다. 기기마다 한 번만 페어링하면 됩니다.
+settings-phones-port = 휴대폰에서 triib에 연결할 수 없으면 이 컴퓨터의 방화벽에서 TCP 포트 { $port }을(를) 허용하세요.
+settings-phones-failed = 휴대폰에서 triib에 연결할 수 없습니다: { $error }
+settings-phone-remove = 제거
 update-restarts-entities = 업데이트하면 이 컴퓨터의 AVB 엔티티도 다시 시작되므로 해당 스트림이 잠시 멈춥니다.
 update-held-firmware = 기기에 새 펌웨어를 보내는 중입니다. 끝난 뒤에 업데이트하세요.
 settings-storage = 저장 위치
@@ -55,6 +61,10 @@ agent-prompt-title = { $agent }이(가) triib를 제어하도록 허용하시겠
 agent-prompt-body = { $agent }이(가) triib의 외부 제어를 사용하려고 합니다. 네트워크의 엔티티를 보고 변경하며, 스트림을 연결하고 포맷, 클럭, 이름을 설정합니다. 외부 제어는 설정에서 끌 수 있습니다.
 agent-prompt-allow = 허용
 agent-prompt-deny = 허용 안 함
+
+phone-prompt-title = { $phone }을(를) triib와 페어링하시겠습니까?
+phone-prompt-body = { $phone }에 { $digits }이(가) 표시됩니다. 숫자가 같을 때만 페어링하세요. 페어링하면 AVB 네트워크를 보고 스트림을 연결할 수 있습니다. 설정에서 제거할 수 있습니다.
+phone-prompt-allow = 페어링
 
 common-cancel = 취소
 common-save = 저장

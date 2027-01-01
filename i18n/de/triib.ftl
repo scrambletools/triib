@@ -37,6 +37,12 @@ settings-allow-outside-control = Steuerung von außen erlauben
 settings-allow-outside-control-note = Agenten wie Claude Code können über triib --mcp Ihr AVB-Netzwerk sehen und ändern. triib fragt vor jedem neuen Agenten nach.
 settings-allowed-agents = Erlaubt: { $agents }
 settings-forget-agents = Vergessen
+settings-phones = Smartphones und Tablets
+settings-allow-phones = Smartphones und Tablets erlauben
+settings-allow-phones-note = Die triib-App auf einem Smartphone oder Tablet kann diesen Computer in Ihrem Netzwerk finden und über ihn Ihr AVB-Netzwerk sehen und ändern. Jedes Gerät wird einmal gekoppelt.
+settings-phones-port = Wenn ein Smartphone triib nicht erreicht, geben Sie den TCP-Port { $port } in der Firewall dieses Computers frei.
+settings-phones-failed = Smartphones können triib nicht erreichen: { $error }
+settings-phone-remove = Entfernen
 update-restarts-entities = Das Update startet auch die AVB-Entitäten dieses Computers neu, sodass ihre Streams kurz anhalten.
 update-held-firmware = Ein Gerät erhält gerade neue Firmware. Aktualisieren Sie, sobald das abgeschlossen ist.
 settings-storage = Speicherort
@@ -54,6 +60,10 @@ agent-prompt-title = { $agent } erlauben, triib zu steuern?
 agent-prompt-body = { $agent } möchte die Steuerung von außen in triib nutzen: die Entitäten in Ihrem Netzwerk sehen und ändern, Streams verbinden und Formate, Clocks und Namen einstellen. Sie können die Steuerung von außen in den Einstellungen ausschalten.
 agent-prompt-allow = Erlauben
 agent-prompt-deny = Nicht erlauben
+
+phone-prompt-title = { $phone } mit triib koppeln?
+phone-prompt-body = { $phone } zeigt { $digits } an. Koppeln Sie es nur, wenn die Ziffern gleich sind. Es kann dann Ihr AVB-Netzwerk sehen und Streams verbinden. In den Einstellungen können Sie es entfernen.
+phone-prompt-allow = Koppeln
 
 common-cancel = Abbrechen
 common-save = Speichern

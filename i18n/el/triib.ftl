@@ -37,6 +37,12 @@ settings-allow-outside-control = Να επιτρέπεται ο εξωτερικ
 settings-allow-outside-control-note = Πράκτορες όπως το Claude Code μπορούν να βλέπουν και να αλλάζουν το δίκτυο AVB σας, μέσω του triib --mcp. Το triib ρωτά πριν από κάθε νέο πράκτορα.
 settings-allowed-agents = Επιτρέπονται: { $agents }
 settings-forget-agents = Διαγραφή
+settings-phones = Τηλέφωνα και tablet
+settings-allow-phones = Να επιτρέπονται τηλέφωνα και tablet
+settings-allow-phones-note = Η εφαρμογή triib σε τηλέφωνο ή tablet μπορεί να βρει αυτόν τον υπολογιστή στο δίκτυό σας και μέσω αυτού να βλέπει και να αλλάζει το δίκτυο AVB. Κάθε συσκευή συζεύγνυται μία φορά.
+settings-phones-port = Αν ένα τηλέφωνο δεν μπορεί να συνδεθεί με το triib, επιτρέψτε τη θύρα TCP { $port } στο τείχος προστασίας αυτού του υπολογιστή.
+settings-phones-failed = Τα τηλέφωνα δεν μπορούν να συνδεθούν με το triib: { $error }
+settings-phone-remove = Αφαίρεση
 update-restarts-entities = Η ενημέρωση επανεκκινεί και τις οντότητες AVB αυτού του υπολογιστή, οπότε οι ροές τους σταματούν για λίγο.
 update-held-firmware = Μια συσκευή λαμβάνει νέο υλικολογισμικό. Ενημερώστε μόλις ολοκληρωθεί.
 settings-storage = Χώρος αποθήκευσης
@@ -54,6 +60,10 @@ agent-prompt-title = Να επιτραπεί στο { $agent } να ελέγχε
 agent-prompt-body = Το { $agent } ζητά να χρησιμοποιήσει τον εξωτερικό έλεγχο του triib: να βλέπει τις οντότητες του δικτύου σας και να τις αλλάζει, συνδέοντας ροές και ορίζοντας μορφές, ρολόγια και ονόματα. Μπορείτε να απενεργοποιήσετε τον εξωτερικό έλεγχο στις Ρυθμίσεις.
 agent-prompt-allow = Να επιτραπεί
 agent-prompt-deny = Να μην επιτραπεί
+
+phone-prompt-title = Σύζευξη { $phone } με το triib;
+phone-prompt-body = Η συσκευή { $phone } δείχνει { $digits }. Κάντε σύζευξη μόνο αν τα ψηφία είναι ίδια. Μετά θα μπορεί να βλέπει το δίκτυο AVB και να συνδέει ροές. Μπορείτε να την αφαιρέσετε στις Ρυθμίσεις.
+phone-prompt-allow = Σύζευξη
 
 common-cancel = Ακύρωση
 common-save = Αποθήκευση

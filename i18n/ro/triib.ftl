@@ -38,6 +38,12 @@ settings-allow-outside-control = Permite controlul extern
 settings-allow-outside-control-note = Agenții precum Claude Code pot vedea și modifica rețeaua ta AVB, prin triib --mcp. triib întreabă înaintea fiecărui agent nou.
 settings-allowed-agents = Permiși: { $agents }
 settings-forget-agents = Uită
+settings-phones = Telefoane și tablete
+settings-allow-phones = Permite telefoane și tablete
+settings-allow-phones-note = Aplicația triib de pe un telefon sau o tabletă poate găsi acest computer în rețeaua ta și, prin el, poate vedea și modifica rețeaua AVB. Fiecare dispozitiv se asociază o singură dată.
+settings-phones-port = Dacă un telefon nu se poate conecta la triib, permite portul TCP { $port } în firewallul acestui computer.
+settings-phones-failed = Telefoanele nu se pot conecta la triib: { $error }
+settings-phone-remove = Elimină
 update-restarts-entities = Actualizarea repornește și entitățile AVB ale acestui computer, așa că fluxurile lor se opresc pentru o clipă.
 update-held-firmware = Un dispozitiv primește firmware nou. Actualizează după ce se termină.
 settings-storage = Stocare
@@ -55,6 +61,10 @@ agent-prompt-title = Permiți ca { $agent } să controleze triib?
 agent-prompt-body = { $agent } cere să folosească controlul extern al triib: să vadă entitățile din rețeaua ta și să le modifice, conectând fluxuri și setând formate, ceasuri și nume. Poți dezactiva controlul extern în Setări.
 agent-prompt-allow = Permite
 agent-prompt-deny = Nu permite
+
+phone-prompt-title = Asociezi { $phone } cu triib?
+phone-prompt-body = { $phone } afișează { $digits }. Asociază-l doar dacă cifrele sunt aceleași. Apoi va putea vedea rețeaua AVB și conecta fluxuri. Îl poți elimina în Setări.
+phone-prompt-allow = Asociază
 
 common-cancel = Anulează
 common-save = Salvează

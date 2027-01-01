@@ -35,6 +35,12 @@ settings-allow-outside-control = อนุญาตการควบคุม�
 settings-allow-outside-control-note = เอเจนต์ เช่น Claude Code สามารถดูและแก้ไขเครือข่าย AVB ของคุณได้ผ่าน triib --mcp โดย triib จะถามก่อนทุกครั้งที่มีเอเจนต์ใหม่
 settings-allowed-agents = อนุญาตแล้ว: { $agents }
 settings-forget-agents = ลืม
+settings-phones = โทรศัพท์และแท็บเล็ต
+settings-allow-phones = อนุญาตโทรศัพท์และแท็บเล็ต
+settings-allow-phones-note = แอป triib บนโทรศัพท์หรือแท็บเล็ตค้นหาคอมพิวเตอร์เครื่องนี้บนเครือข่ายของคุณได้ รวมทั้งดูและแก้ไขเครือข่าย AVB ผ่านคอมพิวเตอร์เครื่องนี้ได้ จับคู่แต่ละเครื่องเพียงครั้งเดียว
+settings-phones-port = หากโทรศัพท์เชื่อมต่อกับ triib ไม่ได้ ให้อนุญาตพอร์ต TCP { $port } ในไฟร์วอลล์ของคอมพิวเตอร์เครื่องนี้
+settings-phones-failed = โทรศัพท์เชื่อมต่อกับ triib ไม่ได้: { $error }
+settings-phone-remove = นำออก
 update-restarts-entities = การอัปเดตจะเริ่มเอนทิตี AVB ของคอมพิวเตอร์เครื่องนี้ใหม่ด้วย สตรีมของเอนทิตีเหล่านั้นจึงหยุดไปครู่หนึ่ง
 update-held-firmware = อุปกรณ์กำลังรับเฟิร์มแวร์ใหม่ อัปเดตหลังจากเสร็จแล้ว
 settings-storage = ที่จัดเก็บ
@@ -52,6 +58,10 @@ agent-prompt-title = อนุญาตให้ { $agent } ควบคุม t
 agent-prompt-body = { $agent } ขอใช้การควบคุมจากภายนอกของ triib เพื่อดูและแก้ไขเอนทิตีบนเครือข่ายของคุณ เชื่อมต่อสตรีม และตั้งค่ารูปแบบ คล็อก และชื่อ คุณปิดการควบคุมจากภายนอกได้ในการตั้งค่า
 agent-prompt-allow = อนุญาต
 agent-prompt-deny = ไม่อนุญาต
+
+phone-prompt-title = จับคู่ { $phone } กับ triib หรือไม่
+phone-prompt-body = { $phone } แสดง { $digits } จับคู่เฉพาะเมื่อตัวเลขตรงกันเท่านั้น จากนั้นเครื่องนี้จะดูเครือข่าย AVB ของคุณและเชื่อมต่อสตรีมได้ คุณนำออกได้ในการตั้งค่า
+phone-prompt-allow = จับคู่
 
 common-cancel = ยกเลิก
 common-save = บันทึก

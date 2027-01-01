@@ -38,6 +38,12 @@ settings-allow-outside-control = 允许外部控制
 settings-allow-outside-control-note = Claude Code 等智能体可以通过 triib --mcp 查看和更改你的 AVB 网络。每个新智能体接入前，triib 都会先询问。
 settings-allowed-agents = 已允许：{ $agents }
 settings-forget-agents = 忘记
+settings-phones = 手机和平板电脑
+settings-allow-phones = 允许手机和平板电脑
+settings-allow-phones-note = 手机或平板电脑上的 triib 应用可以在你的网络上找到这台电脑，并通过它查看和更改你的 AVB 网络。每台设备只需配对一次。
+settings-phones-port = 如果手机无法连接 triib，请在这台电脑的防火墙中允许 TCP 端口 { $port }。
+settings-phones-failed = 手机无法连接 triib：{ $error }
+settings-phone-remove = 移除
 update-restarts-entities = 更新还会重新启动本机的 AVB 实体，其流会短暂中断。
 update-held-firmware = 有设备正在接收新固件。请在完成后再更新。
 settings-storage = 存储位置
@@ -55,6 +61,10 @@ agent-prompt-title = 允许 { $agent } 控制 triib？
 agent-prompt-body = { $agent } 请求使用 triib 的外部控制：查看并更改你网络上的实体，连接流，设置格式、时钟和名称。你可以在“设置”中关闭外部控制。
 agent-prompt-allow = 允许
 agent-prompt-deny = 不允许
+
+phone-prompt-title = 将 { $phone } 与 triib 配对？
+phone-prompt-body = { $phone } 显示 { $digits }。仅当数字相同时才配对。配对后，它可以查看你的 AVB 网络并连接流。你可以在“设置”中将其移除。
+phone-prompt-allow = 配对
 
 common-cancel = 取消
 common-save = 保存

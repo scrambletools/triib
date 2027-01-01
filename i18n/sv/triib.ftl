@@ -37,6 +37,12 @@ settings-allow-outside-control = Tillåt extern styrning
 settings-allow-outside-control-note = Agenter som Claude Code kan se och ändra ditt AVB-nätverk via triib --mcp. triib frågar före varje ny agent.
 settings-allowed-agents = Tillåtna: { $agents }
 settings-forget-agents = Glöm
+settings-phones = Telefoner och surfplattor
+settings-allow-phones = Tillåt telefoner och surfplattor
+settings-allow-phones-note = triib-appen på en telefon eller surfplatta kan hitta den här datorn i ditt nätverk och se och ändra ditt AVB-nätverk genom den. Du parkopplar varje enhet en gång.
+settings-phones-port = Om en telefon inte når triib, tillåt TCP-port { $port } i den här datorns brandvägg.
+settings-phones-failed = Telefoner når inte triib: { $error }
+settings-phone-remove = Ta bort
 update-restarts-entities = Uppdateringen startar också om den här datorns AVB-entiteter, så deras streamar stannar en stund.
 update-held-firmware = En enhet får ny firmware just nu. Uppdatera när det är klart.
 settings-storage = Lagring
@@ -54,6 +60,10 @@ agent-prompt-title = Vill du låta { $agent } styra triib?
 agent-prompt-body = { $agent } ber om att få använda extern styrning av triib: att se entiteterna i ditt nätverk och ändra dem, ansluta streamar och ställa in format, klockor och namn. Du kan stänga av extern styrning i Inställningar.
 agent-prompt-allow = Tillåt
 agent-prompt-deny = Tillåt inte
+
+phone-prompt-title = Vill du parkoppla { $phone } med triib?
+phone-prompt-body = { $phone } visar { $digits }. Parkoppla den bara om siffrorna är desamma. Den kan sedan se ditt AVB-nätverk och ansluta streamar. Du kan ta bort den i Inställningar.
+phone-prompt-allow = Parkoppla
 
 common-cancel = Avbryt
 common-save = Spara

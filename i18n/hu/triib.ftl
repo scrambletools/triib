@@ -37,6 +37,12 @@ settings-allow-outside-control = Külső vezérlés engedélyezése
 settings-allow-outside-control-note = Az ügynökök, például a Claude Code, a triib --mcp segítségével láthatják és módosíthatják az AVB-hálózatát. A triib minden új ügynök előtt rákérdez.
 settings-allowed-agents = Engedélyezve: { $agents }
 settings-forget-agents = Elfelejtés
+settings-phones = Telefonok és táblagépek
+settings-allow-phones = Telefonok és táblagépek engedélyezése
+settings-allow-phones-note = A telefonon vagy táblagépen futó triib alkalmazás megtalálhatja ezt a számítógépet a hálózatán, és rajta keresztül megtekintheti és módosíthatja az AVB-hálózatot. Minden eszközt egyszer kell párosítani.
+settings-phones-port = Ha egy telefon nem éri el a triib alkalmazást, engedélyezze a(z) { $port } TCP-portot a számítógép tűzfalában.
+settings-phones-failed = A telefonok nem érik el a triib alkalmazást: { $error }
+settings-phone-remove = Eltávolítás
 update-restarts-entities = A frissítés a számítógép AVB-entitásait is újraindítja, így a streamjeik egy pillanatra leállnak.
 update-held-firmware = Egy eszköz éppen új firmware-t kap. Frissítsen, ha ez befejeződött.
 settings-storage = Tárolás
@@ -54,6 +60,10 @@ agent-prompt-title = Engedélyezi, hogy { $agent } vezérelje a triib alkalmazá
 agent-prompt-body = { $agent } szeretné használni a triib külső vezérlését: látni és módosítani a hálózata entitásait, streameket csatlakoztatni, formátumokat, órajeleket és neveket beállítani. A külső vezérlést a Beállításokban kapcsolhatja ki.
 agent-prompt-allow = Engedélyezés
 agent-prompt-deny = Tiltás
+
+phone-prompt-title = Párosítja ezt az eszközt a triib alkalmazással: { $phone }?
+phone-prompt-body = { $phone } ezt mutatja: { $digits }. Csak akkor párosítsa, ha a számjegyek megegyeznek. Ezután láthatja az AVB-hálózatot, és streameket csatlakoztathat. A Beállításokban távolíthatja el.
+phone-prompt-allow = Párosítás
 
 common-cancel = Mégse
 common-save = Mentés

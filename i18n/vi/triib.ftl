@@ -38,6 +38,12 @@ settings-allow-outside-control = Cho phép điều khiển từ bên ngoài
 settings-allow-outside-control-note = Các tác nhân như Claude Code có thể xem và thay đổi mạng AVB của bạn, thông qua triib --mcp. triib sẽ hỏi trước mỗi tác nhân mới.
 settings-allowed-agents = Đã cho phép: { $agents }
 settings-forget-agents = Quên
+settings-phones = Điện thoại và máy tính bảng
+settings-allow-phones = Cho phép điện thoại và máy tính bảng
+settings-allow-phones-note = Ứng dụng triib trên điện thoại hoặc máy tính bảng có thể tìm thấy máy tính này trên mạng của bạn, đồng thời xem và thay đổi mạng AVB của bạn qua máy này. Mỗi thiết bị chỉ cần ghép nối một lần.
+settings-phones-port = Nếu điện thoại không kết nối được với triib, hãy cho phép cổng TCP { $port } trong tường lửa của máy tính này.
+settings-phones-failed = Điện thoại không thể kết nối với triib: { $error }
+settings-phone-remove = Xóa
 update-restarts-entities = Việc cập nhật cũng khởi động lại các thực thể AVB của máy tính này, nên các luồng của chúng sẽ dừng trong giây lát.
 update-held-firmware = Một thiết bị đang nhận firmware mới. Hãy cập nhật sau khi xong.
 settings-storage = Lưu trữ
@@ -55,6 +61,10 @@ agent-prompt-title = Cho phép { $agent } điều khiển triib?
 agent-prompt-body = { $agent } yêu cầu dùng tính năng điều khiển từ bên ngoài của triib: xem các thực thể trên mạng của bạn và thay đổi chúng, kết nối luồng và đặt định dạng, đồng hồ và tên. Bạn có thể tắt điều khiển từ bên ngoài trong Cài đặt.
 agent-prompt-allow = Cho phép
 agent-prompt-deny = Không cho phép
+
+phone-prompt-title = Ghép nối { $phone } với triib?
+phone-prompt-body = { $phone } hiển thị { $digits }. Chỉ ghép nối nếu các chữ số giống nhau. Sau đó thiết bị có thể xem mạng AVB của bạn và kết nối luồng. Bạn có thể xóa thiết bị trong Cài đặt.
+phone-prompt-allow = Ghép nối
 
 common-cancel = Hủy
 common-save = Lưu

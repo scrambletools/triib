@@ -35,6 +35,12 @@ settings-allow-outside-control = السماح بالتحكم الخارجي
 settings-allow-outside-control-note = يمكن لوكلاء مثل Claude Code رؤية شبكة AVB لديك وتغييرها عبر triib --mcp. يسأل triib قبل كل وكيل جديد.
 settings-allowed-agents = المسموح لهم: { $agents }
 settings-forget-agents = نسيان
+settings-phones = الهواتف والأجهزة اللوحية
+settings-allow-phones = السماح للهواتف والأجهزة اللوحية
+settings-allow-phones-note = يمكن لتطبيق triib على هاتف أو جهاز لوحي العثور على هذا الكمبيوتر في شبكتك، ورؤية شبكة AVB وتغييرها من خلاله. تقرن كل جهاز مرة واحدة.
+settings-phones-port = إذا تعذر على هاتف الوصول إلى triib، فاسمح بمنفذ TCP رقم { $port } في جدار حماية هذا الكمبيوتر.
+settings-phones-failed = لا يمكن للهواتف الوصول إلى triib: { $error }
+settings-phone-remove = إزالة
 update-restarts-entities = يعيد التحديث أيضًا تشغيل كيانات AVB الخاصة بهذا الحاسوب، فتتوقف تدفقاتها لحظة.
 update-held-firmware = يتلقى أحد الأجهزة برنامجًا ثابتًا جديدًا. حدِّث بعد اكتمال ذلك.
 settings-storage = التخزين
@@ -52,6 +58,10 @@ agent-prompt-title = هل تسمح لـ { $agent } بالتحكم في triib؟
 agent-prompt-body = يطلب { $agent } استخدام التحكم الخارجي في triib: لرؤية الكيانات على شبكتك وتغييرها، بتوصيل التدفقات وضبط التنسيقات والساعات والأسماء. يمكنك إيقاف التحكم الخارجي من الإعدادات.
 agent-prompt-allow = سماح
 agent-prompt-deny = عدم السماح
+
+phone-prompt-title = هل تريد إقران { $phone } مع triib؟
+phone-prompt-body = يعرض { $phone } الأرقام { $digits }. لا تقرنه إلا إذا كانت أرقامه مطابقة. سيمكنه بعدها رؤية شبكة AVB وتوصيل التدفقات. يمكنك إزالته من الإعدادات.
+phone-prompt-allow = إقران
 
 common-cancel = إلغاء
 common-save = حفظ
