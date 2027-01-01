@@ -109,6 +109,7 @@ cat >"$settings/triib.toml" <<TOML
 outside_control = true
 allowed_agents = ["triib-test"]
 interface = "$interface"
+allow_phones = true
 TOML
 # triib --mcp starts triib itself.
 python3 "$here/mcp.py" "$triib" triib-test status | tee "$work/status.json" ||
@@ -124,6 +125,21 @@ else
     grep -q 'networking.custom-protocol' "$work/status.json" ||
         fail "it does not say the entitlement is missing"
 fi
+section "Phones"
+plutil -extract NSBonjourServices json -o - "$app/Contents/Info.plist" | grep -q _triib._tcp ||
+    fail "it does not say that it announces itself"
+lsof -nP -a -c triib -iTCP -sTCP:LISTEN | tee "$work/phones.log"
+port=$(awk '$1 == "triib" {sub(/.*:/, "", $9); print $9; exit}' "$work/phones.log")
+[ -n "$port" ] || fail "it does not listen for phones"
+openssl s_client -connect "127.0.0.1:$port" </dev/null >"$work/tls.log" 2>&1 || true
+grep -q 'BEGIN CERTIFICATE' "$work/tls.log" || fail "it does not answer phones over TLS"
+grep -E '^ *(Protocol|Cipher) *:|^New' "$work/tls.log" || true
+dns-sd -B _triib._tcp local >"$work/announced.log" 2>&1 &
+browsing=$!
+sleep 8
+kill "$browsing" 2>/dev/null || true
+cat "$work/announced.log"
+grep -q ' Add .*_triib\._tcp\.' "$work/announced.log" || fail "it does not announce itself on the network"
 keep
 quit_triib
 
