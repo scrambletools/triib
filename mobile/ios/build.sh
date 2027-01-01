@@ -17,9 +17,28 @@ app="$out/$sdk/triib.app"
 rm -rf "$app"
 mkdir -p "$app"
 cp "$out/$target/release/triib-mobile" "$app/triib"
-cp ios/Info.plist "$app/"
+cp ios/Info.plist ios/PrivacyInfo.xcprivacy "$app/"
 plutil -replace CFBundleSupportedPlatforms -json "[\"$platform\"]" "$app/Info.plist"
+release=$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -1)
+plutil -replace CFBundleShortVersionString -string "$release" "$app/Info.plist"
 plutil -replace CFBundleVersion -string "${BUILD_NUMBER:-1}" "$app/Info.plist"
+version=$(xcrun --sdk "$sdk" --show-sdk-version)
+build=$(xcrun --sdk "$sdk" --show-sdk-build-version)
+read -r xcode xcode_build < <(xcodebuild -version | awk '
+    /^Xcode/ { split($2, v, "."); printf "%02d%d%d ", v[1], v[2], v[3] }
+    /^Build/ { print $3 }')
+while read -r key value; do
+    plutil -replace "$key" -string "$value" "$app/Info.plist"
+done <<END
+DTPlatformName $sdk
+DTPlatformVersion $version
+DTPlatformBuild $build
+DTSDKName $sdk$version
+DTSDKBuild $build
+DTXcode $xcode
+DTXcodeBuild $xcode_build
+DTCompiler com.apple.compilers.llvm.clang.1_0
+END
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

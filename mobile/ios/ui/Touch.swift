@@ -2,7 +2,7 @@ import XCTest
 
 final class Touch: XCTestCase {
     let given = ProcessInfo.processInfo.environment
-    let triib = XCUIApplication(bundleIdentifier: "run.triib.companion")
+    let triib = XCUIApplication(bundleIdentifier: "run.triib")
     let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     func shot(_ name: String) {
