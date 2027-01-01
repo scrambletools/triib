@@ -5,6 +5,7 @@ PackageLocale: en-US
 Publisher: Scramble Tools
 PublisherUrl: https://github.com/scrambletools
 PublisherSupportUrl: https://github.com/scrambletools/triib/issues
+PrivacyUrl: https://triib.run/#privacy
 PackageName: triib
 PackageUrl: https://triib.run
 License: GPL-3.0-or-later
