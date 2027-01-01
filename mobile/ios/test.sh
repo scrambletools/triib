@@ -9,9 +9,9 @@ shots=$(cd "$2" && pwd)
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 cargo build --quiet --manifest-path ../../Cargo.toml -p triib-link --example bench --target-dir "$work/bench"
-"$work/bench/debug/examples/bench" "Studio Mac" 0 "$work/studio.pem" >"$shots/$kind-studio.txt" 2>&1 &
+"$work/bench/debug/examples/bench" "Studio Mac" 0 "$work/studio" >"$shots/$kind-studio.txt" 2>&1 &
 studio=$!
-"$work/bench/debug/examples/bench" "Stage rack" 0 "$work/stage.pem" >"$shots/$kind-stage.txt" 2>&1 &
+"$work/bench/debug/examples/bench" "Stage rack" 0 "$work/stage" >"$shots/$kind-stage.txt" 2>&1 &
 stage=$!
 trap 'kill $studio $stage' EXIT
 cp -R ui "$work/ui"

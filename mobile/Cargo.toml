@@ -14,7 +14,7 @@ unsafe_code = "deny"
 
 [dependencies]
 iced = { version = "0.14", features = ["advanced"] }
-scramble-ui = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
+scramble-ui = { git = "https://github.com/scrambletools/scramble-ui", rev = "8c54e9a657afcb329a7898227157d86a69ba8fd7" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 triib-link = { path = "../crates/triib-link" }
@@ -22,6 +22,7 @@ triib-link = { path = "../crates/triib-link" }
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "UIDevice"] }
+security-framework = "3"
 
 [profile.release]
 lto = "thin"
@@ -29,8 +30,8 @@ codegen-units = 1
 strip = true
 
 [patch.crates-io]
-iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
-iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
-iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
-iced_winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
-winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "b69624a2c4866773ae7b945c2eaef6fa356429ad" }
+iced_graphics = { git = "https://github.com/scrambletools/scramble-ui", rev = "8c54e9a657afcb329a7898227157d86a69ba8fd7" }
+iced_wgpu = { git = "https://github.com/scrambletools/scramble-ui", rev = "8c54e9a657afcb329a7898227157d86a69ba8fd7" }
+iced_widget = { git = "https://github.com/scrambletools/scramble-ui", rev = "8c54e9a657afcb329a7898227157d86a69ba8fd7" }
+iced_winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "8c54e9a657afcb329a7898227157d86a69ba8fd7" }
+winit = { git = "https://github.com/scrambletools/scramble-ui", rev = "8c54e9a657afcb329a7898227157d86a69ba8fd7" }

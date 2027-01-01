@@ -1,4 +1,4 @@
-//! Stands in for triib while trying the phone app: `bench NAME PORT [KEY_FILE]` pairs with every phone.
+//! Stands in for triib while trying the phone app: `bench NAME PORT [KEY_FOLDER]` pairs with every phone.
 
 use std::collections::BTreeSet;
 use std::sync::{Mutex, mpsc};
@@ -140,13 +140,14 @@ fn answer(inputs: &mut [Input], method: &str, params: &Value) -> Result<Value, E
 fn main() -> std::io::Result<()> {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let [name, port, file @ ..] = &words[..] else {
-        eprintln!("usage: bench NAME PORT [KEY_FILE]");
+        eprintln!("usage: bench NAME PORT [KEY_FOLDER]");
         std::process::exit(2);
     };
-    let identity = match file.first() {
-        Some(file) => Identity::load_or_create(file.as_ref())?,
-        None => Identity::temporary()?,
+    let folder = match file.first() {
+        Some(folder) => folder.into(),
+        None => std::env::temp_dir().join(format!("triib-bench-{}", std::process::id())),
     };
+    let identity = Identity::kept(&folder)?;
     let input = |device, name, from| Input { device, name, from };
     let inputs = Mutex::new(vec![
         input(1, "From the stage", Some(0)),

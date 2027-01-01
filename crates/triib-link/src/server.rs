@@ -5,11 +5,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use rustls::{ServerConfig, ServerConnection};
 use serde_json::{Value, json};
 
-use crate::identity::{Identity, key_of};
-use crate::wire::{Ask, Error, Reply, Tls, code, digits, nonce, promise, read_line, write_line};
+use crate::identity::{Identity, phone_key};
+use crate::wire::{Ask, Error, Reply, code, digits, nonce, promise, read_line, write_line};
 
 const MOST_CONNECTIONS: usize = 16;
 const LONGEST: u64 = 1 << 20;
@@ -63,7 +62,7 @@ pub struct Server {
 }
 
 struct Shared {
-    config: Arc<ServerConfig>,
+    identity: Identity,
     key: String,
     name: String,
     version: String,
@@ -87,7 +86,7 @@ impl Server {
         let listener = listen(port)?;
         let port = listener.local_addr()?.port();
         let shared = Arc::new(Shared {
-            config: identity.server()?,
+            identity: identity.clone(),
             key: identity.key(),
             name,
             version,
@@ -187,26 +186,13 @@ fn serve(tcp: TcpStream, shared: &Shared) -> io::Result<()> {
     tcp.set_read_timeout(Some(STUCK))?;
     tcp.set_write_timeout(Some(STUCK))?;
     let watched = tcp.try_clone()?;
-    let connection = ServerConnection::new(Arc::clone(&shared.config)).map_err(io::Error::other)?;
-    let mut stream = Tls::new(connection, tcp);
-    let deadline = Instant::now() + STUCK;
-    while stream.conn.is_handshaking() {
-        if Instant::now() > deadline {
-            return Err(io::ErrorKind::TimedOut.into());
-        }
-        stream.conn.complete_io(&mut stream.sock)?;
-    }
-    let phone = stream
-        .conn
-        .peer_certificates()
-        .and_then(|certificates| certificates.first())
-        .map(key_of)
-        .ok_or_else(|| io::Error::other("a phone without a key"))?;
-    let mut stream = BufReader::new(stream);
+    let mut stream = BufReader::new(shared.identity.accept(tcp)?);
+    let mut phone = String::new();
+    let mut proved = false;
     let mut name = String::new();
     let mut promised = None;
     loop {
-        let paired = lock(&shared.paired).contains(&phone);
+        let paired = proved && lock(&shared.paired).contains(&phone);
         watched.set_read_timeout(Some(QUIET))?;
         let longest = if paired { LONGEST } else { LONGEST_UNPAIRED };
         let ask: Ask = read_line(&mut stream, longest)?;
@@ -216,6 +202,11 @@ fn serve(tcp: TcpStream, shared: &Shared) -> io::Result<()> {
         let paired = paired && lock(&shared.paired).contains(&phone);
         let outcome = match ask.method.as_str() {
             "hello" => {
+                (phone, proved) = match ask.params["secret"].as_str() {
+                    Some(secret) => (phone_key(secret), true),
+                    None => (ask.params["key"].as_str().unwrap_or_default().into(), false),
+                };
+                let paired = proved && lock(&shared.paired).contains(&phone);
                 name = tidy(ask.params["name"].as_str().unwrap_or_default());
                 Ok(json!({
                     "protocol": crate::PROTOCOL,
@@ -224,6 +215,7 @@ fn serve(tcp: TcpStream, shared: &Shared) -> io::Result<()> {
                     "paired": paired,
                 }))
             }
+            _ if phone.is_empty() => Err(invalid("no hello")),
             "pair" if !paired => match ask.params["promise"].as_str() {
                 Some(promise) => {
                     let ours = nonce()?;
@@ -235,7 +227,9 @@ fn serve(tcp: TcpStream, shared: &Shared) -> io::Result<()> {
             "pair/show" if !paired => match (promised.take(), ask.params["nonce"].as_str()) {
                 (Some((promised, ours)), Some(theirs)) if promise(&phone, theirs) == promised => {
                     let digits = digits(&phone, &shared.key, theirs, &ours);
-                    pair(shared, &watched, &name, &phone, digits)?
+                    let answer = pair(shared, &watched, &name, &phone, digits)?;
+                    proved = matches!(&answer, Ok(answer) if answer["paired"] == true);
+                    answer
                 }
                 _ => Err(invalid("the promise was not kept")),
             },

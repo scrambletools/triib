@@ -10,6 +10,17 @@ case $sdk in
     *) echo "build.sh: no SDK called $sdk" >&2; exit 2 ;;
 esac
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+if [ "$sdk" = iphonesimulator ]; then
+    # The simulator's keychain reads the entitlements from the program itself.
+    plutil -create xml1 "$work/entitlements"
+    plutil -insert application-identifier -string SIMULATOR.run.triib "$work/entitlements"
+    xcrun derq query -f xml -i "$work/entitlements" -o "$work/entitlements.der" --raw
+    export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUSTFLAGS="
+        -Clink-arg=-Wl,-sectcreate,__TEXT,__entitlements,$work/entitlements
+        -Clink-arg=-Wl,-sectcreate,__TEXT,__ents_der,$work/entitlements.der"
+fi
 cargo build --release --locked --target "$target"
 
 out="${CARGO_TARGET_DIR:-target}"
@@ -40,8 +51,6 @@ DTXcodeBuild $xcode_build
 DTCompiler com.apple.compilers.llvm.clang.1_0
 END
 
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 icon="$work/Assets.xcassets/AppIcon.appiconset"
 mkdir -p "$icon"
 cp ios/icon-1024.png "$icon/"

@@ -7,7 +7,7 @@ use iced::{Color, Element, Padding, Subscription, Task, Theme};
 use scramble_ui::mobile::{self, Screen};
 use scramble_ui::{desktop, scheme};
 use serde_json::json;
-use triib_link::{Browser, Found, Identity};
+use triib_link::{Browser, Found, Phone};
 
 use crate::kept::{self, Kept};
 use crate::session::{Entity, Event, Network, Order, Session};
@@ -87,8 +87,8 @@ pub struct Connecting {
 }
 
 pub struct App {
-    identity: Option<Identity>,
-    phone: String,
+    phone: Option<Phone>,
+    name: String,
     kept: Kept,
     _browser: Option<Browser>,
     events: UnboundedSender<Heard>,
@@ -139,14 +139,14 @@ impl App {
         let browser = triib_link::browse(move |found| {
             let _ = sender.unbounded_send(Ok(found));
         });
-        let identity = kept::identity();
-        let notice = match (&browser, &identity) {
-            (Err(error), _) | (_, Err(error)) => Some(error.to_string()),
+        let phone = kept::phone();
+        let notice = match (&browser, &phone) {
+            (Err(error), _) | (_, Err(error) | Ok((_, Some(error)))) => Some(error.to_string()),
             _ => None,
         };
         let app = Self {
-            identity: identity.ok(),
-            phone: kept::phone_name(),
+            phone: phone.ok().map(|(phone, _)| phone),
+            name: kept::phone_name(),
             kept: Kept::load(),
             _browser: browser.ok(),
             events,
@@ -312,7 +312,7 @@ impl App {
     }
 
     fn attach(&mut self, found: Found) {
-        let Some(identity) = self.identity.clone() else {
+        let Some(phone) = self.phone.clone() else {
             return;
         };
         self.chosen = true;
@@ -329,8 +329,8 @@ impl App {
         let session = Session::start(
             self.sessions,
             found,
-            identity,
-            self.phone.clone(),
+            phone,
+            self.name.clone(),
             expected,
             told,
         );

@@ -76,7 +76,7 @@ fn listen(paired: BTreeSet<String>) -> std::io::Result<Listening> {
     let folder = crate::edition::APP
         .data_dir()
         .ok_or_else(|| std::io::Error::other("no folder for triib's key"))?;
-    let identity = Identity::load_or_create(&folder.join("phones.pem"))?;
+    let identity = Identity::kept(&folder.join("phones"))?;
     let name = triib_link::computer_name();
     let version = env!("CARGO_PKG_VERSION").to_owned();
     let on_event = |event| {

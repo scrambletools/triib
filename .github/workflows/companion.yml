@@ -64,6 +64,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: mobile
+      - name: No encryption but Apple's
+        run: |
+          tree=$(cargo tree --locked --manifest-path mobile/Cargo.toml -e normal,build --target aarch64-apple-ios --prefix none)
+          if grep -E '^(aes|aws-lc-rs|aws-lc-sys|chacha20|cipher|openssl|openssl-sys|ring|rustls) ' <<<"$tree"; then exit 1; fi
       - run: mobile/ios/build.sh iphoneos
         env:
           BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}

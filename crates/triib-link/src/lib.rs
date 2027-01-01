@@ -8,7 +8,7 @@ mod wire;
 
 pub use client::{Client, Hello};
 pub use discovery::{Announcement, Browser, Found, announce, browse};
-pub use identity::Identity;
+pub use identity::{Identity, Phone};
 pub use server::{Event, Pairing, Request, Server};
 pub use wire::{Error, code};
 

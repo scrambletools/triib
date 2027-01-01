@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use iced::futures::channel::mpsc::UnboundedSender;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use triib_link::{Client, Found, Identity, code};
+use triib_link::{Client, Found, Phone, code};
 
 const EVERY: Duration = Duration::from_secs(1);
 
@@ -151,8 +151,8 @@ impl Session {
     pub fn start(
         number: u64,
         found: Found,
-        identity: Identity,
-        phone: String,
+        phone: Phone,
+        name: String,
         expected: Option<String>,
         events: UnboundedSender<(u64, Event)>,
     ) -> io::Result<Self> {
@@ -169,7 +169,7 @@ impl Session {
         std::thread::Builder::new()
             .name("session".into())
             .spawn(move || {
-                let ended = worker.run(&found, &identity, &phone, expected.as_deref(), &shared);
+                let ended = worker.run(&found, &phone, &name, expected.as_deref(), &shared);
                 if let Err(error) = ended {
                     (worker.tell)(Event::Lost(error.to_string()));
                 }
@@ -208,12 +208,12 @@ impl Worker {
     fn run(
         &mut self,
         found: &Found,
-        identity: &Identity,
-        phone: &str,
+        phone: &Phone,
+        name: &str,
         expected: Option<&str>,
         hang_up: &Mutex<Option<HangUp>>,
     ) -> io::Result<()> {
-        let (mut client, hello) = Client::connect(found, identity, phone, expected)?;
+        let (mut client, hello) = Client::connect(found, phone, name, expected)?;
         let hanging = client.hang_up()?;
         *hang_up.lock().unwrap_or_else(|poison| poison.into_inner()) = Some(Box::new(hanging));
         if !hello.paired {

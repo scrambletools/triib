@@ -1,11 +1,9 @@
 use std::io::{self, BufRead, Read, Write};
-use std::net::TcpStream;
 
-use ring::rand::SecureRandom;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::identity::hex;
+use crate::identity::{digest, hex};
 
 pub mod code {
     pub const NO_ANSWER: i64 = -32000;
@@ -55,8 +53,6 @@ pub struct Reply {
     pub error: Option<Error>,
 }
 
-pub type Tls<Side> = rustls::StreamOwned<Side, TcpStream>;
-
 pub fn write_line(to: &mut impl Write, message: &impl Serialize) -> io::Result<()> {
     let mut line = serde_json::to_vec(message)?;
     line.push(b'\n');
@@ -82,30 +78,19 @@ pub fn read_line<T: for<'de> Deserialize<'de>>(
 
 pub fn nonce() -> io::Result<String> {
     let mut bytes = [0; 32];
-    ring::rand::SystemRandom::new()
-        .fill(&mut bytes)
-        .map_err(|_| io::Error::other("no random numbers"))?;
+    scramble_tls::random(&mut bytes)?;
     Ok(hex(&bytes))
-}
-
-fn digest(parts: &[&str]) -> ring::digest::Digest {
-    let mut context = ring::digest::Context::new(&ring::digest::SHA256);
-    for part in parts {
-        context.update(&(part.len() as u64).to_be_bytes());
-        context.update(part.as_bytes());
-    }
-    context.finish()
 }
 
 /// The phone promises its number before it sees triib's, so nobody between them can steer the digits.
 pub fn promise(phone_key: &str, phone_nonce: &str) -> String {
-    hex(digest(&["triib promise 1", phone_key, phone_nonce]).as_ref())
+    let parts = ["triib promise 1", phone_key, phone_nonce];
+    digest(&parts.map(str::as_bytes))
 }
 
 pub fn digits(phone_key: &str, key: &str, phone_nonce: &str, nonce: &str) -> String {
-    let digest = digest(&["triib digits 1", phone_key, key, phone_nonce, nonce]);
-    let number = digest.as_ref()[..8]
-        .iter()
-        .fold(0u64, |number, byte| number << 8 | u64::from(*byte));
+    let parts = ["triib digits 1", phone_key, key, phone_nonce, nonce];
+    let digest = digest(&parts.map(str::as_bytes));
+    let number = u64::from_str_radix(&digest[..16], 16).unwrap_or_default();
     format!("{:06}", number % 1_000_000)
 }
