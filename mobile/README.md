@@ -6,6 +6,8 @@ changes its AVB network. It is a workspace of its own.
 In triib on the computer, turn on Settings, "Allow phones and tablets". The first time, both screens show six
 digits: compare them, then confirm on both. A firewall must let TCP port 17221 through.
 
+The gear at the top opens the app's own settings: light or dark, its color, and animations.
+
 ## Trying it
 
 - In a window: `cargo run`.

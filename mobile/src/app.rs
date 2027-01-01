@@ -4,8 +4,10 @@ use std::time::{Duration, Instant};
 use iced::futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use iced::futures::{Stream, StreamExt, stream};
 use iced::{Color, Element, Padding, Subscription, Task, Theme};
+use scramble_ui::appearance::{Appearance, hex_to_color};
+use scramble_ui::desktop;
+use scramble_ui::following::{self, Wanted};
 use scramble_ui::mobile::{self, Screen};
-use scramble_ui::{desktop, scheme};
 use serde_json::json;
 use triib_link::{Browser, Found, Phone};
 
@@ -13,7 +15,8 @@ use crate::kept::{self, Kept};
 use crate::session::{Entity, Event, Network, Order, Session};
 use crate::view;
 
-const SEED: Color = Color::from_rgb8(0x00, 0x89, 0x7b);
+/// triib's own color.
+pub const SEED: Color = Color::from_rgb8(0x00, 0x89, 0x7b);
 const TICK: Duration = Duration::from_secs(1);
 /// How long the triib used last has to show up before another known one is taken.
 const PATIENCE: Duration = Duration::from_secs(3);
@@ -27,7 +30,12 @@ pub enum Message {
     Heard(Heard),
     Tick,
     System(mobile::Event),
-    Dark(bool),
+    Look(following::Change),
+    ShowSettings(bool),
+    Appearance(Appearance),
+    SystemAccent(bool),
+    Accent(String),
+    Animations(bool),
     ShowControllers(bool),
     Pick(Found),
     DigitsMatch,
@@ -89,7 +97,9 @@ pub struct Connecting {
 pub struct App {
     phone: Option<Phone>,
     name: String,
-    kept: Kept,
+    pub kept: Kept,
+    pub system: following::System,
+    theme: Theme,
     _browser: Option<Browser>,
     events: UnboundedSender<Heard>,
     session: Option<Session>,
@@ -106,6 +116,7 @@ pub struct App {
     pub key: Option<String>,
     pub network: Option<Network>,
     pub controllers: bool,
+    pub settings: bool,
     pub tab: Tab,
     pub entity: Option<(String, Option<Entity>)>,
     pub connecting: Option<Connecting>,
@@ -144,10 +155,12 @@ impl App {
             (Err(error), _) | (_, Err(error) | Ok((_, Some(error)))) => Some(error.to_string()),
             _ => None,
         };
-        let app = Self {
+        let mut app = Self {
             phone: phone.ok().map(|(phone, _)| phone),
             name: kept::phone_name(),
             kept: Kept::load(),
+            system: following::System::new(),
+            theme: Theme::Light,
             _browser: browser.ok(),
             events,
             session: None,
@@ -163,18 +176,40 @@ impl App {
             key: None,
             network: None,
             controllers: false,
+            settings: false,
             tab: Tab::Devices,
             entity: None,
             connecting: None,
             busy: false,
             notice,
         };
-        let dark = iced::system::theme().map(|mode| Message::Dark(mode == iced::theme::Mode::Dark));
-        (app, dark)
+        app.look();
+        (app, Task::none())
     }
 
     pub fn theme(&self) -> Theme {
-        scheme::theme("triib".into(), SEED, self.screen.dark)
+        self.theme.clone()
+    }
+
+    pub fn wanted(&self) -> Wanted {
+        let looks = &self.kept.looks;
+        let accent = looks.accent.as_deref().and_then(hex_to_color);
+        Wanted {
+            appearance: looks.appearance,
+            system_accent: looks.system_accent,
+            accent: accent.unwrap_or(SEED),
+            animations: looks.animations,
+        }
+    }
+
+    fn look(&mut self) {
+        self.theme = self.system.apply("triib", &self.wanted());
+        self.screen.dark = self.theme.extended_palette().is_dark;
+    }
+
+    fn looks_changed(&mut self) {
+        self.look();
+        self.save();
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
@@ -182,8 +217,7 @@ impl App {
             Subscription::run(heard).map(Message::Heard),
             Subscription::run(ticks).map(|()| Message::Tick),
             mobile::events().map(Message::System),
-            iced::system::theme_changes()
-                .map(|mode| Message::Dark(mode == iced::theme::Mode::Dark)),
+            following::changes().map(Message::Look),
         ])
     }
 
@@ -220,7 +254,27 @@ impl App {
             Message::Tick => self.settle(),
             Message::System(mobile::Event::Insets(insets)) => self.insets = insets,
             Message::System(_) => {}
-            Message::Dark(dark) => self.screen.dark = dark,
+            Message::Look(change) => {
+                self.system.update(change);
+                self.look();
+            }
+            Message::ShowSettings(show) => self.settings = show,
+            Message::Appearance(appearance) => {
+                self.kept.looks.appearance = appearance;
+                self.looks_changed();
+            }
+            Message::SystemAccent(system) => {
+                self.kept.looks.system_accent = system;
+                self.looks_changed();
+            }
+            Message::Accent(accent) => {
+                self.kept.looks.accent = Some(accent);
+                self.looks_changed();
+            }
+            Message::Animations(animations) => {
+                self.kept.looks.animations = animations;
+                self.looks_changed();
+            }
             Message::ShowControllers(show) => self.controllers = show,
             Message::Pick(found) => {
                 self.controllers = false;

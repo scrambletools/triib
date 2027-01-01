@@ -38,6 +38,11 @@ final class Touch: XCTestCase {
         }
     }
 
+    func isOn(_ name: String) -> Bool {
+        let found = button(name)
+        return found.isSelected || found.value as? String == "1"
+    }
+
     func start() {
         triib.launch()
         let allow = system.buttons["Allow"]
@@ -52,6 +57,11 @@ final class Touch: XCTestCase {
         sees("Stage rack")
         sees("Studio Mac")
         shot("1-controllers")
+        press("Settings")
+        press("Dark")
+        shot("1-settings")
+        XCTAssertTrue(isOn("Dark"))
+        press("Back")
         press("Studio Mac")
         sees("The digits match")
         shot("2-pairing")
@@ -96,6 +106,11 @@ final class Touch: XCTestCase {
         Thread.sleep(forTimeInterval: 8)
         triib.activate()
         press("Connections")
+        press("Settings")
+        sees("Dark")
+        XCTAssertTrue(isOn("Dark"))
+        press("System")
+        press("Back")
         press("Disconnect Right speaker")
         XCTAssertTrue(button("Disconnect Right speaker").waitForNonExistence(timeout: 15))
         shot("9-back-from-background")

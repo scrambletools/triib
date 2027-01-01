@@ -3,9 +3,10 @@ use iced::{Border, Center, Element, Fill, Padding, Theme};
 use scramble_ui::button::{self, Kind};
 use scramble_ui::font::{Type, styled};
 use scramble_ui::icon::{self, Icon};
+use scramble_ui::settings::{accent_row, appearance_row, switch_row};
 use scramble_ui::{Scheme, component, style};
 
-use crate::app::{App, Connecting, End, Link, Message, Tab};
+use crate::app::{App, Connecting, End, Link, Message, SEED, Tab};
 use crate::session::{Connection, Entity, Listed, Network, Problem, Stream};
 
 const WIDEST: f32 = 720.0;
@@ -18,6 +19,7 @@ pub fn view(app: &App) -> Shown<'_> {
         Link::Pairing {
             digits, matched, ..
         } => pairing(app, digits, *matched),
+        _ if app.settings => settings(app),
         _ if app.controllers => controllers(app),
         Link::None => controllers(app),
         Link::Attaching => waiting(format!("Attaching to {}…", name(app))),
@@ -130,9 +132,54 @@ fn tapped<'a>(
         .into()
 }
 
+fn settings_button<'a>() -> Shown<'a> {
+    let button = button::icon_button(Icon::Settings).named("Settings");
+    button.on_press(Message::ShowSettings(true)).into()
+}
+
+fn settings(app: &App) -> Shown<'_> {
+    let looks = &app.kept.looks;
+    let wanted = app.wanted();
+    let words = ["System", "Light", "Dark"].map(String::from);
+    let mut colors = column![component::section("Color")].spacing(12);
+    if app.system.look.accent.is_some() {
+        colors = colors.push(switch_row(
+            "Use the system's color",
+            "",
+            looks.system_accent,
+            Message::SystemAccent,
+        ));
+    }
+    if app.system.accent(&wanted).is_picked() {
+        colors = colors.push(accent_row(&[SEED], wanted.accent, Message::Accent));
+    }
+    let still = app.system.look.animations == Some(false);
+    let motion = if still {
+        "The system asks for reduced motion, so triib stays still."
+    } else {
+        "Springs and slides as things change."
+    };
+    let content = column![
+        component::section("Appearance"),
+        appearance_row(looks.appearance, words, Message::Appearance),
+        colors,
+        component::section("Motion"),
+        switch_row("Animations", motion, looks.animations, Message::Animations),
+    ]
+    .spacing(12);
+    page(
+        title("Settings", Some(Message::ShowSettings(false))),
+        content,
+    )
+}
+
 fn controllers(app: &App) -> Shown<'_> {
     let back = (app.link != Link::None).then_some(Message::ShowControllers(false));
-    let bar = title("Choose a controller", back);
+    let bar = narrow(
+        row![title("Choose a controller", back), settings_button()]
+            .align_y(Center)
+            .padding(Padding::ZERO.right(8)),
+    );
     if app.refused {
         let state = empty(
             Icon::Lan,
@@ -236,15 +283,12 @@ fn controller_bar<'a>(app: &'a App, network: &'a Network) -> Shown<'a> {
     };
     let glyph = if lost { Icon::LinkOff } else { Icon::Computer };
     let show = Message::ShowControllers(true);
-    container(tapped(
-        glyph,
-        name(app),
-        state,
-        Some(Icon::ExpandMore),
-        show,
-    ))
-    .padding([8, 8])
-    .into()
+    let controller = tapped(glyph, name(app), state, Some(Icon::ExpandMore), show);
+    row![controller, settings_button()]
+        .spacing(4)
+        .align_y(Center)
+        .padding(8)
+        .into()
 }
 
 fn tabs<'a>(app: &App, network: &Network) -> Shown<'a> {
