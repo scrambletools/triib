@@ -69,7 +69,7 @@
   <releases>
     <release version="2.0.0" date="2026-12-31">
       <description>
-        <p>triib is now under the GNU General Public License, version 3 or later. On Linux, triib installs beside foon and plaa: avb-endpointd and gptpd, which run this computer's own entities, come as packages of their own, and triib works without them. There are ready-made Arch packages, which update from Settings as the Debian and RPM packages do. An H.264 stream's picture size can be changed in the inspector. triib starts on RISC-V and on older computers, where it crashed before its window opened.</p>
+        <p>triib is now under the GNU General Public License, version 3 or later. On Linux, triib installs beside foon and plaa: avb-endpointd and gptpd, which run this computer's own entities, come as packages of their own, and triib works without them. There are ready-made Arch packages, which update from Settings as the Debian and RPM packages do. triib works with Orca, the screen reader. An H.264 stream's picture size can be changed in the inspector. triib starts on RISC-V and on older computers, where it crashed before its window opened.</p>
       </description>
     </release>
     <release version="1.8.0" date="2026-12-27">
