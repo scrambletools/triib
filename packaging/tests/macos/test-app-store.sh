@@ -136,28 +136,16 @@ grep -q 'BEGIN CERTIFICATE' "$work/tls.log" || fail "it does not answer phones o
 grep -E '^ *(Protocol|Cipher) *:|^New' "$work/tls.log" || true
 keep
 quit_triib
-# Opened as an app it needs the user's Allow to reach the local network, which a program started from a shell has.
-"$triib" 2>"$work/second.log" &
-wait_for_window || fail "triib's window did not open from a shell"
-# dns-sd holds back what it says unless it writes to a terminal.
-python3 - >"$work/announced.log" <<'PYTHON'
-import os, pty, select, subprocess, time
-ours, its = pty.openpty()
-browsing = subprocess.Popen(["dns-sd", "-B", "_triib._tcp", "local"], stdout=its, stderr=its)
-said, until = b"", time.monotonic() + 20
-while time.monotonic() < until and b" Add " not in said:
-    if select.select([ours], [], [], 1)[0]:
-        said += os.read(ours, 4096)
-browsing.kill()
-print(said.decode(errors="replace"))
-PYTHON
-cat "$work/announced.log"
-if ! grep -q ' Add .*_triib\._tcp\.' "$work/announced.log"; then
-    /usr/bin/log show --last 3m --style compact \
-        --predicate 'eventMessage CONTAINS[c] "triib" AND (process == "mDNSResponder" OR process == "nehelper" OR process == "kernel" OR process == "sandboxd")' |
-        tail -40
-    fail "it does not announce itself on the network"
-fi
+# GitHub's Macs show no announcements, so this looks at what macOS was asked for; triib asks again only when refused.
+sudo log config --subsystem com.apple.mDNSResponder --mode level:debug,persist:debug || true
+since=$(date '+%Y-%m-%d %H:%M:%S')
+open "$app"
+wait_for_window || fail "triib's window did not open again"
+sleep 10
+/usr/bin/log show --start "$since" --info --debug --style compact \
+    --predicate 'process == "mDNSResponder" AND eventMessage CONTAINS "triib"' | tee "$work/announced.log"
+asked=$(grep -c 'DNSServiceRegister START' "$work/announced.log" || true)
+[ "$asked" = 1 ] || fail "it asked $asked times to announce itself, not once"
 keep
 quit_triib
 
