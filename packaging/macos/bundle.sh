@@ -158,14 +158,12 @@ if [ -e "$(png 512)" ]; then
 fi
 
 build=$version
-copyright="Copyright © 2026 Scramble Tools LLC, GPL-3.0-or-later"
 usage='<key>NSAudioCaptureUsageDescription</key><string>triib plays what apps send to an audio device, such as this Mac'"'"'s own AVB streams, through an output you pick, when you ask it to listen.</string>
     <key>NSMicrophoneUsageDescription</key><string>triib plays an audio input, such as this Mac'"'"'s own AVB streams, through an output you pick, when you ask it to listen.</string>'
 network='<key>NSLocalNetworkUsageDescription</key><string>triib finds the AVB devices on your network, and shows and changes how they are connected. Phones and tablets you allow reach it there too.</string>
     <key>NSBonjourServices</key><array><string>_triib._tcp</string></array>'
 if $store; then
     build=${TRIIB_BUILD:-$version}
-    copyright="Copyright © 2026 Scramble Tools LLC"
     # Its only encryption is macOS's own.
     usage='<key>ITSAppUsesNonExemptEncryption</key><false/>'
 fi
@@ -187,7 +185,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>NSHighResolutionCapable</key><true/>
     $usage
     $network
-    <key>NSHumanReadableCopyright</key><string>$copyright</string>
+    <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Scramble Tools LLC</string>
 </dict>
 </plist>
 PLIST
