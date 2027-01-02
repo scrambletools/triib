@@ -18,7 +18,7 @@ use atdecc::{
 use iced::Size;
 
 use crate::app::{NetworkState, Triib};
-use crate::settings::{EntityField, Settings, View};
+use crate::settings::{EntityField, NetworkShows, Settings, View};
 use atdecc::blocking::Frame;
 
 /// Integer audio in 32 bits at 48 kHz, eight channels, as AAF.
@@ -578,8 +578,8 @@ fn pictures() {
 
     for (name, view, inspector) in [
         ("1-connections", View::Matrix, false),
-        ("2-network", View::Network, false),
-        ("3-stream", View::Network, true),
+        ("2-network", View::Network, true),
+        ("3-clock", View::Network, true),
         ("4-entities", View::Entities, true),
         ("5-presets", View::Matrix, false),
         ("6-log", View::Entities, true),
@@ -606,7 +606,7 @@ fn pictures() {
         let console = entity_id(place("FOH console"));
         triib.selected = Some(console);
         match name {
-            "1-connections" | "2-network" => triib.selected = None,
+            "1-connections" => triib.selected = None,
             "5-presets" => {
                 triib.selected = None;
                 triib.presets = [
@@ -627,7 +627,16 @@ fn pictures() {
                 triib.presets_open = true;
                 triib.preset_name = "Matinee".to_owned();
             }
-            "3-stream" => {
+            "3-clock" => {
+                let console = entity_id(place("Monitor console"));
+                triib.selected = Some(console);
+                triib.network_focus = Some(crate::netmap::Focus::Node(
+                    crate::netmap::NodeKey::Entity(console),
+                ));
+                triib.settings.network_shows = NetworkShows::Clock;
+                triib.inspector_tab = crate::view::InspectorTab::Diagnostics;
+            }
+            "2-network" => {
                 triib.network_focus = Some(crate::netmap::Focus::Node(
                     crate::netmap::NodeKey::Entity(console),
                 ));
