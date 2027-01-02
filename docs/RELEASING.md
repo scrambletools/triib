@@ -168,7 +168,11 @@ A release with the updater can only update to a later one. Anyone on
    drafts a release with them, the signed `update.json`, `SHA256SUMS`,
    and a `PKGBUILD` with the source checksum filled in, beside its
    `triib.install`. Check the draft, that every file is in it,
-   and publish it, not as a prerelease, by hand or with `gh` signed in as yourself: publishing
+   and leave it as a draft until the owner approves publishing it on
+   Scramble Tools' admin site, with its Publish button and the code. A
+   yes anywhere else is not enough, and while that button does not work
+   yet, the draft waits. It is published, not as a prerelease, as a
+   signed-in person rather than with a workflow's own token: publishing
    rebuilds the website, whose download table, Download button and specs
    take the version and the links from the latest release. A release
    published with a workflow's own token starts nothing; then run
