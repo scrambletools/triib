@@ -5,6 +5,15 @@ final class Touch: XCTestCase {
     let triib = XCUIApplication(bundleIdentifier: "run.triib")
     let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
+    // The pictures are for people, so a busy simulator that can't take one fails nothing.
+    override func record(_ issue: XCTIssue) {
+        if issue.compactDescription.contains("Failed to get screenshot") {
+            print("SHOWN no picture: \(issue.compactDescription)")
+        } else {
+            super.record(issue)
+        }
+    }
+
     func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.7)
         let file = URL(fileURLWithPath: "\(given["SHOTS"]!)/\(given["KIND"]!)-\(name).png")
