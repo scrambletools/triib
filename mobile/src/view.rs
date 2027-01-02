@@ -3,7 +3,7 @@ use iced::{Border, Center, Element, Fill, Padding, Theme};
 use scramble_ui::button::{self, Kind};
 use scramble_ui::font::{Type, styled};
 use scramble_ui::icon::{self, Icon};
-use scramble_ui::settings::{accent_row, appearance_row, switch_row};
+use scramble_ui::settings::{accent_row, appearance_row, note, switch_row};
 use scramble_ui::{Scheme, component, style};
 
 use crate::app::{App, Connecting, End, Link, Message, SEED, Tab};
@@ -148,6 +148,10 @@ fn settings(app: &App) -> Shown<'_> {
             "",
             looks.system_accent,
             Message::SystemAccent,
+        ));
+    } else if cfg!(target_os = "ios") {
+        colors = colors.push(note(
+            "iPhone and iPad have no system color for apps to follow, so pick one for triib.",
         ));
     }
     if app.system.accent(&wanted).is_picked() {
