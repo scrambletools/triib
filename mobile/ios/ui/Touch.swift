@@ -64,7 +64,6 @@ final class Touch: XCTestCase {
         try XCTSkipIf(given["STORE"] == nil)
         continueAfterFailure = false
         start()
-        press("Stage Mac")
         sees("The digits match")
         shot("6-pairing")
         press("The digits match")

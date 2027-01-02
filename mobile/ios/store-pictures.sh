@@ -52,6 +52,11 @@ print(found[-1]["identifier"], max(named)[1])' "$name")
     done
     [ "$(ls "$out/$kind"-*.png | wc -l)" -eq 6 ]
 }
-take iphone-large 'iPhone (\d+) Pro Max' 1320x2868
-take iphone-medium 'iPhone (\d+) Pro' 1206x2622
-take ipad 'iPad Pro 13-inch \(M(\d+)\)' 2064x2752
+failed=
+for one in "iphone-large|iPhone (\d+) Pro Max|1320x2868" "iphone-medium|iPhone (\d+) Pro|1206x2622" \
+    "ipad|iPad Pro 13-inch \(M(\d+)\)|2064x2752"; do
+    IFS='|' read -r kind name size <<<"$one"
+    (trap - EXIT; take "$kind" "$name" "$size") &
+    wait $! || failed=1
+done
+[ -z "$failed" ]
