@@ -43,14 +43,14 @@ type Device = (
     &'static [&'static str],
 );
 
-const DEVICES: [Device; 12] = [
+const DEVICES: [Device; 21] = [
     (
         "FOH console",
         "Front",
         "Console 64",
         FRONT,
         &["Mix", "Matrix", "Clock"],
-        &["Stage A", "Stage B", "Radio mics"],
+        &["Stage A", "Stage B", "Talkback", "Radio mics", "Effects"],
     ),
     (
         "Monitor console",
@@ -58,7 +58,7 @@ const DEVICES: [Device; 12] = [
         "Console 32",
         STAGE,
         &["Wedges", "In-ears"],
-        &["Stage A", "Stage B", "Clock"],
+        &["Stage A", "Drums", "Tracks", "Clock"],
     ),
     (
         "Stage box A",
@@ -77,6 +77,14 @@ const DEVICES: [Device; 12] = [
         &["Outputs", "Clock"],
     ),
     (
+        "Drum riser",
+        "Stage",
+        "Stage box 8",
+        STAGE,
+        &["Inputs 1–8"],
+        &["Clock"],
+    ),
+    (
         "Radio mics",
         "Stage",
         "Receiver 8",
@@ -93,6 +101,7 @@ const DEVICES: [Device; 12] = [
         &["Mixes"],
     ),
     ("Wedge amp", "Stage", "Amplifier 8", STAGE, &[], &["Input"]),
+    ("Side fills", "Stage", "Amplifier 4", STAGE, &[], &["Input"]),
     (
         "Main amp left",
         "Front",
@@ -111,6 +120,38 @@ const DEVICES: [Device; 12] = [
     ),
     ("Sub amp", "Front", "Amplifier 4", FRONT, &[], &["Input"]),
     (
+        "Front fills",
+        "Front",
+        "Amplifier 4",
+        FRONT,
+        &[],
+        &["Input"],
+    ),
+    (
+        "Delay tower",
+        "Front",
+        "Amplifier 8",
+        FRONT,
+        &[],
+        &["Input"],
+    ),
+    (
+        "Effects rack",
+        "Front",
+        "Processor 8",
+        FRONT,
+        &["Returns"],
+        &["Sends", "Clock"],
+    ),
+    (
+        "Playback",
+        "Front",
+        "Player 8",
+        FRONT,
+        &["Tracks"],
+        &["Clock"],
+    ),
+    (
         "Recorder",
         "Production",
         "Recorder 16",
@@ -126,30 +167,59 @@ const DEVICES: [Device; 12] = [
         &[],
         &["Programme"],
     ),
+    (
+        "Intercom",
+        "Production",
+        "Intercom 8",
+        CORE,
+        &["Party line"],
+        &["Programme"],
+    ),
+    ("Foyer", "House", "Amplifier 4", CORE, &[], &["Input"]),
+    (
+        "Dressing rooms",
+        "House",
+        "Amplifier 4",
+        CORE,
+        &[],
+        &["Input"],
+    ),
 ];
 
 /// Talker and its stream, listener and its stream, each by name.
-const CONNECTIONS: [(&str, &str, &str, &str); 20] = [
+const CONNECTIONS: [(&str, &str, &str, &str); 32] = [
     ("Stage box A", "Inputs 1–8", "FOH console", "Stage A"),
     ("Stage box B", "Inputs 1–8", "FOH console", "Stage B"),
     ("Radio mics", "Receivers", "FOH console", "Radio mics"),
+    ("Effects rack", "Returns", "FOH console", "Effects"),
     ("Stage box A", "Inputs 1–8", "Monitor console", "Stage A"),
-    ("Stage box B", "Inputs 1–8", "Monitor console", "Stage B"),
+    ("Drum riser", "Inputs 1–8", "Monitor console", "Drums"),
+    ("Playback", "Tracks", "Monitor console", "Tracks"),
     ("Monitor console", "Wedges", "Wedge amp", "Input"),
+    ("Monitor console", "Wedges", "Side fills", "Input"),
     ("Monitor console", "In-ears", "In-ear rack", "Mixes"),
     ("FOH console", "Mix", "Main amp left", "Input"),
     ("FOH console", "Mix", "Main amp right", "Input"),
     ("FOH console", "Matrix", "Sub amp", "Input"),
+    ("FOH console", "Matrix", "Front fills", "Input"),
+    ("FOH console", "Mix", "Delay tower", "Input"),
+    ("FOH console", "Matrix", "Effects rack", "Sends"),
     ("FOH console", "Matrix", "Broadcast", "Programme"),
+    ("FOH console", "Matrix", "Intercom", "Programme"),
+    ("FOH console", "Mix", "Foyer", "Input"),
+    ("FOH console", "Mix", "Dressing rooms", "Input"),
     ("Stage box A", "Inputs 1–8", "Recorder", "Tracks 1–8"),
     ("Stage box A", "Inputs 9–16", "Recorder", "Tracks 9–16"),
+    ("Monitor console", "Wedges", "Stage box A", "Outputs"),
+    ("Monitor console", "In-ears", "Stage box B", "Outputs"),
     ("FOH console", "Clock", "Monitor console", "Clock"),
     ("FOH console", "Clock", "Stage box A", "Clock"),
     ("FOH console", "Clock", "Stage box B", "Clock"),
+    ("FOH console", "Clock", "Drum riser", "Clock"),
     ("FOH console", "Clock", "Radio mics", "Clock"),
+    ("FOH console", "Clock", "Effects rack", "Clock"),
+    ("FOH console", "Clock", "Playback", "Clock"),
     ("FOH console", "Clock", "Recorder", "Clock"),
-    ("Monitor console", "Wedges", "Stage box A", "Outputs"),
-    ("Monitor console", "In-ears", "Stage box B", "Outputs"),
 ];
 
 fn place(name: &str) -> usize {
@@ -357,7 +427,7 @@ impl Wire {
             self.devices[talker].set_counters(
                 DescriptorType::STREAM_OUTPUT,
                 output,
-                counters(&[(0, 1), (4, 9_214_080)]),
+                counters(&[(0, 1), (7, 9_214_080)]),
             );
             self.devices[listener].set_counters(
                 DescriptorType::STREAM_INPUT,
@@ -377,6 +447,119 @@ fn counters(values: &[(usize, u32)]) -> [u32; 32] {
     counters
 }
 
+impl Wire {
+    fn read(
+        &self,
+    ) -> (
+        BTreeMap<EntityId, DiscoveredEntity>,
+        BTreeMap<EntityId, EntityModel>,
+    ) {
+        let entities: BTreeMap<EntityId, DiscoveredEntity> = self
+            .controller
+            .entities()
+            .map(|entity| (entity.entity_id(), *entity))
+            .collect();
+        let models: BTreeMap<EntityId, EntityModel> = entities
+            .keys()
+            .map(|&id| (id, self.controller.model(id).expect("read").clone()))
+            .collect();
+        assert_eq!(entities.len(), DEVICES.len(), "every device found");
+        for model in models.values() {
+            assert_eq!(model.state, EnumerationState::Complete, "read in full");
+        }
+        (entities, models)
+    }
+
+    /// Some trouble for the phone app's list of problems.
+    fn trouble(&mut self) {
+        let inputs = [
+            (
+                "Foyer",
+                "Input",
+                counters(&[(0, 4), (1, 3), (2, 2), (11, 9_214_061)]),
+            ),
+            (
+                "Recorder",
+                "Tracks 9–16",
+                counters(&[(0, 1), (3, 12), (11, 9_214_061)]),
+            ),
+            (
+                "Side fills",
+                "Input",
+                counters(&[(0, 1), (7, 41), (11, 9_214_061)]),
+            ),
+            (
+                "Intercom",
+                "Programme",
+                counters(&[(0, 2), (1, 1), (11, 9_214_061)]),
+            ),
+        ];
+        for (name, input, counted) in inputs {
+            let place = place(name);
+            let input = stream(DEVICES[place].5, input);
+            self.devices[place].set_counters(DescriptorType::STREAM_INPUT, input, counted);
+        }
+        let clock = counters(&[(0, 3), (1, 2)]);
+        self.devices[place("Effects rack")].set_counters(DescriptorType::CLOCK_DOMAIN, 0, clock);
+        for (name, hop, latency) in [
+            ("Delay tower", FRONT, 1_204_000),
+            ("Dressing rooms", CORE, 812_000),
+        ] {
+            self.devices[place(name)].set_input_reservation(
+                0,
+                InputReservation {
+                    talker_registered: false,
+                    failure: Some((1, bridge(hop).0)),
+                    accumulated_latency: latency,
+                    registering: true,
+                },
+            );
+        }
+        self.run(Duration::from_secs(60));
+    }
+}
+
+/// Writes what triib tells a phone about the network to the file `PHONE_ANSWERS` names.
+#[test]
+#[ignore = "writes what the phone app's pictures show"]
+fn answers() {
+    let Ok(path) = std::env::var("PHONE_ANSWERS") else {
+        return;
+    };
+    crate::i18n::set_language(std::env::var("WINDOW_LANGUAGE").ok().as_deref());
+    let mut wire = Wire::new();
+    wire.run(Duration::from_secs(10));
+    wire.connect();
+    wire.trouble();
+    let (entities, models) = wire.read();
+    let interface = interface();
+    let settings = Settings {
+        interface: Some(interface.name.clone()),
+        ..Settings::default()
+    };
+    let ids: Vec<EntityId> = entities.keys().copied().collect();
+    let mut triib = Triib::sample(settings, interface, entities, models);
+    triib.network_state = NetworkState::Running {
+        controller: CONTROLLER,
+    };
+    let mut ask = |tool: &str, about: serde_json::Value| {
+        let answer = crate::tools::tests::call(&mut triib, tool, about).expect("an answer");
+        answer["structuredContent"].clone()
+    };
+    let none = || serde_json::json!({});
+    let mut answers = serde_json::json!({
+        "status": ask("status", none()),
+        "list_entities": ask("list_entities", none()),
+        "list_connections": ask("list_connections", none()),
+        "list_problems": ask("list_problems", none()),
+    });
+    for id in ids {
+        let id = id.to_string();
+        answers[&id] = ask("describe_entity", serde_json::json!({ "entity_id": id }));
+    }
+    std::fs::write(path, answers.to_string()).expect("writes");
+}
+
 /// Writes the screenshots to the PNG files the variable `STORE_PICTURE`
 /// names, with what each shows added.
 #[test]
@@ -387,31 +570,19 @@ fn pictures() {
     };
     let language = std::env::var("WINDOW_LANGUAGE").ok();
     crate::i18n::set_language(language.as_deref());
-    let theme = crate::view::tests::picture_theme();
     scramble_ui::motion::set_reduced(true);
     let mut wire = Wire::new();
     wire.run(Duration::from_secs(10));
     wire.connect();
-    let entities: BTreeMap<EntityId, DiscoveredEntity> = wire
-        .controller
-        .entities()
-        .map(|entity| (entity.entity_id(), *entity))
-        .collect();
-    let models: BTreeMap<EntityId, EntityModel> = entities
-        .keys()
-        .map(|&id| (id, wire.controller.model(id).expect("read").clone()))
-        .collect();
-    assert_eq!(entities.len(), DEVICES.len(), "every device found");
-    for model in models.values() {
-        assert_eq!(model.state, EnumerationState::Complete, "read in full");
-    }
+    let (entities, models) = wire.read();
 
     for (name, view, inspector) in [
         ("1-connections", View::Matrix, false),
-        ("2-network", View::Network, true),
+        ("2-network", View::Network, false),
         ("3-stream", View::Network, true),
         ("4-entities", View::Entities, true),
-        ("5-log", View::Entities, true),
+        ("5-presets", View::Matrix, false),
+        ("6-log", View::Entities, true),
     ] {
         let interface = interface();
         let settings = Settings {
@@ -436,6 +607,26 @@ fn pictures() {
         triib.selected = Some(console);
         match name {
             "1-connections" | "2-network" => triib.selected = None,
+            "5-presets" => {
+                triib.selected = None;
+                triib.presets = [
+                    ("Acoustic set", 12),
+                    ("Awards night", 21),
+                    ("Festival", 21),
+                    ("Line check", 16),
+                    ("Rehearsal", 9),
+                    ("Sunday service", 14),
+                    ("Theatre", 18),
+                ]
+                .map(|(name, devices)| {
+                    let mut preset = crate::presets::capture(&triib, name);
+                    preset.entities.truncate(devices);
+                    preset
+                })
+                .into();
+                triib.presets_open = true;
+                triib.preset_name = "Matinee".to_owned();
+            }
             "3-stream" => {
                 triib.network_focus = Some(crate::netmap::Focus::Node(
                     crate::netmap::NodeKey::Entity(console),
@@ -455,6 +646,8 @@ fn pictures() {
                 triib.settings.log_height = 360.0;
             }
         }
+        let accent = iced::color!(0x757575);
+        let theme = scramble_ui::scheme::theme("triib".to_owned(), accent, name == "6-log");
         triib.logos.rescaled(2.0);
         // Two pixels to a point: 2880 by 1800, as the App Store takes.
         let mut simulator = crate::view::tests::simulate(&triib, Size::new(1440.0, 900.0));

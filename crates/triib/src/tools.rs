@@ -2094,7 +2094,7 @@ fn stream_diagnostics(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use scramble_control::{Call, Caller};
 
     use super::*;
@@ -2595,7 +2595,7 @@ mod tests {
     }
 
     /// Runs the tool `name` on `arguments`, for a tool that answers at once.
-    fn call(app: &mut Triib, name: &str, arguments: Value) -> Result<Value, Error> {
+    pub(crate) fn call(app: &mut Triib, name: &str, arguments: Value) -> Result<Value, Error> {
         let (sender, answered) = std::sync::mpsc::channel();
         let call = Call::local(name, Value::Null, move |result| {
             let _ = sender.send(result);

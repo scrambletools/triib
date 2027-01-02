@@ -1,4 +1,4 @@
-//! Stands in for triib while trying the phone app: `bench NAME PORT [KEY_FOLDER]` pairs with every phone.
+//! Stands in for triib while trying the phone app: `bench NAME PORT [KEY_FOLDER [ANSWERS]]` pairs with every phone.
 
 use std::collections::BTreeSet;
 use std::sync::{Mutex, mpsc};
@@ -140,7 +140,7 @@ fn answer(inputs: &mut [Input], method: &str, params: &Value) -> Result<Value, E
 fn main() -> std::io::Result<()> {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let [name, port, file @ ..] = &words[..] else {
-        eprintln!("usage: bench NAME PORT [KEY_FOLDER]");
+        eprintln!("usage: bench NAME PORT [KEY_FOLDER [ANSWERS]]");
         std::process::exit(2);
     };
     let folder = match file.first() {
@@ -154,6 +154,10 @@ fn main() -> std::io::Result<()> {
         input(2, "Speaker", Some(1)),
         input(3, "Speaker", None),
     ]);
+    let written: Option<Value> = match file.get(1) {
+        Some(file) => Some(serde_json::from_slice(&std::fs::read(file)?)?),
+        None => None,
+    };
     let (sender, pairings) = mpsc::channel();
     let on_event = move |event| match event {
         Event::Pair(pairing) => {
@@ -165,7 +169,15 @@ fn main() -> std::io::Result<()> {
             if !request.method.starts_with("list") && request.method != "status" {
                 println!("{} {}", request.method, request.params);
             }
-            let answer = answer(&mut inputs, &request.method, &request.params);
+            let answer = match &written {
+                Some(written) => {
+                    let about = request.params["entity_id"].as_str();
+                    let missing = || Error::new(code::UNKNOWN, "It isn't written down.");
+                    let found = written.get(about.unwrap_or(&request.method));
+                    found.cloned().ok_or_else(missing)
+                }
+                None => answer(&mut inputs, &request.method, &request.params),
+            };
             request.answer(answer);
         }
     };

@@ -60,7 +60,37 @@ final class Touch: XCTestCase {
         }
     }
 
-    func testTheWholeWay() {
+    func testStorePictures() throws {
+        try XCTSkipIf(given["STORE"] == nil)
+        continueAfterFailure = false
+        start()
+        press("Stage Mac")
+        sees("The digits match")
+        shot("6-pairing")
+        press("The digits match")
+        sees("FOH console")
+        shot("2-devices")
+        press("FOH console")
+        sees("Connect")
+        shot("3-device")
+        press("Connect")
+        sees("Inputs 1–8")
+        shot("4-outputs")
+        press("Back")
+        press("Back")
+        press("Connections")
+        sees("Disconnect FOH console")
+        shot("1-connections")
+        press("Problems")
+        press("Settings")
+        press("Dark")
+        press("Back")
+        sees("Problems")
+        shot("5-problems")
+    }
+
+    func testTheWholeWay() throws {
+        try XCTSkipIf(given["STORE"] != nil)
         continueAfterFailure = false
         start()
         sees("Stage rack")

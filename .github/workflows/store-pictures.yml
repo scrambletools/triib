@@ -1,0 +1,64 @@
+name: Store pictures
+
+# Makes the App Store's pictures, as the artifacts that scrambletools/publishing takes. It sends nothing to Apple.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  mac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libpipewire-0.3-dev libclang-dev imagemagick
+      - run: scripts/store-screenshots.sh pictures/en-US
+      - run: cargo test -p triib --features app-store --locked --bin triib -- --ignored --exact store_pictures::answers
+        env:
+          PHONE_ANSWERS: ${{ github.workspace }}/answers.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-store-pictures
+          path: pictures/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone-answers
+          path: answers.json
+          if-no-files-found: error
+          retention-days: 1
+
+  phone:
+    needs: mac
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            mobile
+            .
+      - uses: actions/download-artifact@v4
+        with:
+          name: phone-answers
+      - run: mobile/ios/build.sh iphonesimulator
+      - run: brew install --quiet xcodegen imagemagick
+      - run: mobile/ios/store-pictures.sh mobile/target/iphonesimulator/triib.app answers.json pictures/en-US
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-pictures-ios
+          path: pictures/

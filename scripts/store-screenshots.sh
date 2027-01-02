@@ -13,7 +13,7 @@ trap 'rm -rf "$work"' EXIT
 
 mkdir -p "$out"
 cd "$root"
-STORE_PICTURE=$work/store PICTURE_ACCENT='#757575' \
+STORE_PICTURE=$work/store \
   cargo test -q -p triib --features app-store --bin triib -- \
   --ignored --exact store_pictures::pictures
 for picture in "$work"/store-*-tiny-skia.png; do

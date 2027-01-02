@@ -14,6 +14,7 @@ The gear at the top opens the app's own settings: light or dark, its color, and 
 - Without AVB devices: `cargo run -p triib-link --example bench "Studio" 0` in the folder above stands in for triib.
 - In a simulator, on a Mac with Xcode and `xcodegen`: `ios/build.sh iphonesimulator`, then
   `ios/test.sh target/iphonesimulator/triib.app shots iPhone`.
+- For the App Store's pictures: the Store pictures workflow, started by hand.
 - For an iPhone: `ios/build.sh iphoneos` makes the app unsigned.
 
 ## TestFlight and the App Store
