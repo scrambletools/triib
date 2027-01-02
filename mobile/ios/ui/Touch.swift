@@ -58,6 +58,11 @@ final class Touch: XCTestCase {
         sees("Studio Mac")
         shot("1-controllers")
         press("Settings")
+        // A new simulator can lose its first touch.
+        if !button("Dark").waitForExistence(timeout: 5) {
+            print("SHOWN the first touch did nothing")
+            press("Settings")
+        }
         press("Dark")
         shot("1-settings")
         XCTAssertTrue(isOn("Dark"))
